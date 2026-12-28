@@ -38,3 +38,6 @@ Nunca coloque o token do bot nem o endereço do banco nos arquivos.
 
 ## Ataques dos chefes
 Tabela `CHEFES` em `src/monstros.js`: dano, tamanho, tempo de aviso e intervalo de cada habilidade.
+
+## Ícones e janelas
+Os desenhos dos ícones estão em `public/js/22-interface.js` (cada letra é um ponto colorido). O visual das janelas está no fim de `public/estilo.css`.

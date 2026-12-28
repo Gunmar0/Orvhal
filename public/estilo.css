@@ -114,3 +114,51 @@
   #convite { position: fixed; left: 16px; right: 16px; top: 30%; max-width: 320px; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #241a20; border: 2px solid #5dff6a; border-radius: 12px; color: #f2efe6; font: 16px serif; text-align: center; z-index: 9; }
   #convite[hidden] { display: none; }
   #convite p { display: block; position: static; margin: 0; padding: 0; background: none; color: inherit; font: inherit; }
+  /* ---------- ícones e janelas (desenhos em js/22-interface.js) ---------- */
+  .icone { width: 20px; height: 18px; image-rendering: pixelated; vertical-align: middle; }
+  button { cursor: pointer; }
+  button:active:not(:disabled) { transform: translateY(2px); }
+  #barraAcoes { gap: 5px; padding-top: 9px; background: #1d141a; border-top: 3px solid #0b0609; box-shadow: 0 -2px 0 #c9953f; }
+  #barraAcoes button, #barraAcoes .habilidade, #barraAcoes .habilidade.pronta, #barraAcoes #pocao, #abrirChat {
+    position: relative; width: 54px; height: 58px; padding: 36px 0 0; opacity: 1; white-space: nowrap; font: bold 11px/16px serif; color: #f6e7cf;
+    border: 2px solid #0b0609; border-radius: 6px; text-shadow: 1px 1px 0 #000;
+    background: var(--icone) center 3px / 40px 34px no-repeat, #3a2a32;
+    box-shadow: inset 0 0 0 2px #6e4a35, inset 0 -18px 0 rgba(0,0,0,.28); image-rendering: pixelated; }
+  #barraAcoes .habilidade.pronta { background-color: #4a2a6a; box-shadow: inset 0 0 0 2px #ffd35a, inset 0 -18px 0 rgba(0,0,0,.28), 0 0 7px rgba(255, 211, 90, .5); }
+  #barraAcoes .habilidade.recarregando { font-size: 22px; color: #fff; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000;
+    background: linear-gradient(to top, rgba(8, 4, 8, .72) var(--sombra), rgba(8, 4, 8, .25) var(--sombra)), var(--icone) center 3px / 40px 34px no-repeat, #2a1e26; }
+  #barraAcoes .habilidade.bloqueada { color: #a89890; background-color: #1b1318; }
+  #barraAcoes #pocao { background-color: #5a2430; }
+  #barraAcoes #pocao::after { content: attr(data-qtd); position: absolute; top: -6px; right: -5px; min-width: 18px; height: 18px; font: bold 12px/18px sans-serif; background: #ffd35a; color: #1b1116; text-shadow: none; border: 2px solid #0b0609; border-radius: 9px; }
+  #barraAcoes #pocao.vazia { filter: grayscale(.8); }
+  #barraAcoes #abrirMenu { background-color: #6e2a26; }
+  #abrirChat { position: fixed; height: 54px; width: 54px; padding: 0; border-radius: 8px; background-position: center; background-color: #6e2a26; box-shadow: inset 0 0 0 2px #c9953f; }
+  #abrirChat.novo { border-color: #0b0609; box-shadow: inset 0 0 0 2px #ffd35a, 0 0 12px 4px #ffd35a; }
+  /* a Loja ficava escondida atrás do chat: agora fica no centro */
+  #abrirLoja { left: 50%; right: auto; transform: translateX(-50%); z-index: 4; white-space: nowrap; border: 2px solid #0b0609; box-shadow: inset 0 0 0 2px #ffd35a; }
+  #abrirLoja:active { transform: translateX(-50%) translateY(2px); }
+  #status, #placar, #minimapa { border: 2px solid #0b0609; border-radius: 5px; box-shadow: 0 0 0 1px #c9953f; }
+  #bolsaIcones { display: flex; justify-content: space-between; margin-top: 3px; }
+  .janela { background: #241a20; border: 3px solid #0b0609; border-radius: 8px; box-shadow: inset 0 0 0 2px #c9953f, inset 0 0 0 4px #4a1d22, 0 8px 24px rgba(0,0,0,.6); }
+  #loja.janela, #missoes.janela, #painelMenu.janela, #ranking.janela, #grupo.janela, #janelaMasmorra.janela, #moderar.janela, #convite.janela, #chat.janela { padding: 10px; border: 3px solid #0b0609; border-radius: 8px; }
+  .janela header { display: flex; flex: none; flex-direction: row; align-items: center; gap: 8px; padding: 5px 6px; background: linear-gradient(#7a2a28, #4a1d22); border-bottom: 2px solid #c9953f; border-radius: 4px; color: #ffd9a0; font: bold 17px/1.2 serif; text-shadow: 1px 1px 0 #000; }
+  .janela header span { flex: 1; text-align: left; }
+  .janela header .icone { width: 28px; height: 24px; }
+  .janela header button.fechar, #chat.janela header button.fechar, #ranking header button.fechar { flex: none; width: 30px; height: 30px; padding: 0; font: bold 15px sans-serif; background: #2a1418; border: 2px solid #c9953f; border-radius: 5px; }
+  /* o X já fecha: os botões "Fechar" repetidos e os títulos antigos saem */
+  #fecharLoja, #fecharRanking, #fecharGrupo, #fecharMasmorra, #cancelarModerar, #fecharChat, #ranking h2, #grupo h2, #janelaMasmorra h2 { display: none; }
+  .janela button:not(.fechar) { border: 2px solid #0b0609; box-shadow: inset 0 0 0 1px rgba(255, 211, 90, .45), inset 0 -3px 0 rgba(0,0,0,.3); }
+  #painelMenu.janela { width: 244px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  #painelMenu[hidden] { display: none; }
+  #painelMenu header { grid-column: 1 / -1; }
+  #painelMenu > button { min-height: 66px; padding: 40px 2px 4px; font: 12px/1.15 serif; background: var(--icone) center 5px / 40px 34px no-repeat, #5a2628; image-rendering: pixelated; }
+  #painelMenu #som { grid-column: 2 / 3; }
+  #loja.janela { top: 22%; z-index: 6; }
+  #loja button[data-item] { padding: 10px 10px 10px 52px; min-height: 48px; text-align: left; font-size: 16px; background: var(--icone) 6px center / 40px 34px no-repeat, #4a2a30; image-rendering: pixelated; }
+  #missoes.janela { white-space: normal; line-height: 1.3; }
+  .missao { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin-top: 9px; }
+  .missao b { color: #ffd35a; }
+  .missao i { grid-column: 1 / -1; font: 10px/13px sans-serif; text-align: center; border: 1px solid #0b0609; border-radius: 3px; background: linear-gradient(to right, #3b6fb0 var(--feito), #100a0e var(--feito)); }
+  .missao.feita i { background: #2f7f45; }
+  .missao.feita span { color: #9fd8a8; }
+  #missoes.janela, #painelMenu.janela { z-index: 6; }
