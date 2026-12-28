@@ -13,6 +13,7 @@ const { placar, atacar, usarHabilidade } = require('./src/combate');
 const banco = require('./src/banco');
 const telegram = require('./src/telegram');
 const moderacao = require('./src/moderacao');
+const chat = require('./src/chat');
 const grupos = require('./src/grupo');
 const masmorra = require('./src/masmorra');
 
@@ -34,8 +35,6 @@ const servidor = http.createServer((req, res) => {
 });
 const wss = new WebSocketServer({ server: servidor, maxPayload: 4096 });
 let proximoId = 1;
-let proximaFala = 1;
-const falas = new Map();                       // últimas mensagens, para bloquear ou denunciar
 
 setInterval(() => jogadores.forEach(banco.salvar), 10000);
 process.on('SIGTERM', async () => {             // salva antes de o Render reiniciar
@@ -103,6 +102,7 @@ wss.on('connection', ws => {
         return;
       }
       if (m.grupo !== undefined) {                // criar, entrar ou sair
+        if (m.grupo === 'aceitar') return chat.aceitar(ws, j);
         if (!j.nacao || Date.now() - (j.mexeuGrupo || 0) < 1000) return;
         j.mexeuGrupo = Date.now();
         if (m.grupo === 'criar') grupos.criarGrupo(j);
@@ -113,45 +113,10 @@ wss.on('connection', ws => {
         }
         return;
       }
-      if (m.chat !== undefined) {
-        const original = String(m.chat).trim().slice(0, 80);
-        // só quem entrou pelo Telegram fala, no máximo 1 mensagem a cada 2 segundos
-        if (!j.telegramId) return enviar(ws, { semChat: true });
-        if (!original || !j.nacao || Date.now() - (j.falou || 0) < 2000) return;
-        const minutos = moderacao.minutosSilenciado(j.telegramId);
-        if (minutos) return enviar(ws, { silenciado: minutos });
-        j.falou = Date.now();
-        const fala = { id: proximaFala++, autor: String(j.telegramId), nome: j.nome, nacao: j.nacao, texto: moderacao.filtrar(original), original };
-        falas.set(fala.id, fala);
-        if (falas.size > 200) falas.delete(falas.keys().next().value);
-        for (const [c, o] of jogadores) {
-          if (o.bloqueados.has(fala.autor)) continue;
-          // o número do Telegram de quem falou não é enviado
-          enviar(c, { fala: { id: fala.id, nome: fala.nome, nacao: fala.nacao, texto: fala.texto, voce: String(o.telegramId) === fala.autor } });
-        }
-        return;
-      }
-      if (m.moderar !== undefined) {
-        if (m.moderar === 'desbloquear') {
-          j.bloqueados.clear();
-          return await moderacao.desbloquearTodos(j.telegramId);
-        }
-        const fala = falas.get(m.id);
-        if (!fala || fala.autor === String(j.telegramId)) return;
-        if (m.moderar === 'bloquear') {
-          j.bloqueados.add(fala.autor);
-          return await moderacao.bloquear(j.telegramId, fala.autor);
-        }
-        // denúncia: só quem entrou pelo Telegram, uma por mensagem, no máximo 1 a cada 5 segundos
-        if (m.moderar !== 'denunciar' || !j.telegramId || j.denunciadas.has(fala.id) || Date.now() - (j.denunciou || 0) < 5000) return;
-        j.denunciadas.add(fala.id);
-        j.denunciou = Date.now();
-        const automatico = await moderacao.denunciar(j.telegramId, fala);
-        telegram.avisarAdmin(`🚩 Denúncia\n${fala.nome}: ${fala.original}\n` +
-          (automatico ? 'Silenciado automaticamente por 1 hora.\n' : '') +
-          `\nPara silenciar por 24 h:\n/silenciar ${fala.autor}\nPara liberar:\n/liberar ${fala.autor}`);
-        return;
-      }
+      if (m.chat !== undefined) return chat.falar(ws, j, Object(m.chat));
+      if (m.moderar !== undefined) return await chat.moderar(ws, j, m);
+      if (m.online) return chat.listar(ws, j);
+      if (m.convidar !== undefined) return chat.convidar(ws, j, Number(m.convidar));
       if (m.habilidade !== undefined) return usarHabilidade(ws, j, Number(m.habilidade));
       if (m.comprar !== undefined) {             // só perto do mercador
         const item = String(m.comprar);
@@ -225,7 +190,7 @@ setInterval(() => {
     const outros = todos.filter(j => j !== eu && j.mapa === eu.mapa && ve(eu, j)).map(({ id, x, y, classe, nome, nacao, vida }) => ({ id, x, y, classe, nome, nacao, vida }));
     const ficha = eu.ficha && { ...eu.ficha, vida: eu.vida, classe: eu.classe };
     enviar(c, { salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), portal: eu.portal, mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
-      chefao: { q: chefe.q, x: chefe.x, y: chefe.y, morto: chefe.morto > 0 }, jogadores: outros, placar, eu: ficha,
+      chefao: { morto: chefe.morto > 0 }, jogadores: outros, placar, eu: ficha,   // o lugar do chefe não é enviado
       itens: mundo.itens.filter(i => i.mapa === eu.mapa && ve(eu, i) && (i.tipo !== 'bau' || i.donos.has(chaveDe(eu))))
         .map(({ x, y, tipo }) => ({ x, y, tipo })),
       golpes: mundo.golpes.filter(g => g.mapa === eu.mapa && ve(eu, g)),

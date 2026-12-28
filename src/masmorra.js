@@ -1,5 +1,5 @@
 // masmorra: cada grupo luta numa sala só sua, em 5 fases
-const { MEIO, SALA } = require('./mapa');
+const { MEIO, SALA, PORTAL_MASMORRA } = require('./mapa');
 const { jogadores, mundo, enviar, chaveDe } = require('./estado');
 const { monstros } = require('./monstros');
 const { companheiros } = require('./grupo');
@@ -13,6 +13,7 @@ const FASES = [                      // 5 inimigos em cada fase; na última, o c
   ['espectro', 'espectro', 'espectro', 'esqueleto', 'esqueleto'],
   ['espectro', 'espectro', 'esqueleto', 'esqueleto', 'rei']
 ];
+const SAIDA = { x: PORTAL_MASMORRA.x, y: PORTAL_MASMORRA.y + 40 };
 const salas = new Map();             // número do mapa -> sala
 let proximaSala = 10;
 const ENTRADA = { x: MEIO, y: (SALA.fim - 1) * 48 };
@@ -27,6 +28,8 @@ function mandar(j, mapa, lugar) {
 function entrar(ws, j) {             // devolve o motivo, se não der
   if (!j.classe || j.mapa >= 10) return null;
   if (j.ficha.nivel < NIVEL) return `A masmorra exige nível ${NIVEL}`;
+  if (j.mapa !== 0 || Math.hypot(j.x - PORTAL_MASMORRA.x, j.y - PORTAL_MASMORRA.y) > 90)
+    return 'Vá até o portal verde no centro do campo';
   // se um companheiro já está numa sala, você entra na mesma
   const amigo = companheiros(j).map(([, o]) => salas.get(o.mapa)).find(s => s && !s.vencida);
   let sala = amigo;
@@ -34,7 +37,7 @@ function entrar(ws, j) {             // devolve o motivo, se não der
   if (!sala) {
     sala = { mapa: proximaSala++, fase: 0, vidas: VIDAS, espera: 3, dentro: new Set(), vencida: false };
     salas.set(sala.mapa, sala);
-    for (const [c] of companheiros(j)) enviar(c, { recado: `${j.nome} abriu a masmorra! Menu → Masmorra para entrar` });
+    for (const [c] of companheiros(j)) enviar(c, { recado: `${j.nome} abriu a masmorra! Vá ao portal verde no centro do campo` });
   }
   sala.dentro.add(ws);
   mandar(j, sala.mapa, ENTRADA);
@@ -46,7 +49,7 @@ function sair(ws, j) {
   const sala = salas.get(j.mapa);
   if (!sala) return;
   sala.dentro.delete(ws);
-  mandar(j, 0, require('./mapa').BASES[j.nacao]);
+  mandar(j, 0, SAIDA);
   j.vida = 100;
 }
 

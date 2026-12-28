@@ -31,3 +31,7 @@ Nunca coloque o token do bot nem o endereço do banco nos arquivos.
 ## Masmorra
 - Menu → Masmorra. Fases, vidas e nível mínimo ficam no começo de `src/masmorra.js`.
 - Árvores: a regra de onde nascem é `temArvore`, igual em `src/mapa.js` e `public/js/01-base.js` (mude nos dois).
+
+## Chat e convites
+- Botão 💬: canais Global, Grupo e Privado. Tocar num nome: convidar, mensagem privada, bloquear ou denunciar. Regras em `src/chat.js`; a tela em `public/js/18-moderacao.js`.
+- Entrada da masmorra: `PORTAL_MASMORRA` em `src/mapa.js` (o desenho está em `public/js/03-cenario.js`).

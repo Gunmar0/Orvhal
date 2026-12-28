@@ -7,9 +7,6 @@
   #menu div[hidden] { display: none; }
   button { font: 18px serif; padding: 12px 24px; background: #8c2f26; color: #fff; border: 0; border-radius: 6px; }
   #mensagens { position: fixed; top: 128px; left: 10px; max-width: 62%; color: #f2efe6; font: 14px serif; text-shadow: 1px 1px 2px #000; pointer-events: none; overflow-wrap: anywhere; }
-  #escrever { position: fixed; top: 104px; left: 8px; right: 8px; display: flex; gap: 8px; z-index: 3; }
-  #escrever[hidden] { display: none; }
-  #escrever input { flex: 1; min-width: 0; font: 16px serif; padding: 8px; border-radius: 6px; border: 0; }
   #abrirLoja { position: fixed; bottom: calc(86px + env(safe-area-inset-bottom)); right: 8px; background: #8a6a1f; }
   #loja { position: fixed; left: 16px; right: 16px; top: 30%; max-width: 340px; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #241a20; border: 2px solid #ffd35a; border-radius: 10px; color: #ffd35a; font: 18px serif; text-align: center; }
   #abrirLoja[hidden], #loja[hidden] { display: none; }
@@ -74,11 +71,10 @@
   #listaRanking li.pacto { color: #c3a5ff; }
   #listaRanking li.voce { font-weight: bold; background: #4a2a30; }
   /* ---------- moderação do chat ---------- */
-  #mensagens .tocavel { pointer-events: auto; cursor: pointer; padding: 3px 0; }
+  #mensagens b { pointer-events: auto; cursor: pointer; }
   #moderar { position: fixed; left: 16px; right: 16px; top: 28%; max-width: 320px; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #241a20; border: 2px solid #8c2f26; border-radius: 12px; color: #f2efe6; font: 16px serif; text-align: center; z-index: 8; }
   #moderar[hidden] { display: none; }
   #moderar p { display: block; position: static; margin: 0; padding: 0; background: none; color: inherit; font: inherit; overflow-wrap: anywhere; }
-  #escrever button { font-size: 14px; padding: 8px 10px; }
   /* ---------- grupo ---------- */
   #grupo { position: fixed; left: 16px; right: 16px; top: 14%; max-width: 320px; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #241a20; border: 2px solid #5dff6a; border-radius: 12px; color: #f2efe6; font: 15px serif; text-align: center; z-index: 8; }
   #grupo[hidden], #semGrupo[hidden], #comGrupo[hidden] { display: none; }
@@ -95,3 +91,26 @@
   #janelaMasmorra h2 { margin: 0; color: #ffb35a; font-size: 20px; }
   #janelaMasmorra p { display: block; position: static; margin: 0; padding: 0; background: none; color: inherit; font: inherit; }
   #faseMasmorra { position: fixed; top: 88px; left: 0; right: 0; text-align: center; color: #c9a8ff; font: bold 14px serif; text-shadow: 1px 1px 3px #000; pointer-events: none; }
+  /* ---------- chat ---------- */
+  #abrirChat { position: fixed; right: 8px; bottom: calc(86px + env(safe-area-inset-bottom)); width: 52px; height: 52px; padding: 0; font-size: 24px; border: 2px solid #6e4a35; border-radius: 50%; z-index: 4; }
+  #abrirChat.novo { border-color: #ffd35a; box-shadow: 0 0 10px 3px #ffd35a; }
+  #entrarPortal { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(150px + env(safe-area-inset-bottom)); background: #16794a; border: 2px solid #7dffb8; z-index: 4; white-space: nowrap; }
+  #entrarPortal[hidden] { display: none; }
+  #chat { position: fixed; left: 8px; right: 8px; top: 8px; max-width: 420px; margin: auto; height: 55%; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #241a20; border: 2px solid #8c2f26; border-radius: 12px; color: #f2efe6; font: 15px serif; z-index: 7; }
+  #chat[hidden] { display: none; }
+  #chat button { font-size: 14px; padding: 8px 10px; }
+  #chat .abas { display: flex; gap: 6px; }
+  #chat [data-canal] { flex: 1; opacity: .5; }
+  #chat [data-canal].ativo { opacity: 1; }
+  #historico { flex: 1; min-height: 0; overflow-y: auto; line-height: 1.8; overflow-wrap: anywhere; }
+  #historico b { cursor: pointer; }
+  #historico .pessoa { display: block; width: 100%; margin-bottom: 6px; background: #3a2a32; text-align: left; }
+  #historico .nota { opacity: .7; }
+  #escrever { display: flex; gap: 8px; }
+  #escrever[hidden] { display: none; }
+  #escrever input { flex: 1; min-width: 0; font: 16px serif; padding: 8px; border-radius: 6px; border: 0; }
+  #desbloquear { align-self: flex-end; background: none; text-decoration: underline; opacity: .7; }
+  #moderar button[hidden] { display: none; }
+  #convite { position: fixed; left: 16px; right: 16px; top: 30%; max-width: 320px; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #241a20; border: 2px solid #5dff6a; border-radius: 12px; color: #f2efe6; font: 16px serif; text-align: center; z-index: 9; }
+  #convite[hidden] { display: none; }
+  #convite p { display: block; position: static; margin: 0; padding: 0; background: none; color: inherit; font: inherit; }

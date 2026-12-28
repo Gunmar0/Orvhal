@@ -5,7 +5,10 @@ const VISAO = 750;      // cada jogador só recebe o que está por perto
 const SALA = { ini: 44, fim: 55 };   // parede da sala da masmorra (em quadrados)
 const paredeDaSala = (c, l) => c <= SALA.ini || l <= SALA.ini || c >= SALA.fim || l >= SALA.fim;
 const temArvore = (c, l) => (c * 31 + l * 17) % 29 === 0 && c > 6 && c < TAMANHO - 7 && l > 0 && l < TAMANHO - 1;
+const PORTAL_MASMORRA = { x: MEIO, y: MEIO };   // portal verde, no centro do campo
+const naCripta = (c, l) => c >= 45 && c <= 54 && l >= 47 && l <= 52;   // estrada da cripta: sem pedras
 function temPedra(c, l) {
+  if (naCripta(c, l)) return false;
   const borda = c <= 0 || l <= 0 || c >= TAMANHO - 1 || l >= TAMANHO - 1;
   return borda || (c * 7 + l * 13) % 23 === 0 || temArvore(c, l);
 }
@@ -17,4 +20,4 @@ const zonaDaBase = (x, y) => Object.values(BASES).some(b => Math.hypot(x - b.x, 
 const naBase = (x, y) => Object.values(BASES).some(b => Math.hypot(x - b.x, y - b.y) < 120);
 const perTo = (j, dy, raio) => Math.hypot(j.x - BASES[j.nacao].x, j.y - (BASES[j.nacao].y + dy)) < raio;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-module.exports = { SALA, BLOCO, TAMANHO, MEIO, POR_MAPA, VISAO, temPedra, livre, limitar, BASES, zonaDaBase, naBase, perTo, dist };
+module.exports = { PORTAL_MASMORRA, SALA, BLOCO, TAMANHO, MEIO, POR_MAPA, VISAO, temPedra, livre, limitar, BASES, zonaDaBase, naBase, perTo, dist };

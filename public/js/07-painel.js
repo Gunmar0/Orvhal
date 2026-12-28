@@ -1,7 +1,7 @@
 // painel da tela e minimapa
 // ---------- painel da tela ----------
 let chefao = null;
-function desenharMinimapa() {          // mostra bases, chefe e você; rivais não aparecem
+function desenharMinimapa() {          // só a sua base, o portal da masmorra e você: o resto se procura
   const mini = document.getElementById('minimapa');
   mini.hidden = !(online && classe);
   if (mini.hidden) return;
@@ -9,11 +9,8 @@ function desenharMinimapa() {          // mostra bases, chefe e você; rivais n�
   const ponto = (x, y, cor, t) => { c.fillStyle = cor; c.fillRect(x * k - t / 2, y * k - t / 2, t, t); };
   c.fillStyle = mapa ? '#1c2a2c' : '#2b2226';
   c.fillRect(0, 0, 96, 96);
-  for (const b of Object.values(BASES)) ponto(b.x, b.y, b.cor, 7);
-  if (chefao && !chefao.morto) {
-    ponto(chefao.x, chefao.y, '#000', 9);
-    ponto(chefao.x, chefao.y, '#ff3b30', 6);
-  }
+  if (BASES[nacao]) ponto(BASES[nacao].x, BASES[nacao].y, BASES[nacao].cor, 7);
+  if (!mapa) { ponto(CENTRO, CENTRO, '#000', 8); ponto(CENTRO, CENTRO, '#2fd07a', 4); }
   ponto(heroi.x, heroi.y, '#ffffff', 5);
 }
 const el = id => document.getElementById(id);
@@ -32,9 +29,8 @@ function atualizarHUD() {
     texto('placarBrasa', `Brasa ${placar.brasa}`);
     texto('placarPacto', `Cinzas ${placar.pacto}`);
   }
-  const nomes = ['noroeste', 'nordeste', 'sudoeste', 'sudeste'];
   const linhas = [];
-  if (avisoChefe > 0 && classe && chefao) linhas.push(`O chefe surgiu no ${nomes[chefao.q]}! Veja o minimapa`);
+  if (avisoChefe > 0 && classe && chefao) linhas.push('O chefe surgiu em algum lugar. Procure-o!');
   desenharMinimapa();
   if (aviso.tempo > 0) linhas.push(aviso.texto);
   texto('alerta', linhas.join(' | '));

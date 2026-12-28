@@ -47,4 +47,10 @@ function resumo(j) {               // o que a tela do jogador precisa saber
     nome: o.nome, classe: o.classe, nivel: o.ficha.nivel, vida: o.vida, x: o.x, y: o.y, mapa: o.mapa })) };
 }
 
-module.exports = { sair, criarGrupo, entrarGrupo, companheiros, resumo };
+// todos os outros do grupo que estão conectados
+function conectados(j) {
+  const codigo = codigoDe(j);
+  return codigo ? [...grupos.get(codigo).chaves].filter(c => c !== chaveDe(j)).map(online).filter(Boolean) : [];
+}
+
+module.exports = { online: conectados, sair, criarGrupo, entrarGrupo, companheiros, resumo };

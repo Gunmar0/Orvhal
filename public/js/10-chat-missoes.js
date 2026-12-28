@@ -1,32 +1,7 @@
 // chat e missões
 // ---------- online ----------
 let outros = [];
-// ---------- chat ----------
-const escrever = document.getElementById('escrever');
-const campo = document.getElementById('texto');
-document.getElementById('abrirChat').onclick = () => {
-  escrever.hidden = !escrever.hidden;
-  if (!escrever.hidden) campo.focus();
-};
-escrever.onsubmit = e => {
-  e.preventDefault();
-  const texto = campo.value.trim();
-  if (texto && ws && ws.readyState === 1) ws.send(JSON.stringify({ chat: texto }));
-  campo.value = '';
-  campo.blur();
-  escrever.hidden = true;
-};
-function mostrarFala({ nome, nacao: lado, texto }) {
-  const linha = document.createElement('div');
-  const autor = document.createElement('b');
-  autor.style.color = BASES[lado].cor;
-  autor.textContent = nome + ': ';
-  linha.append(autor, texto);      // texto puro: ninguém consegue injetar código
-  const lista = document.getElementById('mensagens');
-  lista.append(linha);
-  if (lista.children.length > 4) lista.firstChild.remove();
-  setTimeout(() => linha.remove(), 15000);
-}
+function mostrarFala() {}          // o chat fica em 18-moderacao.js, que substitui esta função
 
 // ---------- missões ----------
 const painel = document.getElementById('missoes');

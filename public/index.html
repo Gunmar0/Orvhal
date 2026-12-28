@@ -11,11 +11,6 @@
 <canvas id="tela"></canvas>
 <p>Chegue perto dos Cinzentos para atacar</p>
 <div id="mensagens"></div>
-<form id="escrever" hidden>
-  <input id="texto" maxlength="80" placeholder="Mensagem" autocomplete="off">
-  <button>Enviar</button>
-  <button type="button" id="desbloquear">Desbloquear</button>
-</form>
 <button id="abrirLoja" hidden>Loja</button>
 <div id="loja" hidden>
   <div id="saldo">Mercador</div>
@@ -36,7 +31,6 @@
 <div id="alerta"></div>
 <div id="painelMenu" hidden>
   <button id="abrirMissoes">Missões</button>
-  <button id="abrirChat">Chat</button>
   <button id="abrirRanking">Ranking</button>
   <button id="abrirGrupo">Grupo</button>
   <button id="abrirMasmorra">Masmorra</button>
@@ -66,11 +60,26 @@
   <ol id="listaRanking"></ol>
   <button id="fecharRanking">Fechar</button>
 </div>
+<button id="abrirChat">💬</button>
+<button id="entrarPortal" hidden>Entrar na masmorra</button>
+<div id="chat" hidden>
+  <div class="abas"><button data-canal="global">Global</button><button data-canal="grupo">Grupo</button><button data-canal="privado">Privado</button><button id="fecharChat">✕</button></div>
+  <div id="historico"></div>
+  <form id="escrever"><input id="texto" maxlength="80" placeholder="Mensagem" autocomplete="off"><button>Enviar</button></form>
+  <button id="desbloquear">Desbloquear todos</button>
+</div>
 <div id="moderar" hidden>
   <p id="falaEscolhida"></p>
+  <button id="convidar">Convidar para o grupo</button>
+  <button id="privado">Mensagem privada</button>
   <button id="bloquear">Bloquear jogador</button>
   <button id="denunciar">Denunciar mensagem</button>
   <button id="cancelarModerar">Cancelar</button>
+</div>
+<div id="convite" hidden>
+  <p id="textoConvite"></p>
+  <button id="aceitarConvite">Aceitar</button>
+  <button id="recusarConvite">Recusar</button>
 </div>
 <div id="membros"></div>
 <div id="grupo" hidden>
@@ -89,7 +98,7 @@
 <div id="faseMasmorra"></div>
 <div id="janelaMasmorra" hidden>
   <h2>Masmorra de Orvhal</h2>
-  <p>5 fases de 5 inimigos, com o chefe na última. Até 4 jogadores do mesmo grupo. Nível mínimo: 3. O grupo tem 5 vidas extras. Um baú por dia.</p>
+  <p>A entrada é o portal verde no centro do campo. 5 fases de 5 inimigos, com o chefe na última. Até 4 jogadores do mesmo grupo. Nível mínimo: 3. O grupo tem 5 vidas extras. Um baú por dia.</p>
   <button id="entrarMasmorra">Entrar</button>
   <button id="sairMasmorra">Sair da masmorra</button>
   <button id="fecharMasmorra">Fechar</button>

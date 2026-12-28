@@ -1,7 +1,7 @@
 // masmorra em grupo (Menu → Masmorra)
 const janelaMasmorra = document.getElementById('janelaMasmorra');
 document.getElementById('abrirMasmorra').onclick = () => {
-  document.getElementById('entrarMasmorra').hidden = masmorra;
+  document.getElementById('entrarMasmorra').hidden = !pertoDoPortal();
   document.getElementById('sairMasmorra').hidden = !masmorra;
   janelaMasmorra.hidden = false;
 };
@@ -13,8 +13,15 @@ document.getElementById('entrarMasmorra').onclick = () => pedirMasmorra('entrar'
 document.getElementById('sairMasmorra').onclick = () => pedirMasmorra('sair');
 document.getElementById('fecharMasmorra').onclick = () => janelaMasmorra.hidden = true;
 
+const botaoPortal = document.getElementById('entrarPortal');
+botaoPortal.onclick = () => pedirMasmorra('entrar');
+const pertoDoPortal = () => classe && !mapa && !masmorra && Math.hypot(heroi.x - CENTRO, heroi.y - CENTRO) < 80;
+setInterval(() => botaoPortal.hidden = !pertoDoPortal(), 200);
+
+let saindoDaSala = false;
 const baseSemMasmorra = irParaBase;
 irParaBase = () => {                         // lá dentro, o ponto de partida é a entrada da sala
+  if (!masmorra && saindoDaSala) { heroi.x = CENTRO; heroi.y = CENTRO + 40; return; }
   if (!masmorra) return baseSemMasmorra();
   heroi.x = CENTRO;
   heroi.y = (SALA.fim - 1) * BLOCO;
@@ -22,8 +29,12 @@ irParaBase = () => {                         // lá dentro, o ponto de partida �
 
 const receberSemMasmorra = receber;
 receber = m => {
-  if (m.mapa !== undefined && classe) masmorra = m.mapa >= 10;   // antes de o jogo trocar de mapa
+  if (m.mapa !== undefined && classe) {          // antes de o jogo trocar de mapa
+    saindoDaSala = masmorra && m.mapa < 10;
+    masmorra = m.mapa >= 10;
+  }
   receberSemMasmorra(m);
+  saindoDaSala = false;
   if (m.recado) aviso = { texto: m.recado, tempo: 5 };
   if (m.mapa === undefined) return;
   const s = m.salaMasmorra;

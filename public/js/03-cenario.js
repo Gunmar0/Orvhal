@@ -81,6 +81,11 @@ function desenhar() {
       } else if (temPedra(c, l)) {
         const borda = c <= 0 || l <= 0 || c >= TAMANHO - 1 || l >= TAMANHO - 1;
         sprite(borda ? 'muro' : mapa ? 'lapide' : 'pedra', x + 24, y + 24);
+      } else if (!mapa && c >= 46 && c <= 53 && (l === 49 || l === 50)) {   // estrada da cripta
+        caixa('#3d3a45', x + 1, y + 1, 46, 46);
+        caixa('#4b4754', x + 5, y + 5, 38, 38);
+      } else if (!mapa && c >= 46 && c <= 53 && (l === 48 || l === 51) && c % 2 === 0) {
+        sprite('lapide', x + 24, y + 24);
       } else if (nacaoDoPiso) {
         caixa(nacaoDoPiso === 'brasa' ? '#4a3028' : '#352c4a', x + 2, y + 2, 44, 44);
         caixa(nacaoDoPiso === 'brasa' ? '#553a30' : '#403658', x + 6, y + 6, 36, 36);
@@ -90,6 +95,7 @@ function desenhar() {
     }
   }
   desenharArvores(camX, camY);
+  if (!mapa && !masmorra) desenharPortalVerde(CENTRO - camX, CENTRO - camY);
   const x = tela.width / 2, y = tela.height / 2;
   animado('eu', classe === 'mago' ? 'mago' : 'guerreiro', x, y - 4, heroi.x, heroi.y);
 }
@@ -101,4 +107,18 @@ function desenharArvores(camX, camY) {
   for (let l = Math.floor(camY / BLOCO) - 1; l <= Math.ceil((camY + tela.height) / BLOCO) + 1; l++)
     for (let c = Math.floor(camX / BLOCO) - 1; c <= Math.ceil((camX + tela.width) / BLOCO) + 1; c++)
       if (temArvore(c, l)) sprite(nome, c * BLOCO + 24 - camX, l * BLOCO + 6 - camY);
+}
+
+function desenharPortalVerde(x, y) {          // entrada da masmorra
+  const t = performance.now() / 300;
+  const oval = (cor, rx, ry) => { ctx.fillStyle = cor; ctx.beginPath(); ctx.ellipse(x, y - 8, rx, ry, 0, 0, 7); ctx.fill(); };
+  oval('#0b0609', 23, 31);
+  oval('#57495a', 20, 28);
+  oval('#0f5c38', 14, 22);
+  oval('#2fd07a', 9 + Math.sin(t) * 2, 16 + Math.cos(t) * 2);
+  oval('#c6ffe0', 3, 7);
+  for (let i = 0; i < 5; i++) caixa('#7dffb8', x + Math.cos(t + i * 1.3) * 26, y - 8 + Math.sin(t * 1.4 + i) * 32, 3, 3);
+  ctx.fillStyle = '#7dffb8';
+  ctx.font = '13px serif';
+  ctx.fillText('Masmorra', x - ctx.measureText('Masmorra').width / 2, y + 36);
 }
