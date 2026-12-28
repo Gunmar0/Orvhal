@@ -461,6 +461,7 @@ function receber(m) {
     Object.assign(status, { nivel, xp, arma, pocoes, vida });
     mostrarPocoes();
   }
+  if (m.corrigir) { heroi.x = m.corrigir.x; heroi.y = m.corrigir.y; }
   if (m.morreu) irParaBase();
   if (m.por) aviso = { texto: `${m.por} derrubou você`, tempo: 3 };
   if (m.abateu) aviso = { texto: `Você derrubou ${m.abateu}`, tempo: 3 };

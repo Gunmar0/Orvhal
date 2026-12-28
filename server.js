@@ -297,8 +297,15 @@ wss.on('connection', ws => {
       }
       if (!Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
       const classe = j.nacao && ['mago', 'guerreiro'].includes(m.classe) ? m.classe : null;
-      if (classe !== j.classe) { j.classe = classe; j.ficha = classe && j.fichas[classe]; j.vida = 100; if (classe) Object.assign(j, BASES[j.nacao]); j.ignorar = Date.now() + 500; }
-      if (Date.now() > j.ignorar) { j.x = m.x; j.y = m.y; }
+      if (classe !== j.classe) { j.classe = classe; j.ficha = classe && j.fichas[classe]; j.vida = 100; if (classe) Object.assign(j, BASES[j.nacao]); j.ignorar = Date.now() + 500; j.ultimo = Date.now(); }
+      const agora = Date.now();
+      if (classe && agora > j.ignorar) {
+        // ninguém anda mais rápido que o herói (160 por segundo, com folga para atrasos)
+        const limite = 240 * Math.min((agora - (j.ultimo || agora)) / 1000, 1) + 40;
+        if (Math.hypot(m.x - j.x, m.y - j.y) <= limite && livre(m.x, m.y)) { j.x = m.x; j.y = m.y; }
+        else enviar(ws, { corrigir: { x: j.x, y: j.y } });
+        j.ultimo = agora;
+      }
     } catch (e) {
       console.error('Erro na conexão:', e.message);
       ws.close();
