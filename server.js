@@ -56,7 +56,7 @@ const servidor = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server: servidor, maxPayload: 4096 });
 const jogadores = new Map();   // conexão -> jogador
 let proximoId = 1;
-let itens = [], golpes = [];   // vistos por todos
+let itens = [], golpes = [], efeitos = [];   // vistos por todos
 
 // ---------- mapa (igual ao do index.html) ----------
 const BLOCO = 48, TAMANHO = 100, MEIO = TAMANHO * BLOCO / 2;   // MEIO também é o centro do mapa
@@ -110,7 +110,7 @@ const PRECOS = {               // preço do próximo nível de cada item
   armadura: f => f.armadura < 5 ? 100 * (f.armadura + 1) : null
 };
 const NOMES = { pocao: 'pocoes', arma: 'arma', armadura: 'armadura' };
-const defesa = (j, dano) => Math.round(dano * (1 - 0.08 * j.ficha.armadura));  // 8% por nível
+const defesa = (j, dano) => Math.round(dano * (1 - 0.08 * j.ficha.armadura) * (Date.now() < (j.escudo || 0) ? 0.5 : 1));  // armadura: 8% por nível; escudo: metade
 const perTo = (j, dy, raio) => Math.hypot(j.x - BASES[j.nacao].x, j.y - (BASES[j.nacao].y + dy)) < raio;
 
 function liberarPortal(ws, j) {  // vale para sempre depois de conquistado
@@ -265,17 +265,13 @@ function atualizarMonstro(m, i, dt) {
 const placar = { brasa: 0, pacto: 0 };          // zera quando o servidor reinicia
 const abates = new Map();                       // evita ganhar XP do mesmo rival em sequência
 
-function duelar(j) {             // devolve true se havia um rival ao alcance
-  const mago = j.classe === 'mago';
-  const rival = [...jogadores].find(([, o]) => o.classe && o.mapa === j.mapa && o.nacao !== j.nacao && !naBase(o.x, o.y) &&
-    Math.hypot(j.x - o.x, j.y - o.y) < (mago ? 160 : 72));
-  if (!rival) return false;
-  const [ws, o] = rival;
-  j.espera = mago ? 0.9 : 0.6;
-  o.vida -= defesa(o, ((mago ? 10 : 8) + j.ficha.nivel * 2 + j.ficha.arma * 2) / 2);
-  golpes.push({ x0: j.x, y0: j.y, x: o.x, y: o.y, mago, mapa: j.mapa });
-  if (o.vida > 0) return true;
+const poder = j => (j.classe === 'mago' ? 10 : 8) + j.ficha.nivel * 2 + j.ficha.arma * 2;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const rivaisDe = j => [...jogadores].filter(([, o]) => o.classe && o.mapa === j.mapa && o.nacao !== j.nacao && !naBase(o.x, o.y));
 
+function ferirRival(j, ws, o, dano) {   // entre jogadores o dano é metade
+  o.vida -= defesa(o, dano / 2);
+  if (o.vida > 0) return;
   placar[j.nacao]++;
   const chave = j.telegramId + '>' + o.telegramId;
   if (o.telegramId && Date.now() - (abates.get(chave) || 0) > 60000) {
@@ -288,6 +284,26 @@ function duelar(j) {             // devolve true se havia um rival ao alcance
   o.ignorar = Date.now() + 500;
   for (const [c, p] of jogadores) if (p === j) enviar(c, { abateu: o.nome });
   enviar(ws, { morreu: true, por: j.nome });
+}
+
+function ferirMonstro(ws, m, dano) {
+  m.vida -= dano;
+  m.atacantes.add(ws);
+  if (m.vida > 0) return;
+  premiar(m);
+  const i = monstros.indexOf(m);
+  if (m.chefe) m.morto = 60;
+  else monstros[i] = criar(i);
+}
+
+function duelar(j) {             // devolve true se havia um rival ao alcance
+  const mago = j.classe === 'mago';
+  const rival = rivaisDe(j).find(([, o]) => dist(j, o) < (mago ? 160 : 72));
+  if (!rival) return false;
+  const [ws, o] = rival;
+  j.espera = mago ? 0.9 : 0.6;
+  golpes.push({ x0: j.x, y0: j.y, x: o.x, y: o.y, mago, mapa: j.mapa });
+  ferirRival(j, ws, o, poder(j));
   return true;
 }
 
@@ -296,18 +312,53 @@ function atacar(ws, j, dt) {
   if (!j.classe || j.espera > 0 || naBase(j.x, j.y)) return;
   if (duelar(j)) return;          // rivais têm prioridade sobre monstros
   const mago = j.classe === 'mago';
-  const m = monstros.find(m => m.mapa === j.mapa && !m.morto && !m.voltando && Math.hypot(j.x - m.x, j.y - m.y) < (mago ? 160 : 60));
+  const m = monstros.find(m => m.mapa === j.mapa && !m.morto && !m.voltando && dist(j, m) < (mago ? 160 : 60));
   if (!m) return;
   j.espera = mago ? 0.9 : 0.6;
-  m.vida -= (mago ? 10 : 8) + j.ficha.nivel * 2 + j.ficha.arma * 2;
-  m.atacantes.add(ws);
   golpes.push({ x0: j.x, y0: j.y, x: m.x, y: m.y, mago, mapa: j.mapa });
-  if (m.vida <= 0) {
-    premiar(m);
-    const i = monstros.indexOf(m);
-    if (m.chefe) m.morto = 60;
-    else monstros[i] = criar(i);
+  ferirMonstro(ws, m, poder(j));
+}
+
+// ---------- habilidades ----------
+const HABILIDADES = {          // recarga em segundos
+  guerreiro: [{ nivel: 2, recarga: 6 }, { nivel: 5, recarga: 15 }],   // Giro, Escudo
+  mago:      [{ nivel: 2, recarga: 6 }, { nivel: 5, recarga: 15 }]    // Bola de fogo, Cura
+};
+
+function explodir(ws, j, centro, raio, dano) {   // fere tudo dentro do raio
+  for (const m of monstros.filter(m => m.mapa === j.mapa && !m.morto && !m.voltando && dist(centro, m) < raio)) ferirMonstro(ws, m, dano);
+  for (const [c, o] of rivaisDe(j).filter(([, o]) => dist(centro, o) < raio)) ferirRival(j, c, o, dano);
+}
+
+function usarHabilidade(ws, j, n) {
+  const h = j.classe && HABILIDADES[j.classe][n];
+  if (!h || j.ficha.nivel < h.nivel) return;
+  const chave = j.classe + n;
+  if (Date.now() < (j.recargas[chave] || 0)) return;
+  const efeito = { x: j.x, y: j.y, mapa: j.mapa };
+
+  if (j.classe === 'guerreiro' && n === 0) {          // Giro: dano em volta
+    if (naBase(j.x, j.y)) return enviar(ws, { protegido: true });
+    efeito.tipo = 'giro';
+    explodir(ws, j, j, 100, Math.round(poder(j) * 1.8));
+  } else if (j.classe === 'guerreiro') {              // Escudo: metade do dano por 5 s
+    j.escudo = Date.now() + 5000;
+    efeito.tipo = 'escudo';
+  } else if (n === 0) {                               // Bola de fogo no inimigo mais próximo
+    if (naBase(j.x, j.y)) return enviar(ws, { protegido: true });
+    const alvos = [...monstros.filter(m => m.mapa === j.mapa && !m.morto && !m.voltando), ...rivaisDe(j).map(([, o]) => o)];
+    const alvo = alvos.filter(a => dist(j, a) < 220).sort((a, b) => dist(j, a) - dist(j, b))[0];
+    if (!alvo) return enviar(ws, { semAlvo: true });
+    Object.assign(efeito, { tipo: 'fogo', x0: j.x, y0: j.y, x: alvo.x, y: alvo.y });
+    explodir(ws, j, { x: alvo.x, y: alvo.y }, 90, Math.round(poder(j) * 2));
+  } else {                                            // Cura
+    if (j.vida >= 100) return;
+    j.vida = Math.min(100, j.vida + 45);
+    efeito.tipo = 'cura';
   }
+  j.recargas[chave] = Date.now() + h.recarga * 1000;
+  efeitos.push(efeito);
+  enviar(ws, { usou: { n, classe: j.classe, recarga: h.recarga } });
 }
 
 // ---------- quem é o jogador ----------
@@ -434,7 +485,7 @@ wss.on('connection', ws => {
         const missoes = await carregarMissoes(telegramId);
         const portal = await carregarPortal(telegramId);
         if (ws.readyState !== 1) return;
-        jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, portal, mapa: 0, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
+        jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, portal, mapa: 0, recargas: {}, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
           espera: 0, ignorar: 0, classe: null, ficha: null,
           nome: String((user && user.first_name) || 'Viajante').slice(0, 16) });
         enviar(ws, { entrou: { nacao } });
@@ -460,6 +511,7 @@ wss.on('connection', ws => {
         for (const c of jogadores.keys()) enviar(c, { fala: { nome: j.nome, nacao: j.nacao, texto } });
         return;
       }
+      if (m.habilidade !== undefined) return usarHabilidade(ws, j, Number(m.habilidade));
       if (m.comprar !== undefined) {             // só perto do mercador
         const item = String(m.comprar);
         if (!j.ficha || !Object.hasOwn(PRECOS, item) || !perTo(j, 80, 90)) return;
@@ -534,9 +586,11 @@ setInterval(() => {
       itens: itens.filter(i => i.mapa === eu.mapa && ve(eu, i) && (i.tipo !== 'bau' || i.donos.has(chaveDe(eu))))
         .map(({ x, y, tipo }) => ({ x, y, tipo })),
       golpes: golpes.filter(g => g.mapa === eu.mapa && ve(eu, g)),
+      efeitos: efeitos.filter(g => g.mapa === eu.mapa && ve(eu, g)),
       missoes: eu.missoes.dia === hoje() ? eu.missoes : missoesNovas() });
   }
   golpes = [];
+  efeitos = [];
 }, 66);
 
 const porta = process.env.PORT || 3000;
