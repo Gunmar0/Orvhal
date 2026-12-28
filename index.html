@@ -19,6 +19,9 @@
   #escrever { position: fixed; top: 110px; left: 8px; right: 8px; display: flex; gap: 8px; }
   #escrever[hidden] { display: none; }
   #escrever input { flex: 1; min-width: 0; font: 16px serif; padding: 8px; border-radius: 6px; border: 0; }
+  #abrirMissoes { position: fixed; top: 110px; right: 8px; font-size: 14px; padding: 6px 10px; }
+  #missoes { position: fixed; top: 150px; right: 8px; padding: 10px 14px; background: #241a20; border: 1px solid #8c2f26; border-radius: 8px; color: #f2efe6; font: 14px/1.8 serif; white-space: pre-line; }
+  #missoes[hidden] { display: none; }
   p { position: fixed; top: 8px; width: 100%; margin: 0; text-align: center; color: #e8b070; font: 16px serif; pointer-events: none; }
 </style>
 </head>
@@ -33,6 +36,8 @@
   <input id="texto" maxlength="80" placeholder="Mensagem" autocomplete="off">
   <button>Enviar</button>
 </form>
+<button id="abrirMissoes">Missões</button>
+<div id="missoes" hidden>Abra o jogo online para ver as missões</div>
 <div id="menu">
   <div id="nacoes" hidden>
     <div>Escolha sua nação (não dá para trocar)</div>
@@ -480,7 +485,21 @@ function mostrarFala({ nome, nacao: lado, texto }) {
   setTimeout(() => linha.remove(), 15000);
 }
 
+// ---------- missões ----------
+const painel = document.getElementById('missoes');
+document.getElementById('abrirMissoes').onclick = () => painel.hidden = !painel.hidden;
+function mostrarMissoes(p) {
+  const linha = (texto, feito, meta, xp) => `${feito >= meta ? '✅' : '⬜'} ${texto}: ${feito}/${meta} (+${xp} XP)`;
+  const novo = ['Missões de hoje',
+    linha('Derrote Cinzentos', p.cinzentos, 10, 100),
+    linha('Ajude a vencer o chefe', p.chefe, 1, 150),
+    linha('Derrube um rival', p.rival, 1, 100)].join('\n');
+  if (painel.textContent !== novo) painel.textContent = novo;
+}
+
 function receber(m) {
+  if (m.missoes) mostrarMissoes(m.missoes);
+  if (m.missaoFeita) aviso = { texto: `Missão cumprida! +${m.missaoFeita} XP`, tempo: 4 };
   if (m.fala) mostrarFala(m.fala);
   if (m.semChat) aviso = { texto: 'Para falar, abra pelo Telegram', tempo: 4 };
   if (m.entrou) { nacao = m.entrou.nacao; mostrarMenu(); }

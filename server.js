@@ -51,15 +51,42 @@ function criar(i) {
 const monstros = Array.from({ length: 17 }, (_, i) => criar(i));
 const enviar = (ws, dados) => { if (ws.readyState === 1) ws.send(JSON.stringify(dados)); };
 
+// ---------- missões diárias ----------
+const MISSOES = {
+  cinzentos: { meta: 10, xp: 100 },
+  chefe: { meta: 1, xp: 150 },
+  rival: { meta: 1, xp: 100 }
+};
+const hoje = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+const missoesNovas = () => ({ dia: hoje(), cinzentos: 0, chefe: 0, rival: 0 });
+
+function darXP(j, xp) {
+  const f = j.ficha;
+  f.xp += xp;
+  if (f.xp >= f.nivel * 100) { f.xp = 0; f.nivel++; j.vida = 100; }
+  j.mudou.add(j.classe);
+}
+
+function avancar(ws, j, nome) {
+  if (j.missoes.dia !== hoje()) j.missoes = missoesNovas();
+  const { meta, xp } = MISSOES[nome];
+  if (j.missoes[nome] >= meta) return;
+  j.missoes[nome]++;
+  j.missoesMudou = true;
+  if (j.missoes[nome] === meta) {
+    darXP(j, xp);
+    enviar(ws, { missaoFeita: xp });
+  }
+}
+
 function premiar(m) {            // todos que bateram no monstro ganham
   for (const ws of m.atacantes) {
     const j = jogadores.get(ws);
     if (!j) continue;
     const f = j.ficha;
     if (!f) continue;
-    f.xp += m.chefe ? 200 : 25;
-    if (f.xp >= f.nivel * 100) { f.xp = 0; f.nivel++; j.vida = 100; }
-    j.mudou.add(j.classe);
+    darXP(j, m.chefe ? 200 : 25);
+    avancar(ws, j, m.chefe ? 'chefe' : 'cinzentos');
     if (m.chefe) enviar(ws, { chefeCaiu: true });
   }
   const soltar = (x, y, tipo) => itens.push({ x, y, tipo, tempo: 60 });
@@ -159,9 +186,8 @@ function duelar(j) {             // devolve true se havia um rival ao alcance
   const chave = j.telegramId + '>' + o.telegramId;
   if (o.telegramId && Date.now() - (abates.get(chave) || 0) > 60000) {
     abates.set(chave, Date.now());
-    j.ficha.xp += 50;
-    if (j.ficha.xp >= j.ficha.nivel * 100) { j.ficha.xp = 0; j.ficha.nivel++; j.vida = 100; }
-    j.mudou.add(j.classe);
+    darXP(j, 50);
+    for (const [c, p] of jogadores) if (p === j) avancar(c, j, 'rival');
   }
   o.vida = 100;                    // na guerra, quem cai não perde XP
   Object.assign(o, BASES[o.nacao]);
@@ -227,8 +253,28 @@ async function carregar(telegramId) {
   return fichas;
 }
 
+const tabelaMissoes = banco ? pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS missoes (telegram_id BIGINT PRIMARY KEY, progresso TEXT)')) : Promise.resolve();
+tabelaMissoes.catch(e => console.error('Tabela de missões:', e.message));
+async function carregarMissoes(telegramId) {
+  if (!banco || !telegramId) return missoesNovas();
+  await tabelaMissoes;
+  const r = await banco.query('SELECT progresso FROM missoes WHERE telegram_id = $1', [telegramId]);
+  const m = r.rows[0] && JSON.parse(r.rows[0].progresso);
+  return m && m.dia === hoje() ? m : missoesNovas();
+}
+
 async function salvar(j) {
   if (!banco || !j.telegramId) return;
+  if (j.missoesMudou) {
+    j.missoesMudou = false;
+    try {
+      await banco.query('INSERT INTO missoes VALUES ($1, $2) ON CONFLICT (telegram_id) DO UPDATE SET progresso = $2',
+        [j.telegramId, JSON.stringify(j.missoes)]);
+    } catch (e) {
+      j.missoesMudou = true;
+      console.error('Erro ao salvar missões:', e.message);
+    }
+  }
   for (const classe of [...j.mudou]) {
     j.mudou.delete(classe);
     const f = j.fichas[classe];
@@ -270,8 +316,9 @@ wss.on('connection', ws => {
         }
         const fichas = await carregar(telegramId);
         const nacao = await carregarNacao(telegramId);
+        const missoes = await carregarMissoes(telegramId);
         if (ws.readyState !== 1) return;
-        jogadores.set(ws, { id, telegramId, nacao, fichas, mudou: new Set(), x: 720, y: 720, vida: 100,
+        jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, mudou: new Set(), x: 720, y: 720, vida: 100,
           espera: 0, ignorar: 0, classe: null, ficha: null,
           nome: String((user && user.first_name) || 'Viajante').slice(0, 16) });
         enviar(ws, { entrou: { nacao } });
@@ -342,7 +389,8 @@ setInterval(() => {
     if (!eu) continue;
     const outros = todos.filter(j => j !== eu).map(({ id, x, y, classe, nome, nacao, vida }) => ({ id, x, y, classe, nome, nacao, vida }));
     const ficha = eu.ficha && { ...eu.ficha, vida: eu.vida, classe: eu.classe };
-    enviar(c, { monstros: lista, jogadores: outros, itens, golpes, placar, eu: ficha });
+    enviar(c, { monstros: lista, jogadores: outros, itens, golpes, placar, eu: ficha,
+      missoes: eu.missoes.dia === hoje() ? eu.missoes : missoesNovas() });
   }
   golpes = [];
 }, 66);
