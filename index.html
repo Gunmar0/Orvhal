@@ -137,9 +137,9 @@ function novoChefe() {
   avisoChefe = 4;
   return { ...ponto(q), q, chefe: true, vida: 400, max: 400, dano: 18, espera: 0 };
 }
-// 8 monstros (2 por quadrante) e, na última posição, o chefe
-const criar = i => i === 8 ? novoChefe() : novoMonstro(i % 4);
-const monstros = Array.from({ length: 9 }, (_, i) => criar(i));
+// 16 monstros (4 por quadrante) e, na última posição, o chefe
+const criar = i => i === 16 ? novoChefe() : novoMonstro(i % 4);
+const monstros = Array.from({ length: 17 }, (_, i) => criar(i));
 
 let classe = null;   // o jogo fica parado até escolher
 let raio = null;
@@ -202,18 +202,28 @@ function atualizar(dt) {
     }
     m.espera -= dt;
     const dx = heroi.x - m.x, dy = heroi.y - m.y, dist = Math.hypot(dx, dy);
-    // persegue só quem está no quadrante dele; senão, passeia
     const noQuadrante = heroi.x >= m.qx && heroi.x < m.qx + MEIO && heroi.y >= m.qy && heroi.y < m.qy + MEIO;
+    const bravo = m.vida < m.max && dist < 320;          // foi atacado
+    const fora = Math.hypot(m.x - limitar(m.x, m.qx), m.y - limitar(m.y, m.qy));
+    if (fora > 150) m.voltando = true;                   // longe demais: desiste
     let vx = 0, vy = 0;
-    if (noQuadrante && dist < 220) {
+    if (m.voltando) {
+      const cx = m.qx + MEIO / 2 - m.x, cy = m.qy + MEIO / 2 - m.y, d2 = Math.hypot(cx, cy) || 1;
+      m.x += cx / d2 * 140 * dt;
+      m.y += cy / d2 * 140 * dt;
+      if (fora === 0) { m.voltando = false; m.vida = m.max; }
+      return;                                            // voltando: não luta nem leva dano
+    } else if (bravo || (noQuadrante && dist < 220)) {
       if (dist > 30) { vx = dx / dist * 70; vy = dy / dist * 70; }
     } else {
+      if (fora > 0) m.voltando = true;
       if ((m.troca -= dt) <= 0) { m.troca = 1 + Math.random() * 2; m.rumo = Math.random() * 7; }
       vx = Math.cos(m.rumo) * 35; vy = Math.sin(m.rumo) * 35;
     }
-    const mx = limitar(m.x + vx * dt, m.qx), my = limitar(m.y + vy * dt, m.qy);
-    if (livre(mx, m.y)) m.x = mx;
-    if (livre(m.x, my)) m.y = my;
+    let mx = m.x + vx * dt, my = m.y + vy * dt;
+    if (!bravo && !(noQuadrante && dist < 220)) { mx = limitar(mx, m.qx); my = limitar(my, m.qy); }
+    if (m.chefe || livre(mx, m.y)) m.x = mx;             // o chefe passa por cima das pedras
+    if (m.chefe || livre(m.x, my)) m.y = my;
     const mago = classe === 'mago';
     if (dist < (mago ? 160 : 45) && status.espera <= 0) {   // o herói ataca
       status.espera = mago ? 0.9 : 0.6;
@@ -253,13 +263,11 @@ function atualizar(dt) {
 
 function desenharMonstros() {
   const camX = heroi.x - tela.width / 2, camY = heroi.y - tela.height / 2;
-  caixa('#6e4a35', MEIO - camX - 2, -camY, 4, MEIO * 2);   // divisas
-  caixa('#6e4a35', -camX, MEIO - camY - 2, MEIO * 2, 4);
   if ((avisoChefe > 0) && classe) {
     const nomes = ['noroeste', 'nordeste', 'sudoeste', 'sudeste'];
     ctx.fillStyle = '#ff7a2f';
     ctx.font = '18px serif';
-    ctx.fillText(`O chefe surgiu no ${nomes[monstros[8].q]}!`, 10, 60);
+    ctx.fillText(`O chefe surgiu no ${nomes[monstros[16].q]}!`, 10, 60);
   }
   for (const i of itens) {
     const x = Math.round(i.x - camX), y = Math.round(i.y - camY);
