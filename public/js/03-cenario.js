@@ -136,11 +136,6 @@ function desenharSala(camX, camY) {          // objetos da masmorra
   posto('pedra', b - 1, b);                       // entulho
   const chama = Math.floor(performance.now() / 180) % 2 ? 'cinza1' : 'cinza2';
   for (const c of [a, b]) for (const l of [a, b]) posto(chama, c, l);
-  if (sala && sala.perigo) {                 // o chefe vai explodir aqui: saia!
-    ctx.fillStyle = 'rgba(255, 60, 40, .3)';
-    ctx.strokeStyle = '#ff3b30';
-    ctx.beginPath(); ctx.arc(sala.perigo.x - camX, sala.perigo.y - camY, 75, 0, 7); ctx.fill(); ctx.stroke();
-  }
   if (sala && sala.saida) desenharPortalVerde(sala.saida.x - camX, sala.saida.y - camY, 'Saída');
 }
 

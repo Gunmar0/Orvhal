@@ -141,8 +141,7 @@ function atualizarSalas(dt) {
 function resumo(j) {
   const sala = salas.get(j.mapa);
   if (!sala) return null;
-  const chefe = monstros.find(m => m.mapa === sala.mapa && m.perigo && !m.morto);
-  return { perigo: chefe ? { x: chefe.perigo.x, y: chefe.perigo.y } : null, saida: sala.vencida ? SAIDA_DA_SALA : null, fase: Math.max(1, sala.fase), total: FASES.length, vidas: sala.vidas, esperando: !sala.fase && sala.dentro.size < MINIMO, vencida: sala.vencida, relogio: Math.max(0, Math.ceil(sala.relogio || 0)),
+  return { saida: sala.vencida ? SAIDA_DA_SALA : null, fase: Math.max(1, sala.fase), total: FASES.length, vidas: sala.vidas, esperando: !sala.fase && sala.dentro.size < MINIMO, vencida: sala.vencida, relogio: Math.max(0, Math.ceil(sala.relogio || 0)),
     inimigos: monstros.filter(m => m.mapa === sala.mapa && !m.morto).length };
 }
 

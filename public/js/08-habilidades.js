@@ -35,6 +35,7 @@ function atualizarHabilidades() {
 function desenharEfeitos(camX, camY) {
   const agora = performance.now();
   efeitos = efeitos.filter(e => agora - e.inicio < 600);
+  desenharAvisosDeChefe(camX, camY);
   for (const e of efeitos) {
     const f = (agora - e.inicio) / 600, x = e.x - camX, y = e.y - camY;
     ctx.save();
@@ -71,6 +72,21 @@ function desenharEfeitos(camX, camY) {
           ctx.beginPath(); ctx.moveTo(px - meia, py); ctx.lineTo(px, py - h); ctx.lineTo(px + meia, py); ctx.fill();
         }
       }
+    } else if (e.tipo === 'pisao') {             // chão em chamas em volta do chefe
+      ctx.fillStyle = 'rgba(255, 110, 30, .45)';
+      ctx.beginPath(); ctx.arc(x, y, e.raio, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#ffd35a';
+      ctx.beginPath(); ctx.arc(x, y, e.raio * f, 0, 7); ctx.stroke();
+      for (let i = 0; i < 14; i++) caixa('#ff7a2f', x + Math.cos(i * 0.45) * e.raio * 0.8, y + Math.sin(i * 0.45) * e.raio * 0.8 - f * 30, 7, 10);
+    } else if (e.tipo === 'ossos') {             // ossos caindo do alto
+      for (let i = -2; i <= 2; i++) sprite('ossos', x + i * 24, y - (1 - Math.min(1, f * 2.5)) * 160 + Math.abs(i) * 14 - 12);
+      ctx.strokeStyle = '#e8e0d0';
+      ctx.beginPath(); ctx.arc(x, y, e.raio * (0.4 + f * 0.6), 0, 7); ctx.stroke();
+    } else if (e.tipo === 'lanca') {             // raio de sombra até o alvo
+      for (const [cor, larg] of [['#4b2f70', 14], ['#b58cff', 7], ['#f2e9ff', 2]]) {
+        ctx.strokeStyle = cor; ctx.lineWidth = larg;
+        ctx.beginPath(); ctx.moveTo(e.x0 - camX, e.y0 - camY); ctx.lineTo(x, y); ctx.stroke();
+      }
     } else if (e.tipo === 'furia') {             // aura vermelha
       ctx.strokeStyle = '#ff4a3a';
       ctx.beginPath(); ctx.arc(x, y - 6, 22 + f * 24, 0, 7); ctx.stroke();
@@ -89,4 +105,26 @@ function desenharEfeitos(camX, camY) {
     }
     ctx.restore();
   }
+}
+
+function desenharAvisosDeChefe(camX, camY) {   // onde o chefe vai atacar
+  const pisca = 0.22 + 0.14 * Math.sin(performance.now() / 80);
+  ctx.save();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#ff3b30';
+  for (const m of monstros) {
+    for (const p of m.perigos || []) {         // área: saia do círculo
+      ctx.fillStyle = `rgba(255, 60, 40, ${pisca})`;
+      ctx.beginPath(); ctx.arc(p.x - camX, p.y - camY, p.raio, 0, 7); ctx.fill(); ctx.stroke();
+    }
+    if (m.mira) {                              // alvo único: mira sobre o jogador
+      const x = m.mira.x - camX, y = m.mira.y - camY;
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath(); ctx.moveTo(m.x - camX, m.y - camY); ctx.lineTo(x, y); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.stroke();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.beginPath(); ctx.moveTo(x + dx * 18, y + dy * 18); ctx.lineTo(x + dx * 34, y + dy * 34); ctx.stroke(); }
+    }
+  }
+  ctx.restore();
 }

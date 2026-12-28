@@ -178,9 +178,10 @@ setInterval(() => {
   masmorra.atualizarSalas(dt);
   pegarItens(dt);
   const chefes = [0, 1].map(mapa => monstros[mapa * POR_MAPA + POR_MAPA - 1]);
-  const lista = monstros.map(({ x, y, chefe, tipo, mapa, vida, max, morto, espera, bx, by, gelado }, id) => ({ id, x, y, chefe, tipo, mapa,
+  const lista = monstros.map(({ x, y, chefe, tipo, mapa, vida, max, morto, espera, bx, by, gelado, perigos, mira }, id) => ({ id, x, y, chefe, tipo, mapa,
+    perigos, mira: mira && { x: mira.x, y: mira.y },          // ataques de chefe sendo preparados
     gelado: gelado > 0,
-    vida: Math.max(0, vida), max, morto, bote: espera > 0.75 ? { x: bx, y: by } : null }));
+    vida: Math.max(0, vida), max, morto, bote: espera > 0.75 && bx !== undefined ? { x: bx, y: by } : null }));
   const todos = [...jogadores.values()].filter(j => j.classe);
   for (const c of wss.clients) {
     const eu = jogadores.get(c);

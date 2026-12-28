@@ -6,7 +6,6 @@ const { darXP, avancar } = require('./progresso');
 const { defesa } = require('./itens');
 const { companheiros } = require('./grupo');
 
-const RAIO_EXPLOSAO = 75;
 const perto = (mapa, x, y, d) => [...jogadores.values()].some(j => j.classe && j.mapa === mapa && Math.hypot(x - j.x, y - j.y) < d);
 
 function criar(i) {
@@ -63,11 +62,18 @@ function atualizarMonstro(m, i, dt) {
   const fora = Math.hypot(m.x - limitar(m.x, m.qx), m.y - limitar(m.y, m.qy));
   if (fora > 150) m.voltando = true;
   if (m.voltando) {
+    m.perigos = m.mira = null;                 // desistiu da luta: cancela os ataques
     const cx = m.qx + MEIO / 2 - m.x, cy = m.qy + MEIO / 2 - m.y, d = Math.hypot(cx, cy) || 1;
     m.x += cx / d * 140 * dt;
     m.y += cy / d * 140 * dt;
     if (fora === 0) { m.voltando = false; m.vida = m.max; m.atacantes.clear(); }
     return;
+  }
+  if (m.chefe) {                                 // chefes do campo e das Criptas
+    const perto = [...jogadores].filter(([, j]) => j.classe && j.mapa === m.mapa && !naBase(j.x, j.y) &&
+      Math.hypot(j.x - m.x, j.y - m.y) < (m.vida < m.max ? 320 : 240));
+    habilidadesDoChefe(m, perto, dt);
+    if (m.conjurando > 0) return;                // parado enquanto prepara o pisão
   }
   // escolhe o jogador mais próximo que pode ser perseguido
   let alvo = null, ws = null, dist = Infinity;
@@ -100,7 +106,8 @@ function atualizarNaSala(m, dt) {
   if (!dentro.length) return;
   const [ws, alvo] = dentro.sort(([, a], [, b]) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0];
   const dist = Math.hypot(alvo.x - m.x, alvo.y - m.y);
-  if (m.chefe) explosaoDoChefe(m, dentro, dt);
+  if (m.chefe) habilidadesDoChefe(m, dentro, dt);
+  if (m.conjurando > 0) return;
   const atira = m.tipo === 'espectro', alcance = atira ? 170 : 36;
   if (dist > (atira ? 140 : 30)) {
     const furia = m.chefe && m.vida < m.max * 0.4 ? 1.3 : 1;      // chefe ferido fica furioso
@@ -115,17 +122,58 @@ function atualizarNaSala(m, dt) {
   }
 }
 
-function explosaoDoChefe(m, dentro, dt) {   // marca o chão e, depois de 1,2 s, explode
-  if (m.perigo) {
-    if ((m.perigo.tempo -= dt) > 0) return;
-    for (const [ws, j] of dentro)
-      if (Math.hypot(j.x - m.perigo.x, j.y - m.perigo.y) < RAIO_EXPLOSAO) ferir(ws, j, 45);
-    mundo.efeitos.push({ x: m.perigo.x, y: m.perigo.y, mapa: m.mapa, tipo: 'meteoro' });
-    m.perigo = null;
-    m.proxima = m.vida < m.max * 0.4 ? 2 : 3.5;
-  } else if ((m.proxima = (m.proxima ?? 3) - dt) <= 0) {
-    const [, j] = dentro[Math.floor(Math.random() * dentro.length)];
-    m.perigo = { x: j.x, y: j.y, tempo: 1.2 };
+// ---------- habilidades dos chefes: uma em área e uma em um único alvo ----------
+// raio: tamanho do círculo | aviso: segundos para escapar | espera: intervalo entre usos
+const CHEFES = {
+  campo:    { area: { tipo: 'pisao', raio: 130, aviso: 1.3, dano: 35, espera: 7 },        // Pisão em volta dele
+              alvo: { tipo: 'fogo', aviso: 1.1, dano: 25, espera: 5 } },                  // Bola de fogo
+  criptas:  { area: { tipo: 'ossos', raio: 75, aviso: 1.3, dano: 35, espera: 7, varios: 3 },  // Chuva de ossos
+              alvo: { tipo: 'lanca', aviso: 1, dano: 35, espera: 5 } },                   // Lança sombria
+  masmorra: { area: { tipo: 'meteoro', raio: 75, aviso: 1.2, dano: 45, espera: 4 },       // Explosão no chão
+              alvo: { tipo: 'lanca', aviso: 1.2, dano: 30, espera: 5 } }
+};
+const ALCANCE_ALVO = 330;      // quem se afastar mais que isso escapa do ataque de alvo único
+const sortear = lista => lista[Math.floor(Math.random() * lista.length)];
+
+function habilidadesDoChefe(m, perto, dt) {
+  const poderes = CHEFES[m.sala ? 'masmorra' : m.mapa ? 'criptas' : 'campo'];
+  const pressa = m.vida < m.max * 0.4 ? 0.65 : 1;          // ferido, usa mais vezes
+  m.conjurando = Math.max(0, (m.conjurando || 0) - dt);
+
+  if (m.perigos) {                                        // área marcada: explode quando o aviso acaba
+    if ((m.avisoArea -= dt) <= 0) {
+      const { raio, dano, tipo } = poderes.area;
+      for (const [ws, j] of perto)
+        if (m.perigos.some(p => Math.hypot(j.x - p.x, j.y - p.y) < raio)) ferir(ws, j, dano);
+      for (const p of m.perigos) mundo.efeitos.push({ x: p.x, y: p.y, raio, mapa: m.mapa, tipo });
+      m.perigos = null;
+    }
+  } else if (perto.length && (m.proximaArea = (m.proximaArea ?? 4) - dt) <= 0) {
+    const { raio, aviso, espera, varios, tipo } = poderes.area;
+    if (tipo === 'pisao') { m.perigos = [{ x: m.x, y: m.y, raio }]; m.conjurando = aviso; }
+    else m.perigos = [...perto].sort(() => Math.random() - 0.5).slice(0, varios || 1).map(([, j]) => ({ x: j.x, y: j.y, raio }));
+    m.avisoArea = aviso;
+    m.proximaArea = espera * pressa;
+  }
+
+  if (m.mira) {                                           // um jogador marcado
+    const j = jogadores.get(m.mira.ws);
+    if (!j || j.mapa !== m.mapa || !j.classe) m.mira = null;
+    else {
+      m.mira.x = j.x; m.mira.y = j.y;
+      if ((m.mira.tempo -= dt) <= 0) {
+        const { dano, tipo } = poderes.alvo;
+        if (Math.hypot(j.x - m.x, j.y - m.y) < ALCANCE_ALVO && (m.sala || !naBase(j.x, j.y))) {
+          mundo.efeitos.push({ x0: m.x, y0: m.y, x: j.x, y: j.y, mapa: m.mapa, tipo: tipo === 'fogo' ? 'fogo' : 'lanca' });
+          ferir(m.mira.ws, j, dano);
+        }
+        m.mira = null;
+      }
+    }
+  } else if (perto.length && (m.proximaMira = (m.proximaMira ?? 2) - dt) <= 0) {
+    const [ws, j] = sortear(perto);
+    m.mira = { ws, x: j.x, y: j.y, tempo: poderes.alvo.aviso };
+    m.proximaMira = poderes.alvo.espera * pressa;
   }
 }
 
