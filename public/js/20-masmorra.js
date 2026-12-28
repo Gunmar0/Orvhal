@@ -38,7 +38,8 @@ receber = m => {
   if (m.recado) aviso = { texto: m.recado, tempo: 5 };
   if (m.mapa === undefined) return;
   const s = m.salaMasmorra;
-  texto('faseMasmorra', !s ? '' : s.vencida ? 'Masmorra vencida!' : `Fase ${s.fase}/${s.total} · Inimigos ${s.inimigos} · Vidas ${s.vidas}`);
+  sala = s;
+  texto('faseMasmorra', !s ? '' : s.vencida ? 'Masmorra vencida!' : s.esperando ? 'Esperando mais um jogador do grupo...' : `Fase ${s.fase}/${s.total} · Inimigos ${s.inimigos} · Vidas ${s.vidas} · ${s.relogio ? s.relogio + 's' : 'FÚRIA!'}`);
   if (masmorra) document.querySelector('p').textContent = 'Masmorra de Orvhal';
 };
 

@@ -29,7 +29,7 @@ Nunca coloque o token do bot nem o endereço do banco nos arquivos.
 - Companheiros por perto ganham metade do XP e do ouro, contam a missão e têm direito ao baú. A Cura do mago também os cura.
 
 ## Masmorra
-- Menu → Masmorra. Fases, vidas e nível mínimo ficam no começo de `src/masmorra.js`.
+- Menu → Masmorra, no portal verde. Dificuldade no começo de `src/masmorra.js`: `MINIMO` (jogadores), `VIDAS`, `GOLPES` (resistência), `DANO` e os tempos antes da fúria.
 - Árvores: a regra de onde nascem é `temArvore`, igual em `src/mapa.js` e `public/js/01-base.js` (mude nos dois).
 
 ## Chat e convites

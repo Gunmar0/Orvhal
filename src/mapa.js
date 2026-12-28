@@ -3,7 +3,8 @@ const BLOCO = 48, TAMANHO = 100, MEIO = TAMANHO * BLOCO / 2;   // MEIO também �
 const POR_MAPA = 129;   // 32 monstros por quadrante e 1 chefe
 const VISAO = 750;      // cada jogador só recebe o que está por perto
 const SALA = { ini: 44, fim: 55 };   // parede da sala da masmorra (em quadrados)
-const paredeDaSala = (c, l) => c <= SALA.ini || l <= SALA.ini || c >= SALA.fim || l >= SALA.fim;
+const paredeDaSala = (c, l) => c <= SALA.ini || l <= SALA.ini || c >= SALA.fim || l >= SALA.fim ||
+  ((c === SALA.ini + 1 || c === SALA.fim - 1) && (l === SALA.ini + 1 || l === SALA.fim - 1));   // braseiros nos cantos
 const temArvore = (c, l) => (c * 31 + l * 17) % 29 === 0 && c > 6 && c < TAMANHO - 7 && l > 0 && l < TAMANHO - 1;
 const PORTAL_MASMORRA = { x: MEIO, y: MEIO };   // portal verde, no centro do campo
 const naCripta = (c, l) => c >= 45 && c <= 54 && l >= 47 && l <= 52;   // estrada da cripta: sem pedras

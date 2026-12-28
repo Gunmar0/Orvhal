@@ -6,6 +6,7 @@ const { darXP, avancar } = require('./progresso');
 const { defesa } = require('./itens');
 const { companheiros } = require('./grupo');
 
+const RAIO_EXPLOSAO = 75;
 const perto = (mapa, x, y, d) => [...jogadores.values()].some(j => j.classe && j.mapa === mapa && Math.hypot(x - j.x, y - j.y) < d);
 
 function criar(i) {
@@ -93,18 +94,39 @@ function atualizarMonstro(m, i, dt) {
   if (alvo && dist < 36) morder(m, alvo, ws, dist);
 }
 
-function atualizarNaSala(m, dt) {      // na masmorra o monstro persegue o mais próximo
-  let alvo = null, ws = null, dist = Infinity;
-  for (const [c, j] of jogadores) {
-    const d = Math.hypot(j.x - m.x, j.y - m.y);
-    if (j.classe && j.mapa === m.mapa && d < dist) { alvo = j; ws = c; dist = d; }
+// na masmorra: perseguem o mais próximo, são mais rápidos, espectros atiram e o chefe explode o chão
+function atualizarNaSala(m, dt) {
+  const dentro = [...jogadores].filter(([, j]) => j.classe && j.mapa === m.mapa);
+  if (!dentro.length) return;
+  const [ws, alvo] = dentro.sort(([, a], [, b]) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0];
+  const dist = Math.hypot(alvo.x - m.x, alvo.y - m.y);
+  if (m.chefe) explosaoDoChefe(m, dentro, dt);
+  const atira = m.tipo === 'espectro', alcance = atira ? 170 : 36;
+  if (dist > (atira ? 140 : 30)) {
+    const furia = m.chefe && m.vida < m.max * 0.4 ? 1.3 : 1;      // chefe ferido fica furioso
+    // se a fase demora demais, todos enfurecem e ficam mais rápidos que os jogadores
+    const passo = (m.enfurecido ? 185 : TIPOS[m.tipo].vel * 1.6 * furia) * dt;
+    m.x += (alvo.x - m.x) / dist * passo;
+    m.y += (alvo.y - m.y) / dist * passo;
   }
-  if (!alvo) return;
-  if (dist > 30) {
-    m.x += (alvo.x - m.x) / dist * TIPOS[m.tipo].vel * dt;
-    m.y += (alvo.y - m.y) / dist * TIPOS[m.tipo].vel * dt;
+  if (dist < alcance && m.espera <= 0) {
+    if (atira) mundo.golpes.push({ x0: m.x, y0: m.y, x: alvo.x, y: alvo.y, mago: true, mapa: m.mapa });
+    morder(m, alvo, ws, dist);
   }
-  if (dist < 36) morder(m, alvo, ws, dist);
+}
+
+function explosaoDoChefe(m, dentro, dt) {   // marca o chão e, depois de 1,2 s, explode
+  if (m.perigo) {
+    if ((m.perigo.tempo -= dt) > 0) return;
+    for (const [ws, j] of dentro)
+      if (Math.hypot(j.x - m.perigo.x, j.y - m.perigo.y) < RAIO_EXPLOSAO) ferir(ws, j, 45);
+    mundo.efeitos.push({ x: m.perigo.x, y: m.perigo.y, mapa: m.mapa, tipo: 'meteoro' });
+    m.perigo = null;
+    m.proxima = m.vida < m.max * 0.4 ? 2 : 3.5;
+  } else if ((m.proxima = (m.proxima ?? 3) - dt) <= 0) {
+    const [, j] = dentro[Math.floor(Math.random() * dentro.length)];
+    m.perigo = { x: j.x, y: j.y, tempo: 1.2 };
+  }
 }
 
 function morder(m, alvo, ws, dist) {
@@ -112,8 +134,11 @@ function morder(m, alvo, ws, dist) {
   m.espera = 1;
   m.bx = (alvo.x - m.x) / (dist || 1);    // direção do bote, para a animação
   m.by = (alvo.y - m.y) / (dist || 1);
-  const j = jogadores.get(ws);
-  j.vida -= defesa(j, m.dano);
+  ferir(ws, jogadores.get(ws), m.dano);
+}
+
+function ferir(ws, j, dano) {
+  j.vida -= defesa(j, dano);
   if (j.vida > 0) return;
   if (j.mapa >= 10) return mundo.caiuNaMasmorra(ws, j);
   j.vida = 100;                 // morreu: perde o XP do nível e volta à base

@@ -95,6 +95,7 @@ function desenhar() {
     }
   }
   desenharArvores(camX, camY);
+  if (masmorra) desenharSala(camX, camY);
   if (!mapa && !masmorra) desenharPortalVerde(CENTRO - camX, CENTRO - camY);
   const x = tela.width / 2, y = tela.height / 2;
   animado('eu', classe === 'mago' ? 'mago' : 'guerreiro', x, y - 4, heroi.x, heroi.y);
@@ -109,7 +110,7 @@ function desenharArvores(camX, camY) {
       if (temArvore(c, l)) sprite(nome, c * BLOCO + 24 - camX, l * BLOCO + 6 - camY);
 }
 
-function desenharPortalVerde(x, y) {          // entrada da masmorra
+function desenharPortalVerde(x, y, nome = 'Masmorra') {          // entrada e saída da masmorra
   const t = performance.now() / 300;
   const oval = (cor, rx, ry) => { ctx.fillStyle = cor; ctx.beginPath(); ctx.ellipse(x, y - 8, rx, ry, 0, 0, 7); ctx.fill(); };
   oval('#0b0609', 23, 31);
@@ -120,5 +121,28 @@ function desenharPortalVerde(x, y) {          // entrada da masmorra
   for (let i = 0; i < 5; i++) caixa('#7dffb8', x + Math.cos(t + i * 1.3) * 26, y - 8 + Math.sin(t * 1.4 + i) * 32, 3, 3);
   ctx.fillStyle = '#7dffb8';
   ctx.font = '13px serif';
-  ctx.fillText('Masmorra', x - ctx.measureText('Masmorra').width / 2, y + 36);
+  ctx.fillText(nome, x - ctx.measureText(nome).width / 2, y + 36);
+}
+
+let sala = null;                             // o que o servidor conta sobre a masmorra
+function desenharSala(camX, camY) {          // objetos da masmorra
+  const posto = (nome, c, l, dy = 0) => sprite(nome, c * BLOCO + 24 - camX, l * BLOCO + 24 + dy - camY);
+  const a = SALA.ini + 1, b = SALA.fim - 1;
+  ctx.strokeStyle = 'rgba(181, 140, 255, .35)';   // círculo de runas no centro
+  ctx.lineWidth = 3;
+  for (const r of [70, 52]) { ctx.beginPath(); ctx.arc(CENTRO - camX, CENTRO - camY, r, 0, 7); ctx.stroke(); }
+  for (let i = 0; i < 6; i++) caixa('rgba(181, 140, 255, .6)', CENTRO - camX + Math.cos(i) * 61 - 3, CENTRO - camY + Math.sin(i) * 61 - 3, 6, 6);
+  for (const l of [a + 2, a + 4, a + 6]) { posto('lapide', a, l); posto('lapide', b, l); }
+  for (const [c, l] of [[a + 1, a + 3], [b - 1, a + 5], [a + 2, b - 1], [b - 2, a + 1], [a + 3, a + 6]]) posto('ossos', c, l);
+  posto('estandarte_pacto', a + 1, SALA.ini, -4);
+  posto('estandarte_pacto', b - 1, SALA.ini, -4);
+  posto('pedra', b - 1, b);                       // entulho
+  const chama = Math.floor(performance.now() / 180) % 2 ? 'cinza1' : 'cinza2';
+  for (const c of [a, b]) for (const l of [a, b]) posto(chama, c, l);
+  if (sala && sala.perigo) {                 // o chefe vai explodir aqui: saia!
+    ctx.fillStyle = 'rgba(255, 60, 40, .3)';
+    ctx.strokeStyle = '#ff3b30';
+    ctx.beginPath(); ctx.arc(sala.perigo.x - camX, sala.perigo.y - camY, 75, 0, 7); ctx.fill(); ctx.stroke();
+  }
+  if (sala && sala.saida) desenharPortalVerde(sala.saida.x - camX, sala.saida.y - camY, 'Saída');
 }
