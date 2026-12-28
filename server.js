@@ -287,6 +287,14 @@ wss.on('connection', ws => {
         enviar(ws, { entrou: { nacao: j.nacao } });
         return;
       }
+      if (m.chat !== undefined) {
+        const texto = String(m.chat).trim().slice(0, 80);
+        // só quem entrou pelo Telegram fala, no máximo 1 mensagem a cada 2 segundos
+        if (!texto || !j.telegramId || !j.nacao || Date.now() - (j.falou || 0) < 2000) return;
+        j.falou = Date.now();
+        for (const c of jogadores.keys()) enviar(c, { fala: { nome: j.nome, nacao: j.nacao, texto } });
+        return;
+      }
       if (m.pocao) {
         if (j.ficha && j.ficha.pocoes > 0 && j.vida < 100) {
           j.ficha.pocoes--;

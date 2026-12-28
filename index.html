@@ -14,6 +14,11 @@
   button { font: 18px serif; padding: 12px 24px; background: #8c2f26; color: #fff; border: 0; border-radius: 6px; }
   #trocar { position: fixed; top: 34px; right: 8px; font-size: 14px; padding: 6px 10px; }
   #pocao { position: fixed; bottom: 70px; right: 12px; }
+  #abrirChat { position: fixed; top: 72px; right: 8px; font-size: 14px; padding: 6px 10px; }
+  #mensagens { position: fixed; top: 50px; left: 10px; max-width: 62%; color: #f2efe6; font: 14px serif; text-shadow: 1px 1px 2px #000; pointer-events: none; overflow-wrap: anywhere; }
+  #escrever { position: fixed; top: 110px; left: 8px; right: 8px; display: flex; gap: 8px; }
+  #escrever[hidden] { display: none; }
+  #escrever input { flex: 1; min-width: 0; font: 16px serif; padding: 8px; border-radius: 6px; border: 0; }
   p { position: fixed; top: 8px; width: 100%; margin: 0; text-align: center; color: #e8b070; font: 16px serif; pointer-events: none; }
 </style>
 </head>
@@ -22,6 +27,12 @@
 <button id="trocar">Trocar classe</button>
 <button id="pocao">Poção (0)</button>
 <p>Chegue perto dos Cinzentos para atacar</p>
+<div id="mensagens"></div>
+<button id="abrirChat">Chat</button>
+<form id="escrever" hidden>
+  <input id="texto" maxlength="80" placeholder="Mensagem" autocomplete="off">
+  <button>Enviar</button>
+</form>
 <div id="menu">
   <div id="nacoes" hidden>
     <div>Escolha sua nação (não dá para trocar)</div>
@@ -64,7 +75,7 @@ function livre(x, y) {
 }
 
 const teclas = {};
-addEventListener('keydown', e => teclas[e.key.toLowerCase()] = true);
+addEventListener('keydown', e => { if (e.target.tagName !== 'INPUT') teclas[e.key.toLowerCase()] = true; });
 addEventListener('keyup', e => teclas[e.key.toLowerCase()] = false);
 
 let toque = null;
@@ -442,7 +453,35 @@ function desenharMonstros() {
 
 // ---------- online ----------
 let outros = [];
+// ---------- chat ----------
+const escrever = document.getElementById('escrever');
+const campo = document.getElementById('texto');
+document.getElementById('abrirChat').onclick = () => {
+  escrever.hidden = !escrever.hidden;
+  if (!escrever.hidden) campo.focus();
+};
+escrever.onsubmit = e => {
+  e.preventDefault();
+  const texto = campo.value.trim();
+  if (texto && ws && ws.readyState === 1) ws.send(JSON.stringify({ chat: texto }));
+  campo.value = '';
+  campo.blur();
+  escrever.hidden = true;
+};
+function mostrarFala({ nome, nacao: lado, texto }) {
+  const linha = document.createElement('div');
+  const autor = document.createElement('b');
+  autor.style.color = BASES[lado].cor;
+  autor.textContent = nome + ': ';
+  linha.append(autor, texto);      // texto puro: ninguém consegue injetar código
+  const lista = document.getElementById('mensagens');
+  lista.append(linha);
+  if (lista.children.length > 4) lista.firstChild.remove();
+  setTimeout(() => linha.remove(), 15000);
+}
+
 function receber(m) {
+  if (m.fala) mostrarFala(m.fala);
   if (m.entrou) { nacao = m.entrou.nacao; mostrarMenu(); }
   if (m.monstros) {
     if (monstros[16].morto > 0 && !m.monstros[16].morto) avisoChefe = 4;
