@@ -125,6 +125,8 @@ function atualizarMonstro(m, i, dt) {
   if (m.chefe || livre(m.x, my)) m.y = my;
   if (alvo && dist < 36 && m.espera <= 0) {
     m.espera = 1;
+    m.bx = (alvo.x - m.x) / (dist || 1);    // direção do bote, para a animação
+    m.by = (alvo.y - m.y) / (dist || 1);
     const j = jogadores.get(ws);
     j.vida -= m.dano;
     if (j.vida <= 0) {          // morreu: perde o XP do nível e volta ao centro
@@ -284,12 +286,13 @@ setInterval(() => {
   for (const [ws, j] of jogadores) atacar(ws, j, dt);
   monstros.forEach((m, i) => atualizarMonstro(m, i, dt));
   pegarItens(dt);
-  const lista = monstros.map(({ x, y, q, chefe, vida, max, morto }) => ({ x, y, q, chefe, vida: Math.max(0, vida), max, morto }));
+  const lista = monstros.map(({ x, y, q, chefe, vida, max, morto, espera, bx, by }) => ({ x, y, q, chefe, vida: Math.max(0, vida), max, morto,
+    bote: espera > 0.75 ? { x: bx, y: by } : null }));
   const todos = [...jogadores.values()].filter(j => j.classe);
   for (const c of wss.clients) {
     const eu = jogadores.get(c);
     if (!eu) continue;
-    const outros = todos.filter(j => j !== eu).map(({ x, y, classe, nome, nacao }) => ({ x, y, classe, nome, nacao }));
+    const outros = todos.filter(j => j !== eu).map(({ id, x, y, classe, nome, nacao }) => ({ id, x, y, classe, nome, nacao }));
     const ficha = eu.ficha && { ...eu.ficha, vida: eu.vida, classe: eu.classe };
     enviar(c, { monstros: lista, jogadores: outros, itens, golpes, eu: ficha });
   }
