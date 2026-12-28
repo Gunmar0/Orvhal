@@ -115,7 +115,7 @@ function direcao() {
 function caixa(cor, x, y, l, a) { ctx.fillStyle = cor; ctx.fillRect(x, y, l, a); }
 
 // ---------- pixel art: cada letra é uma cor, o ponto é transparente ----------
-const CORES = { k: '#0b0609', r: '#a3342a', c: '#c9ced6', g: '#8b8f99', y: '#ffd35a', w: '#f2efe6', b: '#5c3a22', m: '#7a5234', u: '#3b3f9a', s: '#e8c39e', z: '#6fd3ff', o: '#ff7a2f', d: '#5a2226', p: '#85737f', q: '#57495a' };
+const CORES = { k: '#0b0609', r: '#a3342a', c: '#c9ced6', g: '#8b8f99', y: '#ffd35a', w: '#f2efe6', b: '#5c3a22', m: '#7a5234', u: '#3b3f9a', s: '#e8c39e', z: '#6fd3ff', o: '#ff7a2f', v: '#8a5fd0', a: '#56633f', n: '#a597a3', d: '#5a2226', p: '#85737f', q: '#57495a' };
 const ARTE = {
   guerreiro: ['......rr......', '.....rrrr.....', '....kkkkkk....', '...kcccccck...', '...kckkkkck..w', '...kcccccck..w', '..rrkggggkrr.w', '.rrkggyyggkr.w', '.rrkggggggkr.w', '.r.kggggggk.yy', '.r..kbbbbk...m', '....kggkggk...', '....kmk.kmk...', '...kkk...kkk..'],
   mago: ['......kk......', '.....kuuk.....', '....kuuuuk..zz', '...kuuyuuuk.zz', '.kkkkkkkkkkkm.', '....kssssk..m.', '....kskksk..m.', '....kwwwwk..m.', '..kuuwwwwuukm.', '..kuuuwwuuuusm', '..ku.uyyu.ukm.', '...kuuuuuuk.m.', '..kuuuuuuuukm.', '..kkkkkkkkkk..'],
@@ -129,6 +129,19 @@ ARTE.esqueleto = ['.....kkkk.....', '...kkwwwwkk...', '..kwwwwwwwwk..', '..kwkkw
 ARTE.espectro = ['.....kkkk.....', '...kkzzzzkk...', '..kzzzzzzzzk..', '..kzkkzzkkzk..', '.kzzkkzzkkzzk.', '.kzzzzzzzzzzk.', '.kzzzkkkkzzzk.', 'kzzzzzzzzzzzzk', 'kzkzzzzzzzzkzk', '.k.kzzzzzzk.k.', '...kzzzzzzk...', '...kzzkzzkzk..', '....kk.kk.k...', '..............'];
 ARTE.rei = ['.y..y.yy.y..y.', '.yy.yyyyyy.yy.', '.yyyyryyryyyy.', '..kkkkkkkkkk..', '.kwwwwwwwwwwk.', '.kwkkkwwkkkwk.', '.kwkzkwwkzkwk.', '..kwwwkkwwwk..', '...kwkwkwkk...', '.uukkkkkkkkuu.', 'uuuukwwwwkuuuu', 'uuukwkyykwkuuu', 'uukkwwwwwwkkuu', 'kkk..kk.kk.kkk'];
 ARTE.mercador = ['.....kkkk.....', '....kbbbbk....', '..kkbbbbbbkk..', '..kbbbbbbbbk..', '...kssssssk...', '...kskssksk...', '...kswwwwsk...', '..kkkwwwwkkk..', '.kmmmmwwmmmmk.', '.kmmmmmmmmmmk.', '.kskmyyyymksk.', '...kmyyyymk...', '...kmmmmmmk...', '...kkk..kkk...'];
+ARTE.estandarte_brasa = ['.yy.......', '.yykkkkkkk', '.mkrrrrrrk', '.mkrrrrrrk', '.mkrryyrrk', '.mkryyyyrk', '.mkrryyrrk', '.mkrrrrrrk', '.mkrrrrrrk', '.mkrrkkrrk', '.mkrk..krk', '.mkk....kk', '.mk.......', '.mk.......', '.mk.......', '.mk.......', 'kmmk......', 'kkkk......'];
+ARTE.estandarte_pacto = ['.yy.......', '.yykkkkkkk', '.mkvvvvvvk', '.mkvvvvvvk', '.mkvvwwvvk', '.mkvwwwwvk', '.mkvvwwvvk', '.mkvvvvvvk', '.mkvvvvvvk', '.mkvvkkvvk', '.mkvk..kvk', '.mkk....kk', '.mk.......', '.mk.......', '.mk.......', '.mk.......', 'kmmk......', 'kkkk......'];
+ARTE.fogo1 = ['....o.....', '...oo.o...', '..ooyoo...', '..oyyyoo..', '..oyywyo..', '.kkkkkkkk.', '.kqppppqk.', '..kqqqqk..', '...kqqk...', '...kqqk...', '..kqqqqk..', '..kkkkkk..'];
+ARTE.fogo2 = ['......o...', '...o.oo...', '...ooyoo..', '..ooyyyo..', '..oywyyo..', '.kkkkkkkk.', '.kqppppqk.', '..kqqqqk..', '...kqqk...', '...kqqk...', '..kqqqqk..', '..kkkkkk..'];
+ARTE.cinza1 = ['....v.....', '...vv.v...', '..vvzvv...', '..vzzzvv..', '..vzzwzv..', '.kkkkkkkk.', '.kqppppqk.', '..kqqqqk..', '...kqqk...', '...kqqk...', '..kqqqqk..', '..kkkkkk..'];
+ARTE.cinza2 = ['......v...', '...v.vv...', '...vvzvv..', '..vvzzzv..', '..vzwzzv..', '.kkkkkkkk.', '.kqppppqk.', '..kqqqqk..', '...kqqk...', '...kqqk...', '..kqqqqk..', '..kkkkkk..'];
+ARTE.arco = ['......kkkkkk......', '....kknnnnnnkk....', '...knnppppppnnk...', '..knppqkkkkqppnk..', '..kpqkk....kkqpk..', '.knpk........kpnk.', '.kppk........kppk.', '.knpk........kpnk.', '.kpqk........kqpk.', '.kzpk........kpzk.', '.kppk........kppk.', '.kpqk........kqpk.', '.knpk........kpnk.', '.kppk........kppk.', '.kpqk........kqpk.', '.knpk........kpnk.', '.kppk........kppk.', 'knnppk......kppnnk', 'kppqqk......kqqppk', 'kqqqqk......kqqqqk', 'kkkkkk......kkkkkk'];
+ARTE.barraca = ['..........kk..........', '.......kkkrrkkk.......', '....kkkrrwwwwrrkkk....', '..kkrrrwwrrrrwwrrrkk..', '.krrrwwwrrrrrrwwwrrrk.', 'krrwwwrrrwwwwrrrwwwrrk', 'kkkkkkkkkkkkkkkkkkkkkk', '.km................mk.', '.km................mk.', '.km................mk.', '.km................mk.', '.kmkkkkkkkkkkkkkkkkmk.', '.kmbbbbbbbbbbbbbbbbmk.', '.kkkkkkkkkkkkkkkkkkkk.'];
+ARTE.muro = ['kkkkkkkkkkkkkkkk', 'knnnnnnkknnnnnnk', 'kppppppkkppppppk', 'kppppppkkppppppk', 'kqqqqqqkkqqqqqqk', 'kkkkkkkkkkkkkkkk', 'nnnkknnnnnnkknnn', 'pppkkppppppkkppp', 'pppkkppppppkkppp', 'qqqkkqqqqqqkkqqq', 'kkkkkkkkkkkkkkkk', 'knnnnnnkknnnnnnk', 'kppppppkkppppppk', 'kppppppkkppppppk', 'kqqqqqqkkqqqqqqk', 'kkkkkkkkkkkkkkkk'];
+ARTE.lapide = ['....kkkkkk....', '...knnnnnnk...', '..knpppppppk..', '..kpppkkpppk..', '..kppkkkkppk..', '..kpppkkpppk..', '..kpppkkpppk..', '..kppppppppk..', '..kpqqppqqpk..', '..kpppppppqk..', '..kqqqqqqqqk..', '.kkkkkkkkkkkk.', 'kaakkqqqqkkaak', '.kkkkkkkkkkkk.'];
+ARTE.ossos = ['.nn....nn.', 'nnnnnnnnnn', '.nn....nn.', '...knnk...', '..knkknk..', '...knnk...'];
+ARTE.tufo = ['.a...a..', '.a.a.a.a', '..aaaaa.', '...aaa..'];
+ARTE.moeda = ['.kkkk.', 'kyyyyk', 'kywyyk', 'kyywyk', 'kyyyyk', '.kkkk.'];
 const IMAGENS = {};
 for (const nome in ARTE) {
   const img = document.createElement('canvas');
@@ -215,8 +228,16 @@ function desenhar() {
     for (let c = 0; c < TAMANHO; c++) {
       const x = c * BLOCO - camX, y = l * BLOCO - camY;
       caixa((mapa ? ['#1c2a2c', '#213134'] : ['#302529', '#2b2226'])[(c + l) % 2], x, y, BLOCO, BLOCO);
+      const nacaoDoPiso = Object.keys(BASES).find(k =>       // praça calçada da base
+        Math.hypot(c * BLOCO + 24 - BASES[k].x, l * BLOCO + 24 - BASES[k].y) < 125);
       if (temPedra(c, l)) {
-        sprite('pedra', x + 24, y + 24);
+        const borda = c <= 0 || l <= 0 || c >= TAMANHO - 1 || l >= TAMANHO - 1;
+        sprite(borda ? 'muro' : mapa ? 'lapide' : 'pedra', x + 24, y + 24);
+      } else if (nacaoDoPiso) {
+        caixa(nacaoDoPiso === 'brasa' ? '#4a3028' : '#352c4a', x + 2, y + 2, 44, 44);
+        caixa(nacaoDoPiso === 'brasa' ? '#553a30' : '#403658', x + 6, y + 6, 36, 36);
+      } else if ((c * 11 + l * 5) % 17 === 0) {
+        sprite(mapa ? 'ossos' : 'tufo', x + 24, y + 26);
       }
     }
   }
@@ -567,8 +588,16 @@ setInterval(() => {
   }
 }, 100);
 
-function desenharBase(b, camX, camY) {        // portal girando e mercador
+function desenharBase(b, camX, camY) {        // base da nação: portal e mercador
   const x = b.x - camX, y = b.y - 80 - camY, t = performance.now() / 1000;
+  const lado = b === BASES.brasa ? 'brasa' : 'pacto';
+  const chama = (lado === 'brasa' ? 'fogo' : 'cinza') + (Math.floor(t * 6) % 2 + 1);
+  for (const dx of [-78, 78]) {
+    sprite('estandarte_' + lado, x + dx, b.y - camY - 38);
+    sprite(chama, x + dx, b.y - camY + 40);
+  }
+  sprite('barraca', x, b.y - camY + 66);
+  sprite('arco', x, y);
   const cor = portalLiberado() ? '111, 211, 255' : '130, 120, 130';
   ctx.fillStyle = `rgba(${cor}, ${0.25 + 0.1 * Math.sin(t * 3)})`;
   ctx.beginPath();
@@ -589,7 +618,7 @@ function desenharBase(b, camX, camY) {        // portal girando e mercador
   sprite('mercador', b.x - camX, b.y + 80 - camY + Math.round(Math.sin(t * 2)));
   ctx.font = '13px serif';
   ctx.fillStyle = '#ffd35a';
-  ctx.fillText('Mercador', b.x - camX - 25, b.y + 80 - camY - 28);
+  ctx.fillText('Mercador', b.x - camX - 25, b.y + 80 - camY + 40);
 }
 function desenharMoedas(camX, camY) {
   const agora = performance.now();
@@ -598,8 +627,7 @@ function desenharMoedas(camX, camY) {
     const f = (agora - m.inicio) / 1100;
     for (let i = -2; i <= 2; i++) {            // moedas saltando e caindo
       const x = m.x - camX + i * 22 * f, y = m.y - camY - Math.sin(Math.min(1, f * 1.4) * Math.PI) * (30 + Math.abs(i) * 6);
-      caixa('#0b0609', x - 4, y - 4, 8, 8);
-      caixa('#ffd35a', x - 3, y - 3, 6, 6);
+      sprite('moeda', x, y, 2);
     }
     ctx.fillStyle = '#ffd35a';
     ctx.font = '15px serif';
