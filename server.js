@@ -140,9 +140,41 @@ function atualizarMonstro(m, i, dt) {
   }
 }
 
+// ---------- guerra entre nações ----------
+const placar = { brasa: 0, pacto: 0 };          // zera quando o servidor reinicia
+const abates = new Map();                       // evita ganhar XP do mesmo rival em sequência
+
+function duelar(j) {             // devolve true se havia um rival ao alcance
+  const mago = j.classe === 'mago';
+  const rival = [...jogadores].find(([, o]) => o.classe && o.nacao !== j.nacao && !naBase(o.x, o.y) &&
+    Math.hypot(j.x - o.x, j.y - o.y) < (mago ? 160 : 45));
+  if (!rival) return false;
+  const [ws, o] = rival;
+  j.espera = mago ? 0.9 : 0.6;
+  o.vida -= Math.round(((mago ? 10 : 8) + j.ficha.nivel * 2 + j.ficha.arma * 2) / 2);
+  golpes.push({ x0: j.x, y0: j.y, x: o.x, y: o.y, mago });
+  if (o.vida > 0) return true;
+
+  placar[j.nacao]++;
+  const chave = j.telegramId + '>' + o.telegramId;
+  if (o.telegramId && Date.now() - (abates.get(chave) || 0) > 60000) {
+    abates.set(chave, Date.now());
+    j.ficha.xp += 50;
+    if (j.ficha.xp >= j.ficha.nivel * 100) { j.ficha.xp = 0; j.ficha.nivel++; j.vida = 100; }
+    j.mudou.add(j.classe);
+  }
+  o.vida = 100;                    // na guerra, quem cai não perde XP
+  Object.assign(o, BASES[o.nacao]);
+  o.ignorar = Date.now() + 500;
+  for (const [c, p] of jogadores) if (p === j) enviar(c, { abateu: o.nome });
+  enviar(ws, { morreu: true, por: j.nome });
+  return true;
+}
+
 function atacar(ws, j, dt) {
   j.espera -= dt;
   if (!j.classe || j.espera > 0 || naBase(j.x, j.y)) return;
+  if (duelar(j)) return;          // rivais têm prioridade sobre monstros
   const mago = j.classe === 'mago';
   const m = monstros.find(m => !m.morto && !m.voltando && Math.hypot(j.x - m.x, j.y - m.y) < (mago ? 160 : 45));
   if (!m) return;
@@ -292,9 +324,9 @@ setInterval(() => {
   for (const c of wss.clients) {
     const eu = jogadores.get(c);
     if (!eu) continue;
-    const outros = todos.filter(j => j !== eu).map(({ id, x, y, classe, nome, nacao }) => ({ id, x, y, classe, nome, nacao }));
+    const outros = todos.filter(j => j !== eu).map(({ id, x, y, classe, nome, nacao, vida }) => ({ id, x, y, classe, nome, nacao, vida }));
     const ficha = eu.ficha && { ...eu.ficha, vida: eu.vida, classe: eu.classe };
-    enviar(c, { monstros: lista, jogadores: outros, itens, golpes, eu: ficha });
+    enviar(c, { monstros: lista, jogadores: outros, itens, golpes, placar, eu: ficha });
   }
   golpes = [];
 }, 66);

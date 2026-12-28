@@ -228,6 +228,7 @@ const monstros = Array.from({ length: 17 }, (_, i) => criar(i));
 let classe = null;   // o jogo fica parado até escolher
 let raio = null;
 let ws = null;
+let placar = null;
 let nacao = null;
 const BASES = { brasa: { x: 168, y: 720, cor: '#ff7a2f' }, pacto: { x: 1272, y: 720, cor: '#b58cff' } };
 function mostrarMenu() {          // primeiro a nação, depois a classe
@@ -404,6 +405,8 @@ function desenharMonstros() {
     ctx.fillStyle = BASES[j.nacao] ? BASES[j.nacao].cor : '#fff';
     ctx.font = '13px serif';
     ctx.fillText(j.nome, x - ctx.measureText(j.nome).width / 2, y - 30);
+    caixa('#000', x - 18, y - 46, 36, 4);
+    caixa('#c0392b', x - 18, y - 46, 36 * j.vida / 100, 4);
   }
   for (const g of golpes) {
     if (g.fim < performance.now()) continue;
@@ -413,6 +416,13 @@ function desenharMonstros() {
     if (g.mago) { ctx.moveTo(g.x0 - camX, g.y0 - camY); ctx.lineTo(g.x - camX, g.y - camY); }
     else ctx.arc(g.x - camX, g.y - camY, 20, -1, 1);     // corte de espada
     ctx.stroke();
+  }
+  if (placar && classe) {
+    ctx.font = '14px serif';
+    ctx.fillStyle = BASES.brasa.cor;
+    ctx.fillText(`Brasa ${placar.brasa}`, 10, 40);
+    ctx.fillStyle = BASES.pacto.cor;
+    ctx.fillText(`Cinzas ${placar.pacto}`, 80, 40);
   }
   if (raio) {
     ctx.strokeStyle = '#6fd3ff';
@@ -438,6 +448,7 @@ function receber(m) {
     if (monstros[16].morto > 0 && !m.monstros[16].morto) avisoChefe = 4;
     monstros.splice(0, monstros.length, ...m.monstros);
     outros = m.jogadores;
+    placar = m.placar;
     itens = m.itens;
     golpes = golpes.filter(g => g.fim > performance.now()).concat(m.golpes.map(g => ({ ...g, fim: performance.now() + DURACAO })));
   }
@@ -451,6 +462,8 @@ function receber(m) {
     mostrarPocoes();
   }
   if (m.morreu) irParaBase();
+  if (m.por) aviso = { texto: `${m.por} derrubou você`, tempo: 3 };
+  if (m.abateu) aviso = { texto: `Você derrubou ${m.abateu}`, tempo: 3 };
   if (m.chefeCaiu) aviso = { texto: 'Chefe derrotado! Ele volta em 1 minuto', tempo: 4 };
   if (m.convidado) aviso = { texto: 'Modo visitante: o progresso não será salvo', tempo: 6 };
 }
