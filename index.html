@@ -13,7 +13,7 @@
 </head>
 <body>
 <canvas id="tela"></canvas>
-<p>Arraste o dedo ou use as setas para andar</p>
+<p>Chegue perto dos Cinzentos para atacar</p>
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) {
@@ -88,6 +88,67 @@ function desenhar() {
   caixa('#e8b070', x + 13, y - 14, 4, 26);   // espada
 }
 
+const status = { vida: 100, xp: 0, nivel: 1, espera: 0 };
+function novoMonstro() {
+  let x, y;
+  do {
+    x = Math.random() * TAMANHO * BLOCO;
+    y = Math.random() * TAMANHO * BLOCO;
+  } while (!livre(x, y) || Math.hypot(x - heroi.x, y - heroi.y) < 250);
+  return { x, y, vida: 40, espera: 0 };
+}
+const monstros = Array.from({ length: 8 }, novoMonstro);
+
+function atualizar(dt) {
+  status.espera -= dt;
+  monstros.forEach((m, i) => {
+    m.espera -= dt;
+    const dx = heroi.x - m.x, dy = heroi.y - m.y, dist = Math.hypot(dx, dy);
+    if (dist < 220 && dist > 30) {            // o monstro persegue
+      const mx = m.x + dx / dist * 70 * dt, my = m.y + dy / dist * 70 * dt;
+      if (livre(mx, m.y)) m.x = mx;
+      if (livre(m.x, my)) m.y = my;
+    }
+    if (dist < 45 && status.espera <= 0) {    // o guerreiro ataca
+      status.espera = 0.6;
+      m.vida -= 8 + status.nivel * 2;
+    }
+    if (m.vida <= 0) {
+      monstros[i] = novoMonstro();
+      status.xp += 25;
+      if (status.xp >= status.nivel * 100) {
+        status.xp = 0;
+        status.nivel++;
+        status.vida = 100;
+      }
+    } else if (dist < 36 && m.espera <= 0) {  // o monstro ataca
+      m.espera = 1;
+      status.vida -= 7;
+    }
+  });
+  if (status.vida <= 0) {                     // morreu: volta ao centro
+    status.vida = 100;
+    status.xp = 0;
+    heroi.x = heroi.y = 720;
+  }
+}
+
+function desenharMonstros() {
+  const camX = heroi.x - tela.width / 2, camY = heroi.y - tela.height / 2;
+  for (const m of monstros) {
+    const x = Math.round(m.x - camX), y = Math.round(m.y - camY);
+    caixa('#6b6b6b', x - 12, y - 10, 24, 26);
+    caixa('#ff7a2f', x - 7, y - 4, 4, 4);
+    caixa('#ff7a2f', x + 3, y - 4, 4, 4);
+    caixa('#c0392b', x - 14, y - 20, 28 * m.vida / 40, 4);
+  }
+  caixa('#000', 10, tela.height - 58, 160, 14);
+  caixa('#c0392b', 10, tela.height - 58, 160 * status.vida / 100, 14);
+  ctx.fillStyle = '#e8b070';
+  ctx.font = '16px serif';
+  ctx.fillText(`Nível ${status.nivel}   XP ${status.xp}/${status.nivel * 100}`, 10, tela.height - 24);
+}
+
 let antes = performance.now();
 function ciclo(agora) {
   const dt = Math.min((agora - antes) / 1000, 0.05);
@@ -97,7 +158,9 @@ function ciclo(agora) {
   const ny = heroi.y + d.y * VELOCIDADE * dt;
   if (livre(nx, heroi.y)) heroi.x = nx;
   if (livre(heroi.x, ny)) heroi.y = ny;
+  atualizar(dt);
   desenhar();
+  desenharMonstros();
   requestAnimationFrame(ciclo);
 }
 requestAnimationFrame(ciclo);
