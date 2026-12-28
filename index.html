@@ -11,12 +11,14 @@
   #menu { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; background: #140d12; color: #e8b070; font: 20px serif; }
   button { font: 18px serif; padding: 12px 24px; background: #8c2f26; color: #fff; border: 0; border-radius: 6px; }
   #trocar { position: fixed; top: 34px; right: 8px; font-size: 14px; padding: 6px 10px; }
+  #pocao { position: fixed; bottom: 70px; right: 12px; }
   p { position: fixed; top: 8px; width: 100%; margin: 0; text-align: center; color: #e8b070; font: 16px serif; pointer-events: none; }
 </style>
 </head>
 <body>
 <canvas id="tela"></canvas>
 <button id="trocar">Trocar classe</button>
+<button id="pocao">Poção (0)</button>
 <p>Chegue perto dos Cinzentos para atacar</p>
 <div id="menu">
   <div>Escolha sua classe</div>
@@ -106,7 +108,7 @@ function desenhar() {
   caixa('#e8b070', x + 13, y - 14, 4, 26);   // espada
 }
 
-const status = { vida: 100, xp: 0, nivel: 1, espera: 0 };
+const status = { arma: 0, pocoes: 0, vida: 100, xp: 0, nivel: 1, espera: 0 };
 function novoMonstro() {
   let x, y;
   do {
@@ -119,16 +121,44 @@ const monstros = Array.from({ length: 8 }, novoMonstro);
 
 let classe = null;   // o jogo fica parado até escolher
 let raio = null;
+let itens = [];
+let aviso = { texto: '', tempo: 0 };
+const botaoPocao = document.getElementById('pocao');
+function mostrarPocoes() { botaoPocao.textContent = `Poção (${status.pocoes})`; }
+botaoPocao.onclick = () => {
+  if (!classe || status.pocoes < 1 || status.vida >= 100) return;
+  status.pocoes--;
+  status.vida = Math.min(100, status.vida + 40);
+  mostrarPocoes();
+  salvar();
+};
+function pegarItens() {
+  itens = itens.filter(i => {
+    if (Math.hypot(i.x - heroi.x, i.y - heroi.y) > 28) return true;
+    if (i.tipo === 'pocao') {
+      status.pocoes++;
+      mostrarPocoes();
+      aviso = { texto: 'Você pegou uma poção', tempo: 2 };
+    } else {
+      status.arma++;
+      aviso = { texto: `Sua arma melhorou: +${status.arma}`, tempo: 2 };
+    }
+    salvar();
+    return false;
+  });
+}
 const menu = document.getElementById('menu');
 
 function salvar() {
-  try { localStorage.setItem('orvhal-' + classe, JSON.stringify({ nivel: status.nivel, xp: status.xp })); } catch (e) {}
+  try { localStorage.setItem('orvhal-' + classe, JSON.stringify({ nivel: status.nivel, xp: status.xp, arma: status.arma, pocoes: status.pocoes })); } catch (e) {}
 }
 menu.querySelectorAll('button').forEach(b => b.onclick = () => {
   classe = b.dataset.classe;
   let dados = null;
   try { dados = JSON.parse(localStorage.getItem('orvhal-' + classe)); } catch (e) {}
-  Object.assign(status, { nivel: 1, xp: 0, vida: 100, espera: 0 }, dados);
+  Object.assign(status, { nivel: 1, xp: 0, arma: 0, pocoes: 0, vida: 100, espera: 0 }, dados);
+  itens = [];
+  mostrarPocoes();
   heroi.x = heroi.y = 720;
   monstros.forEach((m, i) => monstros[i] = novoMonstro());
   menu.style.display = 'none';
@@ -138,6 +168,8 @@ document.getElementById('trocar').onclick = () => { classe = null; menu.style.di
 function atualizar(dt) {
   if (!classe) return;
   if (raio && (raio.tempo -= dt) <= 0) raio = null;
+  aviso.tempo -= dt;
+  pegarItens();
   status.espera -= dt;
   monstros.forEach((m, i) => {
     m.espera -= dt;
@@ -150,10 +182,12 @@ function atualizar(dt) {
     const mago = classe === 'mago';
     if (dist < (mago ? 160 : 45) && status.espera <= 0) {   // o herói ataca
       status.espera = mago ? 0.9 : 0.6;
-      m.vida -= (mago ? 10 : 8) + status.nivel * 2;
+      m.vida -= (mago ? 10 : 8) + status.nivel * 2 + status.arma * 2;
       if (mago) raio = { x: m.x, y: m.y, tempo: 0.15 };
     }
     if (m.vida <= 0) {
+      const sorte = Math.random();   // 30% poção, 10% arma
+      if (sorte < 0.4) itens.push({ x: m.x, y: m.y, tipo: sorte < 0.3 ? 'pocao' : 'arma' });
       monstros[i] = novoMonstro();
       status.xp += 25;
       if (status.xp >= status.nivel * 100) {
@@ -177,6 +211,10 @@ function atualizar(dt) {
 
 function desenharMonstros() {
   const camX = heroi.x - tela.width / 2, camY = heroi.y - tela.height / 2;
+  for (const i of itens) {
+    const x = Math.round(i.x - camX), y = Math.round(i.y - camY);
+    caixa(i.tipo === 'pocao' ? '#e0405a' : '#ffd35a', x - 7, y - 7, 14, 14);
+  }
   for (const m of monstros) {
     const x = Math.round(m.x - camX), y = Math.round(m.y - camY);
     caixa('#6b6b6b', x - 12, y - 10, 24, 26);
@@ -196,7 +234,8 @@ function desenharMonstros() {
   caixa('#c0392b', 10, tela.height - 58, 160 * status.vida / 100, 14);
   ctx.fillStyle = '#e8b070';
   ctx.font = '16px serif';
-  ctx.fillText(`Nível ${status.nivel}   XP ${status.xp}/${status.nivel * 100}`, 10, tela.height - 24);
+  ctx.fillText(`Nível ${status.nivel}   XP ${status.xp}/${status.nivel * 100}   Arma +${status.arma || 0}`, 10, tela.height - 24);
+  if (aviso.tempo > 0) ctx.fillText(aviso.texto, 10, tela.height - 72);
 }
 
 let antes = performance.now();
