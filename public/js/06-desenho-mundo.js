@@ -81,7 +81,8 @@ function desenharMonstros() {
     sprite(i.tipo, x, y);
   }
   for (const [n, m] of monstros.entries()) {
-    if (m.morto > 0) continue;
+    if (m.morto > 0) { notarMorte('m' + (m.id ?? n), m.x, m.y, m.chefe); continue; }
+    notarDano('m' + (m.id ?? n), m.vida, m.x, m.y);
     const x = Math.round(m.x - camX), y = Math.round(m.y - camY);
     if (m.chefe) {
       animado('m' + (m.id ?? n), m.tipo || 'chefe', x, y - 4, m.x, m.y, 4, m.bote);
@@ -93,6 +94,7 @@ function desenharMonstros() {
   }
   for (const j of outros) {
     const x = Math.round(j.x - camX), y = Math.round(j.y - camY);
+    notarDano('j' + j.id, j.vida, j.x, j.y, true);
     animado('j' + j.id, j.classe === 'mago' ? 'mago' : 'guerreiro', x, y - 4, j.x, j.y);
     ctx.fillStyle = BASES[j.nacao] ? BASES[j.nacao].cor : '#fff';
     ctx.font = '13px serif';
@@ -100,15 +102,8 @@ function desenharMonstros() {
     caixa('#000', x - 18, y - 46, 36, 4);
     caixa('#c0392b', x - 18, y - 46, 36 * j.vida / 100, 4);
   }
-  for (const g of golpes) {
-    if (g.fim < performance.now()) continue;
-    ctx.strokeStyle = g.mago ? '#6fd3ff' : '#ffffff';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    if (g.mago) { ctx.moveTo(g.x0 - camX, g.y0 - camY); ctx.lineTo(g.x - camX, g.y - camY); }
-    else ctx.arc(g.x - camX, g.y - camY, 20, -1, 1);     // corte de espada
-    ctx.stroke();
-  }
+  if (classe) notarDano('eu', status.vida, heroi.x, heroi.y, true);
+  desenharGolpes(camX, camY);
   desenharEfeitos(camX, camY);
   desenharMoedas(camX, camY);
   if (raio) {

@@ -73,7 +73,7 @@ function desenharEfeitos(camX, camY) {
         }
       }
     } else if (e.tipo === 'pisao') {             // chão em chamas em volta do chefe
-      ctx.fillStyle = 'rgba(255, 110, 30, .45)';
+      ctx.fillStyle = 'rgba(230, 25, 10, .3)';
       ctx.beginPath(); ctx.arc(x, y, e.raio, 0, 7); ctx.fill();
       ctx.strokeStyle = '#ffd35a';
       ctx.beginPath(); ctx.arc(x, y, e.raio * f, 0, 7); ctx.stroke();
@@ -108,13 +108,13 @@ function desenharEfeitos(camX, camY) {
 }
 
 function desenharAvisosDeChefe(camX, camY) {   // onde o chefe vai atacar
-  const pisca = 0.22 + 0.14 * Math.sin(performance.now() / 80);
+  const pisca = 0.17 + 0.07 * Math.sin(performance.now() / 110);   // vermelho bem transparente
   ctx.save();
   ctx.lineWidth = 3;
-  ctx.strokeStyle = '#ff3b30';
+  ctx.strokeStyle = 'rgba(235, 0, 0, .8)';
   for (const m of monstros) {
     for (const p of m.perigos || []) {         // área: saia do círculo
-      ctx.fillStyle = `rgba(255, 60, 40, ${pisca})`;
+      ctx.fillStyle = `rgba(225, 0, 0, ${pisca})`;
       ctx.beginPath(); ctx.arc(p.x - camX, p.y - camY, p.raio, 0, 7); ctx.fill(); ctx.stroke();
     }
     if (m.mira) {                              // alvo único: mira sobre o jogador
@@ -122,8 +122,8 @@ function desenharAvisosDeChefe(camX, camY) {   // onde o chefe vai atacar
       ctx.setLineDash([8, 8]);
       ctx.beginPath(); ctx.moveTo(m.x - camX, m.y - camY); ctx.lineTo(x, y); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.stroke();
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.beginPath(); ctx.moveTo(x + dx * 18, y + dy * 18); ctx.lineTo(x + dx * 34, y + dy * 34); ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(x, y, 17, 0, 7); ctx.stroke();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.beginPath(); ctx.moveTo(x + dx * 12, y + dy * 12); ctx.lineTo(x + dx * 23, y + dy * 23); ctx.stroke(); }
     }
   }
   ctx.restore();
