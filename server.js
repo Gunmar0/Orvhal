@@ -14,6 +14,7 @@ const banco = require('./src/banco');
 const telegram = require('./src/telegram');
 const moderacao = require('./src/moderacao');
 const grupos = require('./src/grupo');
+const masmorra = require('./src/masmorra');
 
 // só os arquivos da pasta public podem ser baixados
 const TIPOS_ARQUIVO = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
@@ -93,6 +94,12 @@ wss.on('connection', ws => {
         // o número do Telegram dos outros nunca é enviado
         enviar(ws, { ranking: { filtro: filtro || 'todos', linhas: linhas.map(l => ({
           nome: l.nome, classe: l.classe, nivel: l.nivel, nacao: l.nacao, voce: String(l.telegram_id) === String(j.telegramId) })) } });
+        return;
+      }
+      if (m.masmorra !== undefined) {
+        if (m.masmorra === 'sair') return masmorra.sair(ws, j);
+        const motivo = m.masmorra === 'entrar' && masmorra.entrar(ws, j);
+        if (motivo) enviar(ws, { recado: motivo });
         return;
       }
       if (m.grupo !== undefined) {                // criar, entrar ou sair
@@ -181,7 +188,7 @@ wss.on('connection', ws => {
       if (classe && agora > j.ignorar) {
         // ninguém anda mais rápido que o herói (160 por segundo, com folga para atrasos)
         const limite = 240 * Math.min((agora - (j.ultimo || agora)) / 1000, 1) + 40;
-        if (Math.hypot(m.x - j.x, m.y - j.y) <= limite && livre(m.x, m.y)) { j.x = m.x; j.y = m.y; }
+        if (Math.hypot(m.x - j.x, m.y - j.y) <= limite && livre(m.x, m.y, j.mapa)) { j.x = m.x; j.y = m.y; }
         else enviar(ws, { corrigir: { x: j.x, y: j.y } });
         j.ultimo = agora;
       }
@@ -203,6 +210,7 @@ setInterval(() => {
   antes = agora;
   for (const [ws, j] of jogadores) atacar(ws, j, dt);
   monstros.forEach((m, i) => atualizarMonstro(m, i, dt));
+  masmorra.atualizarSalas(dt);
   pegarItens(dt);
   const chefes = [0, 1].map(mapa => monstros[mapa * POR_MAPA + POR_MAPA - 1]);
   const lista = monstros.map(({ x, y, chefe, tipo, mapa, vida, max, morto, espera, bx, by, gelado }, id) => ({ id, x, y, chefe, tipo, mapa,
@@ -213,10 +221,10 @@ setInterval(() => {
     const eu = jogadores.get(c);
     if (!eu) continue;
     const ve = (a, b) => Math.abs(a.x - b.x) < VISAO && Math.abs(a.y - b.y) < VISAO;
-    const chefe = chefes[eu.mapa];
+    const chefe = chefes[eu.mapa] || { morto: 1 };      // na masmorra não há minimapa
     const outros = todos.filter(j => j !== eu && j.mapa === eu.mapa && ve(eu, j)).map(({ id, x, y, classe, nome, nacao, vida }) => ({ id, x, y, classe, nome, nacao, vida }));
     const ficha = eu.ficha && { ...eu.ficha, vida: eu.vida, classe: eu.classe };
-    enviar(c, { grupo: grupos.resumo(eu), portal: eu.portal, mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
+    enviar(c, { salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), portal: eu.portal, mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
       chefao: { q: chefe.q, x: chefe.x, y: chefe.y, morto: chefe.morto > 0 }, jogadores: outros, placar, eu: ficha,
       itens: mundo.itens.filter(i => i.mapa === eu.mapa && ve(eu, i) && (i.tipo !== 'bau' || i.donos.has(chaveDe(eu))))
         .map(({ x, y, tipo }) => ({ x, y, tipo })),

@@ -22,9 +22,13 @@ const CENTRO = TAMANHO * 48 / 2;
 const VELOCIDADE = 160;    // velocidade do guerreiro
 const heroi = { x: CENTRO, y: CENTRO };
 
+let masmorra = false;                 // dentro da sala da masmorra
+const SALA = { ini: 44, fim: 55 };
+const temArvore = (c, l) => (c * 31 + l * 17) % 29 === 0 && c > 6 && c < TAMANHO - 7 && l > 0 && l < TAMANHO - 1;
 function temPedra(c, l) {
+  if (masmorra) return c <= SALA.ini || l <= SALA.ini || c >= SALA.fim || l >= SALA.fim;
   const borda = c <= 0 || l <= 0 || c >= TAMANHO - 1 || l >= TAMANHO - 1;
-  return borda || (c * 7 + l * 13) % 23 === 0;
+  return borda || (c * 7 + l * 13) % 23 === 0 || temArvore(c, l);
 }
 
 function livre(x, y) {

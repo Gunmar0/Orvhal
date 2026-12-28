@@ -37,7 +37,8 @@ function ferirMonstro(ws, m, dano) {
   if (m.vida > 0) return;
   premiar(m);
   const i = monstros.indexOf(m);
-  if (m.chefe) m.morto = 60;
+  if (m.sala) m.morto = Infinity;          // a masmorra remove depois
+  else if (m.chefe) m.morto = 60;
   else monstros[i] = criar(i);
 }
 

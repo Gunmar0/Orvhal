@@ -2,16 +2,19 @@
 const BLOCO = 48, TAMANHO = 100, MEIO = TAMANHO * BLOCO / 2;   // MEIO também é o centro do mapa
 const POR_MAPA = 129;   // 32 monstros por quadrante e 1 chefe
 const VISAO = 750;      // cada jogador só recebe o que está por perto
+const SALA = { ini: 44, fim: 55 };   // parede da sala da masmorra (em quadrados)
+const paredeDaSala = (c, l) => c <= SALA.ini || l <= SALA.ini || c >= SALA.fim || l >= SALA.fim;
+const temArvore = (c, l) => (c * 31 + l * 17) % 29 === 0 && c > 6 && c < TAMANHO - 7 && l > 0 && l < TAMANHO - 1;
 function temPedra(c, l) {
   const borda = c <= 0 || l <= 0 || c >= TAMANHO - 1 || l >= TAMANHO - 1;
-  return borda || (c * 7 + l * 13) % 23 === 0;
+  return borda || (c * 7 + l * 13) % 23 === 0 || temArvore(c, l);
 }
-const livre = (x, y) => [[-10, 2], [10, 2], [-10, 16], [10, 16]].every(([dx, dy]) =>
-  !temPedra(Math.floor((x + dx) / BLOCO), Math.floor((y + dy) / BLOCO)));
+const livre = (x, y, mapa = 0) => [[-10, 2], [10, 2], [-10, 16], [10, 16]].every(([dx, dy]) =>
+  !(mapa >= 10 ? paredeDaSala : temPedra)(Math.floor((x + dx) / BLOCO), Math.floor((y + dy) / BLOCO)));
 const limitar = (v, min) => Math.max(min, Math.min(min + MEIO - 1, v));
 const BASES = { brasa: { x: 168, y: MEIO }, pacto: { x: TAMANHO * BLOCO - 168, y: MEIO } };
 const zonaDaBase = (x, y) => Object.values(BASES).some(b => Math.hypot(x - b.x, y - b.y) < 150);  // monstros não entram
 const naBase = (x, y) => Object.values(BASES).some(b => Math.hypot(x - b.x, y - b.y) < 120);
 const perTo = (j, dy, raio) => Math.hypot(j.x - BASES[j.nacao].x, j.y - (BASES[j.nacao].y + dy)) < raio;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-module.exports = { BLOCO, TAMANHO, MEIO, POR_MAPA, VISAO, temPedra, livre, limitar, BASES, zonaDaBase, naBase, perTo, dist };
+module.exports = { SALA, BLOCO, TAMANHO, MEIO, POR_MAPA, VISAO, temPedra, livre, limitar, BASES, zonaDaBase, naBase, perTo, dist };

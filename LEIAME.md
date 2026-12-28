@@ -27,3 +27,7 @@ Nunca coloque o token do bot nem o endereço do banco nos arquivos.
 ## Grupos
 - Menu → Grupo: um cria e passa o código; os outros (mesma nação) entram. Até 4 (`MAXIMO` em `src/grupo.js`).
 - Companheiros por perto ganham metade do XP e do ouro, contam a missão e têm direito ao baú. A Cura do mago também os cura.
+
+## Masmorra
+- Menu → Masmorra. Fases, vidas e nível mínimo ficam no começo de `src/masmorra.js`.
+- Árvores: a regra de onde nascem é `temArvore`, igual em `src/mapa.js` e `public/js/01-base.js` (mude nos dois).

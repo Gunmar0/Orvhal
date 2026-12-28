@@ -89,3 +89,9 @@
   #comGrupo p { display: block; position: static; margin: 0; padding: 0; background: none; color: inherit; font: inherit; }
   #codigoGrupo { font-size: 36px; letter-spacing: 6px; color: #5dff6a; }
   #membros { position: fixed; top: 166px; right: 6px; max-width: 45%; white-space: pre-line; text-align: right; color: #8dff96; font: 13px/1.6 serif; text-shadow: 1px 1px 2px #000; pointer-events: none; }
+  /* ---------- masmorra ---------- */
+  #janelaMasmorra { position: fixed; left: 16px; right: 16px; top: 18%; max-width: 320px; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #241a20; border: 2px solid #b58cff; border-radius: 12px; color: #f2efe6; font: 15px/1.5 serif; text-align: center; z-index: 8; }
+  #janelaMasmorra[hidden], #janelaMasmorra button[hidden] { display: none; }
+  #janelaMasmorra h2 { margin: 0; color: #ffb35a; font-size: 20px; }
+  #janelaMasmorra p { display: block; position: static; margin: 0; padding: 0; background: none; color: inherit; font: inherit; }
+  #faseMasmorra { position: fixed; top: 88px; left: 0; right: 0; text-align: center; color: #c9a8ff; font: bold 14px serif; text-shadow: 1px 1px 3px #000; pointer-events: none; }

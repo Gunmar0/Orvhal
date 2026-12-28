@@ -40,6 +40,7 @@ function premiar(m) {            // todos que bateram no monstro ganham
     avancar(ws, j, premio.missao);
     if (m.chefe) enviar(ws, { chefeCaiu: true });
   }
+  if (m.sala) return;            // na masmorra o prêmio é o baú do final
   const soltar = (x, y, tipo) => mundo.itens.push({ x, y, tipo, mapa: m.mapa, tempo: 60 });
   if (m.chefe) {   // um baú que cada participante abre uma vez
     const donos = new Set([...ganhos.keys()].map(ws => chaveDe(jogadores.get(ws))));
@@ -57,6 +58,7 @@ function atualizarMonstro(m, i, dt) {
   }
   m.espera -= dt;
   if (m.gelado > 0) { m.gelado -= dt; return; }     // paralisado: não anda nem ataca
+  if (m.sala) return atualizarNaSala(m, dt);
   const fora = Math.hypot(m.x - limitar(m.x, m.qx), m.y - limitar(m.y, m.qy));
   if (fora > 150) m.voltando = true;
   if (m.voltando) {
@@ -88,21 +90,38 @@ function atualizarMonstro(m, i, dt) {
   if (!alvo) { mx = limitar(mx, m.qx); my = limitar(my, m.qy); }
   if (!zonaDaBase(mx, m.y) && (m.chefe || livre(mx, m.y))) m.x = mx; else m.troca = 0;
   if (!zonaDaBase(m.x, my) && (m.chefe || livre(m.x, my))) m.y = my; else m.troca = 0;
-  if (alvo && dist < 36 && m.espera <= 0) {
-    m.espera = 1;
-    m.bx = (alvo.x - m.x) / (dist || 1);    // direção do bote, para a animação
-    m.by = (alvo.y - m.y) / (dist || 1);
-    const j = jogadores.get(ws);
-    j.vida -= defesa(j, m.dano);
-    if (j.vida <= 0) {          // morreu: perde o XP do nível e volta ao centro
-      j.vida = 100;
-      j.ficha.xp = 0;
-      Object.assign(j, BASES[j.nacao]);
-      j.ignorar = Date.now() + 500;
-      j.mudou.add(j.classe);
-      enviar(ws, { morreu: true });
-    }
+  if (alvo && dist < 36) morder(m, alvo, ws, dist);
+}
+
+function atualizarNaSala(m, dt) {      // na masmorra o monstro persegue o mais próximo
+  let alvo = null, ws = null, dist = Infinity;
+  for (const [c, j] of jogadores) {
+    const d = Math.hypot(j.x - m.x, j.y - m.y);
+    if (j.classe && j.mapa === m.mapa && d < dist) { alvo = j; ws = c; dist = d; }
   }
+  if (!alvo) return;
+  if (dist > 30) {
+    m.x += (alvo.x - m.x) / dist * TIPOS[m.tipo].vel * dt;
+    m.y += (alvo.y - m.y) / dist * TIPOS[m.tipo].vel * dt;
+  }
+  if (dist < 36) morder(m, alvo, ws, dist);
+}
+
+function morder(m, alvo, ws, dist) {
+  if (m.espera > 0) return;
+  m.espera = 1;
+  m.bx = (alvo.x - m.x) / (dist || 1);    // direção do bote, para a animação
+  m.by = (alvo.y - m.y) / (dist || 1);
+  const j = jogadores.get(ws);
+  j.vida -= defesa(j, m.dano);
+  if (j.vida > 0) return;
+  if (j.mapa >= 10) return mundo.caiuNaMasmorra(ws, j);
+  j.vida = 100;                 // morreu: perde o XP do nível e volta à base
+  j.ficha.xp = 0;
+  Object.assign(j, BASES[j.nacao]);
+  j.ignorar = Date.now() + 500;
+  j.mudou.add(j.classe);
+  enviar(ws, { morreu: true });
 }
 
 module.exports = { monstros, criar, premiar, atualizarMonstro };

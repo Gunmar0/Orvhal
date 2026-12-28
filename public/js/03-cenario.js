@@ -72,7 +72,13 @@ function desenhar() {
       caixa((mapa ? ['#1c2a2c', '#213134'] : ['#302529', '#2b2226'])[(c + l) % 2], x, y, BLOCO, BLOCO);
       const nacaoDoPiso = Object.keys(BASES).find(k =>       // praça calçada da base
         Math.hypot(c * BLOCO + 24 - BASES[k].x, l * BLOCO + 24 - BASES[k].y) < 125);
-      if (temPedra(c, l)) {
+      if (masmorra) {                                // sala de pedra com paredes
+        caixa(temPedra(c, l) ? '#0d080b' : ['#2a2230', '#261f2b'][(c + l) % 2], x, y, BLOCO, BLOCO);
+        const parede = temPedra(c, l) && c >= SALA.ini && c <= SALA.fim && l >= SALA.ini && l <= SALA.fim;
+        if (parede) sprite('muro', x + 24, y + 24);
+      } else if (temArvore(c, l)) {
+        // a árvore é desenhada depois, por cima do chão
+      } else if (temPedra(c, l)) {
         const borda = c <= 0 || l <= 0 || c >= TAMANHO - 1 || l >= TAMANHO - 1;
         sprite(borda ? 'muro' : mapa ? 'lapide' : 'pedra', x + 24, y + 24);
       } else if (nacaoDoPiso) {
@@ -83,6 +89,16 @@ function desenhar() {
       }
     }
   }
+  desenharArvores(camX, camY);
   const x = tela.width / 2, y = tela.height / 2;
   animado('eu', classe === 'mago' ? 'mago' : 'guerreiro', x, y - 4, heroi.x, heroi.y);
+}
+
+// árvores dos mapas, desenhadas por cima do chão
+function desenharArvores(camX, camY) {
+  if (masmorra) return;
+  const nome = mapa ? 'arvore_seca' : 'arvore';
+  for (let l = Math.floor(camY / BLOCO) - 1; l <= Math.ceil((camY + tela.height) / BLOCO) + 1; l++)
+    for (let c = Math.floor(camX / BLOCO) - 1; c <= Math.ceil((camX + tela.width) / BLOCO) + 1; c++)
+      if (temArvore(c, l)) sprite(nome, c * BLOCO + 24 - camX, l * BLOCO + 6 - camY);
 }
