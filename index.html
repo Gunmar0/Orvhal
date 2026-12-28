@@ -8,12 +8,21 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #140d12; }
   canvas { display: block; touch-action: none; }
+  #menu { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; background: #140d12; color: #e8b070; font: 20px serif; }
+  button { font: 18px serif; padding: 12px 24px; background: #8c2f26; color: #fff; border: 0; border-radius: 6px; }
+  #trocar { position: fixed; top: 34px; right: 8px; font-size: 14px; padding: 6px 10px; }
   p { position: fixed; top: 8px; width: 100%; margin: 0; text-align: center; color: #e8b070; font: 16px serif; pointer-events: none; }
 </style>
 </head>
 <body>
 <canvas id="tela"></canvas>
+<button id="trocar">Trocar classe</button>
 <p>Chegue perto dos Cinzentos para atacar</p>
+<div id="menu">
+  <div>Escolha sua classe</div>
+  <button data-classe="guerreiro">Guerreiro (corpo a corpo)</button>
+  <button data-classe="mago">Mago (ataca de longe)</button>
+</div>
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) {
@@ -81,6 +90,15 @@ function desenhar() {
     }
   }
   const x = tela.width / 2, y = tela.height / 2;
+  if (classe === 'mago') {
+    caixa('#3b3f8f', x - 11, y - 6, 22, 24);   // manto
+    caixa('#e8c39e', x - 7, y - 16, 14, 11);   // rosto
+    caixa('#3b3f8f', x - 12, y - 20, 24, 6);   // chapéu
+    caixa('#3b3f8f', x - 6, y - 30, 12, 10);
+    caixa('#8a5a33', x + 13, y - 16, 4, 34);   // cajado
+    caixa('#6fd3ff', x + 11, y - 22, 8, 8);
+    return;
+  }
   caixa('#8c2f26', x - 12, y - 6, 24, 22);   // capa
   caixa('#9aa0a8', x - 9, y - 4, 18, 18);    // armadura
   caixa('#c9ced6', x - 8, y - 18, 16, 14);   // elmo
@@ -99,7 +117,27 @@ function novoMonstro() {
 }
 const monstros = Array.from({ length: 8 }, novoMonstro);
 
+let classe = null;   // o jogo fica parado até escolher
+let raio = null;
+const menu = document.getElementById('menu');
+
+function salvar() {
+  try { localStorage.setItem('orvhal-' + classe, JSON.stringify({ nivel: status.nivel, xp: status.xp })); } catch (e) {}
+}
+menu.querySelectorAll('button').forEach(b => b.onclick = () => {
+  classe = b.dataset.classe;
+  let dados = null;
+  try { dados = JSON.parse(localStorage.getItem('orvhal-' + classe)); } catch (e) {}
+  Object.assign(status, { nivel: 1, xp: 0, vida: 100, espera: 0 }, dados);
+  heroi.x = heroi.y = 720;
+  monstros.forEach((m, i) => monstros[i] = novoMonstro());
+  menu.style.display = 'none';
+});
+document.getElementById('trocar').onclick = () => { classe = null; menu.style.display = 'flex'; };
+
 function atualizar(dt) {
+  if (!classe) return;
+  if (raio && (raio.tempo -= dt) <= 0) raio = null;
   status.espera -= dt;
   monstros.forEach((m, i) => {
     m.espera -= dt;
@@ -109,9 +147,11 @@ function atualizar(dt) {
       if (livre(mx, m.y)) m.x = mx;
       if (livre(m.x, my)) m.y = my;
     }
-    if (dist < 45 && status.espera <= 0) {    // o guerreiro ataca
-      status.espera = 0.6;
-      m.vida -= 8 + status.nivel * 2;
+    const mago = classe === 'mago';
+    if (dist < (mago ? 160 : 45) && status.espera <= 0) {   // o herói ataca
+      status.espera = mago ? 0.9 : 0.6;
+      m.vida -= (mago ? 10 : 8) + status.nivel * 2;
+      if (mago) raio = { x: m.x, y: m.y, tempo: 0.15 };
     }
     if (m.vida <= 0) {
       monstros[i] = novoMonstro();
@@ -121,6 +161,7 @@ function atualizar(dt) {
         status.nivel++;
         status.vida = 100;
       }
+      salvar();
     } else if (dist < 36 && m.espera <= 0) {  // o monstro ataca
       m.espera = 1;
       status.vida -= 7;
@@ -129,6 +170,7 @@ function atualizar(dt) {
   if (status.vida <= 0) {                     // morreu: volta ao centro
     status.vida = 100;
     status.xp = 0;
+    salvar();
     heroi.x = heroi.y = 720;
   }
 }
@@ -142,6 +184,14 @@ function desenharMonstros() {
     caixa('#ff7a2f', x + 3, y - 4, 4, 4);
     caixa('#c0392b', x - 14, y - 20, 28 * m.vida / 40, 4);
   }
+  if (raio) {
+    ctx.strokeStyle = '#6fd3ff';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(tela.width / 2, tela.height / 2);
+    ctx.lineTo(raio.x - camX, raio.y - camY);
+    ctx.stroke();
+  }
   caixa('#000', 10, tela.height - 58, 160, 14);
   caixa('#c0392b', 10, tela.height - 58, 160 * status.vida / 100, 14);
   ctx.fillStyle = '#e8b070';
@@ -153,7 +203,7 @@ let antes = performance.now();
 function ciclo(agora) {
   const dt = Math.min((agora - antes) / 1000, 0.05);
   antes = agora;
-  const d = direcao();
+  const d = classe ? direcao() : { x: 0, y: 0 };
   const nx = heroi.x + d.x * VELOCIDADE * dt;
   const ny = heroi.y + d.y * VELOCIDADE * dt;
   if (livre(nx, heroi.y)) heroi.x = nx;
