@@ -7,7 +7,9 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #140d12; }
-  canvas { display: block; touch-action: none; }
+  canvas#tela { display: block; touch-action: none; width: 100vw; height: 100vh; image-rendering: pixelated; }
+  #minimapa { position: fixed; top: 62px; right: 6px; border: 1px solid #6e4a35; border-radius: 6px; pointer-events: none; }
+  #minimapa[hidden] { display: none; }
   #menu { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; background: #140d12; color: #e8b070; font: 20px serif; }
   #menu div { display: flex; flex-direction: column; gap: 16px; align-items: center; text-align: center; }
   #menu div[hidden] { display: none; }
@@ -24,6 +26,11 @@
   #missoes[hidden] { display: none; }
   p { display: none; }
   #menu { z-index: 10; }
+  #tutorial { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10, 6, 9, .8); z-index: 9; }
+  #tutorial[hidden] { display: none; }
+  #tutorial > div { max-width: 320px; padding: 18px; background: #241a20; border: 2px solid #8c2f26; border-radius: 12px; color: #f2efe6; font: 16px/1.5 serif; text-align: center; }
+  #tutorial h2 { margin: 0 0 8px; color: #e8b070; font-size: 20px; }
+  #tutorial button { margin: 10px 4px 0; padding: 10px 18px; font-size: 16px; }
   #status { position: fixed; top: 6px; left: 6px; width: 190px; padding: 6px 8px; background: rgba(36, 26, 32, .88); border: 1px solid #6e4a35; border-radius: 8px; color: #e8b070; font: 13px serif; pointer-events: none; }
   .barra { position: relative; height: 13px; margin: 3px 0; background: #000; border-radius: 3px; overflow: hidden; font: 10px/13px sans-serif; color: #fff; text-align: center; }
   .barra i { position: absolute; left: 0; top: 0; bottom: 0; background: #c0392b; }
@@ -64,10 +71,12 @@
   <div id="bolsa"></div>
 </div>
 <div id="placar" hidden><div id="placarBrasa" style="color:#ff7a2f"></div><div id="placarPacto" style="color:#b58cff"></div></div>
+<canvas id="minimapa" width="96" height="96" hidden></canvas>
 <div id="alerta"></div>
 <div id="painelMenu" hidden>
   <button id="abrirMissoes">Missões</button>
   <button id="abrirChat">Chat</button>
+  <button id="abrirAjuda">Ajuda</button>
   <button id="trocar">Trocar classe</button>
 </div>
 <div id="barraAcoes">
@@ -77,6 +86,14 @@
   <button class="habilidade">🔒</button>
   <button class="habilidade">🔒</button>
   <button id="pocao">Poção (0)</button>
+</div>
+<div id="tutorial" hidden>
+  <div>
+    <h2 id="tutorialTitulo"></h2>
+    <div id="tutorialTexto"></div>
+    <button id="tutorialPular">Pular</button>
+    <button id="tutorialProximo">Próximo</button>
+  </div>
 </div>
 <div id="menu">
   <div id="nacoes" hidden>
@@ -100,14 +117,19 @@ if (tg) {
 
 const tela = document.getElementById('tela');
 const ctx = tela.getContext('2d');
-function ajustar() { tela.width = innerWidth; tela.height = innerHeight; }
+function ajustar() {      // em telas grandes a imagem é ampliada, para ninguém enxergar longe demais
+  const zoom = Math.max(1, innerWidth / 900, innerHeight / 900);
+  tela.width = Math.round(innerWidth / zoom);
+  tela.height = Math.round(innerHeight / zoom);
+}
 addEventListener('resize', ajustar);
 ajustar();
 
 const BLOCO = 48;          // tamanho de cada quadrado do mapa
-const TAMANHO = 30;        // o mapa tem 30 x 30 quadrados
+const TAMANHO = 100;       // o mapa tem 100 x 100 quadrados
+const CENTRO = TAMANHO * 48 / 2;
 const VELOCIDADE = 160;    // velocidade do guerreiro
-const heroi = { x: 720, y: 720 };
+const heroi = { x: CENTRO, y: CENTRO };
 
 function temPedra(c, l) {
   const borda = c <= 0 || l <= 0 || c >= TAMANHO - 1 || l >= TAMANHO - 1;
@@ -156,6 +178,7 @@ const ARTE = {
 ARTE.esqueleto = ['.....kkkk.....', '...kkwwwwkk...', '..kwwwwwwwwk..', '..kwkkwwkkwk..', '..kwkowwokwk..', '...kwwwkwwk...', '....kwkwkk....', '...kkkwwkkk...', '..kwwwwwwwwk..', '..kwkkwwkkwk..', '...k.kwwk.k...', '....kwwwwk....', '....kwk.kwk...', '...kkk...kkk..'];
 ARTE.espectro = ['.....kkkk.....', '...kkzzzzkk...', '..kzzzzzzzzk..', '..kzkkzzkkzk..', '.kzzkkzzkkzzk.', '.kzzzzzzzzzzk.', '.kzzzkkkkzzzk.', 'kzzzzzzzzzzzzk', 'kzkzzzzzzzzkzk', '.k.kzzzzzzk.k.', '...kzzzzzzk...', '...kzzkzzkzk..', '....kk.kk.k...', '..............'];
 ARTE.rei = ['.y..y.yy.y..y.', '.yy.yyyyyy.yy.', '.yyyyryyryyyy.', '..kkkkkkkkkk..', '.kwwwwwwwwwwk.', '.kwkkkwwkkkwk.', '.kwkzkwwkzkwk.', '..kwwwkkwwwk..', '...kwkwkwkk...', '.uukkkkkkkkuu.', 'uuuukwwwwkuuuu', 'uuukwkyykwkuuu', 'uukkwwwwwwkkuu', 'kkk..kk.kk.kkk'];
+ARTE.bau = ['..kkkkkkkkkk..', '.kmmmmyymmmmk.', 'kmmmmmyymmmmmk', 'kmbbbbyybbbbmk', 'kkkkkkyykkkkkk', 'kyyyyywwyyyyyk', 'kmbbbbkkbbbbmk', 'kmbbbbbbbbbbmk', 'kyyyyyyyyyyyyk', 'kmbbbbbbbbbbmk', '.kkkkkkkkkkkk.'];
 ARTE.mercador = ['.....kkkk.....', '....kbbbbk....', '..kkbbbbbbkk..', '..kbbbbbbbbk..', '...kssssssk...', '...kskssksk...', '...kswwwwsk...', '..kkkwwwwkkk..', '.kmmmmwwmmmmk.', '.kmmmmmmmmmmk.', '.kskmyyyymksk.', '...kmyyyymk...', '...kmmmmmmk...', '...kkk..kkk...'];
 ARTE.estandarte_brasa = ['.yy.......', '.yykkkkkkk', '.mkrrrrrrk', '.mkrrrrrrk', '.mkrryyrrk', '.mkryyyyrk', '.mkrryyrrk', '.mkrrrrrrk', '.mkrrrrrrk', '.mkrrkkrrk', '.mkrk..krk', '.mkk....kk', '.mk.......', '.mk.......', '.mk.......', '.mk.......', 'kmmk......', 'kkkk......'];
 ARTE.estandarte_pacto = ['.yy.......', '.yykkkkkkk', '.mkvvvvvvk', '.mkvvvvvvk', '.mkvvwwvvk', '.mkvwwwwvk', '.mkvvwwvvk', '.mkvvvvvvk', '.mkvvvvvvk', '.mkvvkkvvk', '.mkvk..kvk', '.mkk....kk', '.mk.......', '.mk.......', '.mk.......', '.mk.......', 'kmmk......', 'kkkk......'];
@@ -252,8 +275,10 @@ function desenhar() {
   const camX = Math.round(heroi.x - tela.width / 2);
   const camY = Math.round(heroi.y - tela.height / 2);
   caixa('#140d12', 0, 0, tela.width, tela.height);
-  for (let l = 0; l < TAMANHO; l++) {
-    for (let c = 0; c < TAMANHO; c++) {
+  const l0 = Math.max(0, Math.floor(camY / BLOCO)), l1 = Math.min(TAMANHO, Math.ceil((camY + tela.height) / BLOCO));
+  const c0 = Math.max(0, Math.floor(camX / BLOCO)), c1 = Math.min(TAMANHO, Math.ceil((camX + tela.width) / BLOCO));
+  for (let l = l0; l < l1; l++) {
+    for (let c = c0; c < c1; c++) {
       const x = c * BLOCO - camX, y = l * BLOCO - camY;
       caixa((mapa ? ['#1c2a2c', '#213134'] : ['#302529', '#2b2226'])[(c + l) % 2], x, y, BLOCO, BLOCO);
       const nacaoDoPiso = Object.keys(BASES).find(k =>       // praça calçada da base
@@ -311,7 +336,7 @@ let raio = null;
 let ws = null;
 let placar = null;
 let nacao = null;
-const BASES = { brasa: { x: 168, y: 720, cor: '#ff7a2f' }, pacto: { x: 1272, y: 720, cor: '#b58cff' } };
+const BASES = { brasa: { x: 168, y: CENTRO, cor: '#ff7a2f' }, pacto: { x: TAMANHO * BLOCO - 168, y: CENTRO, cor: '#b58cff' } };
 function mostrarMenu() {          // primeiro a nação, depois a classe
   const falta = online && !nacao;
   document.getElementById('nacoes').hidden = !falta;
@@ -319,8 +344,8 @@ function mostrarMenu() {          // primeiro a nação, depois a classe
 }
 function irParaBase() {
   const b = BASES[nacao];
-  heroi.x = b ? b.x : 720;
-  heroi.y = b ? b.y : 720;
+  heroi.x = b ? b.x : CENTRO;
+  heroi.y = b ? b.y : CENTRO;
 }
 const online = !!(window.location && location.host && !location.host.endsWith('github.io'));
 let itens = [];
@@ -446,7 +471,7 @@ function atualizar(dt) {
     status.vida = 100;
     status.xp = 0;
     salvar();
-    heroi.x = heroi.y = 720;
+    heroi.x = heroi.y = CENTRO;
   }
 }
 
@@ -468,11 +493,11 @@ function desenharMonstros() {
     if (m.morto > 0) continue;
     const x = Math.round(m.x - camX), y = Math.round(m.y - camY);
     if (m.chefe) {
-      animado('m16', m.tipo || 'chefe', x, y - 4, m.x, m.y, 4, m.bote);
+      animado('m' + (m.id ?? n), m.tipo || 'chefe', x, y - 4, m.x, m.y, 4, m.bote);
       caixa('#c0392b', x - 25, y - 40, 50 * m.vida / m.max, 5);
       continue;
     }
-    animado('m' + n, m.tipo || 'cinzento', x, y, m.x, m.y, 3, m.bote);
+    animado('m' + (m.id ?? n), m.tipo || 'cinzento', x, y, m.x, m.y, 3, m.bote);
     caixa('#c0392b', x - 14, y - 20, 28 * m.vida / m.max, 4);
   }
   for (const j of outros) {
@@ -506,6 +531,22 @@ function desenharMonstros() {
 }
 
 // ---------- painel da tela ----------
+let chefao = null;
+function desenharMinimapa() {          // mostra bases, chefe e você; rivais não aparecem
+  const mini = document.getElementById('minimapa');
+  mini.hidden = !(online && classe);
+  if (mini.hidden) return;
+  const c = mini.getContext('2d'), k = 96 / (TAMANHO * BLOCO);
+  const ponto = (x, y, cor, t) => { c.fillStyle = cor; c.fillRect(x * k - t / 2, y * k - t / 2, t, t); };
+  c.fillStyle = mapa ? '#1c2a2c' : '#2b2226';
+  c.fillRect(0, 0, 96, 96);
+  for (const b of Object.values(BASES)) ponto(b.x, b.y, b.cor, 7);
+  if (chefao && !chefao.morto) {
+    ponto(chefao.x, chefao.y, '#000', 9);
+    ponto(chefao.x, chefao.y, '#ff3b30', 6);
+  }
+  ponto(heroi.x, heroi.y, '#ffffff', 5);
+}
 const el = id => document.getElementById(id);
 function texto(id, valor) { const e = el(id); if (e.textContent !== valor) e.textContent = valor; }
 function atualizarHUD() {
@@ -524,7 +565,8 @@ function atualizarHUD() {
   }
   const nomes = ['noroeste', 'nordeste', 'sudoeste', 'sudeste'];
   const linhas = [];
-  if (avisoChefe > 0 && classe) linhas.push(`O chefe surgiu no ${nomes[monstros[16].q]}!`);
+  if (avisoChefe > 0 && classe && chefao) linhas.push(`O chefe surgiu no ${nomes[chefao.q]}! Veja o minimapa`);
+  desenharMinimapa();
   if (aviso.tempo > 0) linhas.push(aviso.texto);
   texto('alerta', linhas.join(' | '));
 }
@@ -535,6 +577,34 @@ el('abrirMenu').onclick = () => {
 };
 painelMenu.addEventListener('click', () => painelMenu.hidden = true);   // fecha ao escolher
 document.querySelectorAll('.habilidade').forEach(b => b.onclick = () => aviso = { texto: 'Habilidades em breve', tempo: 2 });
+
+// ---------- tutorial ----------
+const PASSOS = [
+  ['Andar e lutar', 'Arraste o dedo para andar (no PC, use as setas). O ataque é automático quando um inimigo está ao alcance.'],
+  ['Sua base', 'O círculo protege você dos ataques. O mercador, logo abaixo, vende poções, armas e armaduras em troca de ouro.'],
+  ['Missões e portal', 'Veja as missões no Menu. Para abrir o portal das Criptas: nível 3, 10 Cinzentos e o chefe, no mesmo dia.'],
+  ['Guerra e grupo', 'Fora das bases, rivais da outra nação atacam você. Use a Poção se a vida baixar e o Chat para chamar aliados.']
+];
+let passo = 0;
+function mostrarPasso(n) {
+  passo = n;
+  el('tutorial').hidden = false;
+  texto('tutorialTitulo', PASSOS[n][0]);
+  texto('tutorialTexto', PASSOS[n][1]);
+  texto('tutorialProximo', n === PASSOS.length - 1 ? 'Jogar' : 'Próximo');
+}
+function fecharTutorial() {
+  el('tutorial').hidden = true;
+  try { localStorage.setItem('orvhal-tutorial', '1'); } catch (e) {}
+}
+el('tutorialProximo').onclick = () => passo === PASSOS.length - 1 ? fecharTutorial() : mostrarPasso(passo + 1);
+el('tutorialPular').onclick = fecharTutorial;
+el('abrirAjuda').onclick = () => mostrarPasso(0);
+menu.querySelectorAll('button[data-classe]').forEach(b => b.addEventListener('click', () => {
+  let visto = false;
+  try { visto = !!localStorage.getItem('orvhal-tutorial'); } catch (e) {}
+  if (!visto) mostrarPasso(0);
+}));
 
 // ---------- online ----------
 let outros = [];
@@ -673,6 +743,7 @@ function desenharMoedas(camX, camY) {
 
 function receber(m) {
   if (m.portal !== undefined) portalAberto = m.portal;
+  if (m.bau) aviso = { texto: `Baú aberto! +${m.bau.ouro} ouro, +${m.bau.pocoes} poções${m.bau.arma ? ', arma melhorada' : ''}`, tempo: 6 };
   if (m.portalAberto) aviso = { texto: 'Missões cumpridas: o portal aceita você (nível 3)', tempo: 5 };
   if (m.caiuOuro) moedas.push({ ...m.caiuOuro, inicio: performance.now() });
   if (classe && m.mapa !== undefined && m.mapa !== mapa) {
@@ -687,7 +758,8 @@ function receber(m) {
   if (m.semChat) aviso = { texto: 'Para falar, abra pelo Telegram', tempo: 4 };
   if (m.entrou) { nacao = m.entrou.nacao; mostrarMenu(); }
   if (m.monstros) {
-    if (monstros[16].morto > 0 && !m.monstros[16].morto) avisoChefe = 4;
+    if (chefao && chefao.morto && !m.chefao.morto) avisoChefe = 4;
+    chefao = m.chefao;
     monstros.splice(0, monstros.length, ...m.monstros);
     outros = m.jogadores;
     placar = m.placar;
@@ -697,6 +769,7 @@ function receber(m) {
   if (!classe) return;
   if (m.eu && m.eu.classe === classe) {          // o servidor manda a sua ficha
     const { nivel, xp, arma, pocoes, vida, ouro, armadura } = m.eu;
+    if (aviso.tempo > 0 && aviso.texto.startsWith('Baú')) status.sinc = false;   // não cobre o aviso do baú
     if (status.sinc && pocoes > status.pocoes) aviso = { texto: 'Você pegou uma poção', tempo: 2 };
     if (status.sinc && arma > status.arma) aviso = { texto: `Sua arma melhorou: +${arma}`, tempo: 2 };
     status.sinc = true;
