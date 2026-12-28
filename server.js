@@ -147,7 +147,7 @@ const abates = new Map();                       // evita ganhar XP do mesmo riva
 function duelar(j) {             // devolve true se havia um rival ao alcance
   const mago = j.classe === 'mago';
   const rival = [...jogadores].find(([, o]) => o.classe && o.nacao !== j.nacao && !naBase(o.x, o.y) &&
-    Math.hypot(j.x - o.x, j.y - o.y) < (mago ? 160 : 45));
+    Math.hypot(j.x - o.x, j.y - o.y) < (mago ? 160 : 72));
   if (!rival) return false;
   const [ws, o] = rival;
   j.espera = mago ? 0.9 : 0.6;
@@ -176,7 +176,7 @@ function atacar(ws, j, dt) {
   if (!j.classe || j.espera > 0 || naBase(j.x, j.y)) return;
   if (duelar(j)) return;          // rivais têm prioridade sobre monstros
   const mago = j.classe === 'mago';
-  const m = monstros.find(m => !m.morto && !m.voltando && Math.hypot(j.x - m.x, j.y - m.y) < (mago ? 160 : 45));
+  const m = monstros.find(m => !m.morto && !m.voltando && Math.hypot(j.x - m.x, j.y - m.y) < (mago ? 160 : 60));
   if (!m) return;
   j.espera = mago ? 0.9 : 0.6;
   m.vida -= (mago ? 10 : 8) + j.ficha.nivel * 2 + j.ficha.arma * 2;
