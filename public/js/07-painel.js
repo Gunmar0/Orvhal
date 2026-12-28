@@ -33,7 +33,7 @@ function atualizarHUD() {
   if (avisoChefe > 0 && classe && chefao) linhas.push('O chefe surgiu em algum lugar. Procure-o!');
   desenharMinimapa();
   if (aviso.tempo > 0) linhas.push(aviso.texto);
-  texto('alerta', linhas.join(' | '));
+  texto('alerta', linhas.join('\n'));
   atualizarHabilidades();
 }
 const painelMenu = el('painelMenu');

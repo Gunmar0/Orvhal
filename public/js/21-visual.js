@@ -129,6 +129,33 @@ desenharArvores = (camX, camY) => {
   }
 };
 
+// ---------- cor de cada nação: o mesmo desenho dos heróis, trocando só as cores ----------
+// Cada par é "letra do desenho: letra da nova cor" (as cores estão em CORES, no 02-arte.js).
+const TROCA_CORES = {
+  brasa: { guerreiro: {}, mago: { u: 'r' } },
+  pacto: { guerreiro: { r: 'v', c: 'n', g: 'q', y: 'w' }, mago: { u: 'v', y: 'w' } }
+};
+const trocarCores = (linhas, troca) => linhas.map(l => [...l].map(letra => troca[letra] || letra).join(''));
+const desenharLinhas = linhas => telaPequena(linhas[0].length, linhas.length, r =>
+  linhas.forEach((linha, y) => [...linha].forEach((letra, x) => { if (CORES[letra]) r(letra, x, y, 1, 1); })));
+const HEROIS = {};
+for (const [lado, classes] of Object.entries(TROCA_CORES)) {
+  HEROIS[lado] = {};
+  for (const [nome, troca] of Object.entries(classes)) HEROIS[lado][nome] = desenharLinhas(trocarCores(ARTE[nome], troca));
+}
+function pintarRetratos() {                     // a escolha de classe usa as cores da sua nação
+  if (!TROCA_CORES[nacao]) return;
+  for (const nome of ['guerreiro', 'mago']) {
+    const c = document.querySelector(`canvas[data-arte="retrato_${nome}"]`);
+    const img = desenharLinhas(trocarCores(ARTE[`retrato_${nome}`], TROCA_CORES[nacao][nome]));
+    c.width = img.width; c.height = img.height;
+    c.getContext('2d').drawImage(img, 0, 0);
+  }
+}
+const menuSemRetratos = mostrarMenu;
+mostrarMenu = () => { menuSemRetratos(); pintarRetratos(); };
+pintarRetratos();
+
 // ---------- gelo: o monstro fica azulado, preso em estacas ----------
 const congelados = {};
 function congelado(nome) {                      // mesma silhueta do monstro, coberta de geada
@@ -164,7 +191,10 @@ const animadoSimples = animado;
 animado = (chave, nome, x, y, mx, my, escala = 3, bote = null) => {
   const original = IMAGENS[nome];
   let gelo = false;
-  if (monstros.some(m => m.gelado && 'm' + m.id === chave)) {
+  if (nome === 'guerreiro' || nome === 'mago') {          // chave: 'eu' ou 'j' + número
+    const lado = chave === 'eu' ? nacao : (outros.find(o => 'j' + o.id === chave) || {}).nacao;
+    if (HEROIS[lado]) IMAGENS[nome] = HEROIS[lado][nome];
+  } else if (monstros.some(m => m.gelado && 'm' + m.id === chave)) {
     gelo = true;
     IMAGENS[nome] = congelado(nome);
   }

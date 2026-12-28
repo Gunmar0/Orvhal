@@ -162,3 +162,7 @@
   .missao.feita i { background: #2f7f45; }
   .missao.feita span { color: #9fd8a8; }
   #missoes.janela, #painelMenu.janela { z-index: 6; }
+  /* avisos: faixa discreta abaixo da ficha, sem cobrir o minimapa */
+  #alerta { top: 98px; left: 6px; right: auto; max-width: calc(100% - 132px); padding: 3px 8px; text-align: left; white-space: pre-line; font: 12px/1.35 serif; color: #ffd9a0; background: rgba(27, 17, 22, .72); border-left: 3px solid #c9953f; border-radius: 3px; }
+  #alerta:empty { display: none; }
+  #mensagens { top: 166px; }
