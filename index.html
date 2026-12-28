@@ -143,6 +143,7 @@ const monstros = Array.from({ length: 17 }, (_, i) => criar(i));
 
 let classe = null;   // o jogo fica parado até escolher
 let raio = null;
+let ws = null;
 const online = !!(window.location && location.host && !location.host.endsWith('github.io'));
 let itens = [];
 let aviso = { texto: '', tempo: 0 };
@@ -150,6 +151,7 @@ const botaoPocao = document.getElementById('pocao');
 function mostrarPocoes() { botaoPocao.textContent = `Poção (${status.pocoes})`; }
 botaoPocao.onclick = () => {
   if (!classe || status.pocoes < 1 || status.vida >= 100) return;
+  if (online) { if (ws.readyState === 1) ws.send(JSON.stringify({ pocao: true })); return; }
   status.pocoes--;
   status.vida = Math.min(100, status.vida + 40);
   mostrarPocoes();
@@ -183,7 +185,7 @@ menu.querySelectorAll('button').forEach(b => b.onclick = () => {
   classe = b.dataset.classe;
   let dados = null;
   try { dados = JSON.parse(localStorage.getItem('orvhal2-' + classe)); } catch (e) {}
-  Object.assign(status, { nivel: 1, xp: 0, arma: 0, pocoes: 0, vida: 100, espera: 0 }, dados);
+  Object.assign(status, { nivel: 1, xp: 0, arma: 0, pocoes: 0, vida: 100, espera: 0, sinc: false }, dados);
   itens = [];
   mostrarPocoes();
   heroi.x = heroi.y = 720;
@@ -331,7 +333,6 @@ function desenharMonstros() {
 
 // ---------- online ----------
 let outros = [];
-const meuNome = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) || 'Viajante';
 function receber(m) {
   if (m.monstros) {
     if (monstros[16].morto > 0 && !m.monstros[16].morto) avisoChefe = 4;
@@ -341,26 +342,25 @@ function receber(m) {
     golpes = golpes.filter(g => g.fim > performance.now()).concat(m.golpes.map(g => ({ ...g, fim: performance.now() + 150 })));
   }
   if (!classe) return;
-  if (m.pegou) ganhar(m.pegou);
-  if (m.dano && (status.vida -= m.dano) <= 0) {   // morreu: volta ao centro
-    status.vida = 100;
-    status.xp = 0;
-    heroi.x = heroi.y = 720;
-    salvar();
+  if (m.eu && m.eu.classe === classe) {          // o servidor manda a sua ficha
+    const { nivel, xp, arma, pocoes, vida } = m.eu;
+    if (status.sinc && pocoes > status.pocoes) aviso = { texto: 'Você pegou uma poção', tempo: 2 };
+    if (status.sinc && arma > status.arma) aviso = { texto: `Sua arma melhorou: +${arma}`, tempo: 2 };
+    status.sinc = true;
+    Object.assign(status, { nivel, xp, arma, pocoes, vida });
+    mostrarPocoes();
   }
-  if (m.premio) {
-    status.xp += m.premio.xp;
-    if (status.xp >= status.nivel * 100) { status.xp = 0; status.nivel++; status.vida = 100; }
-    if (m.premio.chefe) aviso = { texto: 'Chefe derrotado! Ele volta em 1 minuto', tempo: 4 };
-    salvar();
-  }
+  if (m.morreu) heroi.x = heroi.y = 720;
+  if (m.chefeCaiu) aviso = { texto: 'Chefe derrotado! Ele volta em 1 minuto', tempo: 4 };
+  if (m.convidado) aviso = { texto: 'Modo visitante: o progresso não será salvo', tempo: 6 };
 }
 if (online) {
-  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
+  ws.onopen = () => ws.send(JSON.stringify({ auth: (tg && tg.initData) || '' }));
   ws.onmessage = e => receber(JSON.parse(e.data));
-  ws.onclose = () => { outros = []; aviso = { texto: 'Conexão perdida. Reabra o jogo.', tempo: 999 }; };
+  ws.onclose = () => { classe = null; outros = []; aviso = { texto: 'Conexão perdida. Reabra o jogo.', tempo: 999 }; };
   setInterval(() => {
-    if (ws.readyState === 1) ws.send(JSON.stringify({ x: heroi.x, y: heroi.y, classe, nome: meuNome, nivel: status.nivel, arma: status.arma, pocoes: status.pocoes }));
+    if (ws.readyState === 1) ws.send(JSON.stringify({ x: heroi.x, y: heroi.y, classe }));
   }, 66);
 }
 

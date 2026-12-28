@@ -1,14 +1,21 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
+const { Pool } = require('pg');
+
+// as senhas vêm do Render (Environment), nunca do código
+const TOKEN = process.env.BOT_TOKEN;
+const banco = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL }) : null;
+if (banco) banco.on('error', e => console.error('Banco:', e.message));
 
 // entrega o jogo (index.html) para o navegador
 const servidor = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   fs.createReadStream(path.join(__dirname, 'index.html')).pipe(res);
 });
-const wss = new WebSocketServer({ server: servidor, maxPayload: 512 });
+const wss = new WebSocketServer({ server: servidor, maxPayload: 4096 });
 const jogadores = new Map();   // conexão -> jogador
 let proximoId = 1;
 let itens = [], golpes = [];   // vistos por todos
@@ -44,7 +51,12 @@ function premiar(m) {            // todos que bateram no monstro ganham
   for (const ws of m.atacantes) {
     const j = jogadores.get(ws);
     if (!j) continue;
-    enviar(ws, { premio: { xp: m.chefe ? 200 : 25, chefe: m.chefe } });
+    const f = j.ficha;
+    if (!f) continue;
+    f.xp += m.chefe ? 200 : 25;
+    if (f.xp >= f.nivel * 100) { f.xp = 0; f.nivel++; j.vida = 100; }
+    j.mudou.add(j.classe);
+    if (m.chefe) enviar(ws, { chefeCaiu: true });
   }
   const soltar = (x, y, tipo) => itens.push({ x, y, tipo, tempo: 60 });
   if (m.chefe) {   // um prêmio de cada tipo para cada participante
@@ -60,8 +72,10 @@ function pegarItens(dt) {
     if ((i.tempo -= dt) <= 0) return false;       // some após 1 minuto
     for (const [ws, j] of jogadores) {
       if (!j.classe || Math.hypot(i.x - j.x, i.y - j.y) > 28) continue;
-      if (i.tipo === 'pocao' && j.pocoes >= 5) continue;
-      if (i.tipo === 'pocao') j.pocoes++;
+      if (i.tipo === 'pocao' && j.ficha.pocoes >= 5) continue;
+      if (i.tipo === 'pocao') j.ficha.pocoes++;
+      else j.ficha.arma++;
+      j.mudou.add(j.classe);
       enviar(ws, { pegou: i.tipo });
       return false;                               // quem chega primeiro leva
     }
@@ -107,7 +121,16 @@ function atualizarMonstro(m, i, dt) {
   if (m.chefe || livre(m.x, my)) m.y = my;
   if (alvo && dist < 36 && m.espera <= 0) {
     m.espera = 1;
-    enviar(ws, { dano: m.dano });
+    const j = jogadores.get(ws);
+    j.vida -= m.dano;
+    if (j.vida <= 0) {          // morreu: perde o XP do nível e volta ao centro
+      j.vida = 100;
+      j.ficha.xp = 0;
+      j.x = j.y = 720;
+      j.ignorar = Date.now() + 500;
+      j.mudou.add(j.classe);
+      enviar(ws, { morreu: true });
+    }
   }
 }
 
@@ -118,7 +141,7 @@ function atacar(ws, j, dt) {
   const m = monstros.find(m => !m.morto && !m.voltando && Math.hypot(j.x - m.x, j.y - m.y) < (mago ? 160 : 45));
   if (!m) return;
   j.espera = mago ? 0.9 : 0.6;
-  m.vida -= (mago ? 10 : 8) + j.nivel * 2 + j.arma * 2;
+  m.vida -= (mago ? 10 : 8) + j.ficha.nivel * 2 + j.ficha.arma * 2;
   m.atacantes.add(ws);
   golpes.push({ x0: j.x, y0: j.y, x: m.x, y: m.y, mago });
   if (m.vida <= 0) {
@@ -129,26 +152,106 @@ function atacar(ws, j, dt) {
   }
 }
 
+// ---------- quem é o jogador ----------
+function validar(initData) {     // confere a assinatura enviada pelo Telegram
+  if (!TOKEN || !initData) return null;
+  const dados = new URLSearchParams(initData);
+  const hash = dados.get('hash');
+  dados.delete('hash');
+  const texto = [...dados].map(([k, v]) => `${k}=${v}`).sort().join('\n');
+  const chave = crypto.createHmac('sha256', 'WebAppData').update(TOKEN).digest();
+  if (crypto.createHmac('sha256', chave).update(texto).digest('hex') !== hash) return null;
+  if (Date.now() / 1000 - Number(dados.get('auth_date')) > 86400) return null;
+  try { return JSON.parse(dados.get('user')); } catch (e) { return null; }
+}
+
+// ---------- banco de dados ----------
+const pronto = banco ? banco.query(`CREATE TABLE IF NOT EXISTS fichas (
+  telegram_id BIGINT, classe TEXT, nivel INT, xp INT, arma INT, pocoes INT,
+  PRIMARY KEY (telegram_id, classe))`) : Promise.resolve();
+pronto.catch(e => console.error('Não consegui abrir o banco:', e.message));
+const nova = () => ({ nivel: 1, xp: 0, arma: 0, pocoes: 0 });
+
+async function carregar(telegramId) {
+  const fichas = { guerreiro: nova(), mago: nova() };
+  if (!banco || !telegramId) return fichas;
+  await pronto;
+  const r = await banco.query('SELECT classe, nivel, xp, arma, pocoes FROM fichas WHERE telegram_id = $1', [telegramId]);
+  for (const { classe, ...f } of r.rows) fichas[classe] = f;
+  return fichas;
+}
+
+async function salvar(j) {
+  if (!banco || !j.telegramId) return;
+  for (const classe of [...j.mudou]) {
+    j.mudou.delete(classe);
+    const f = j.fichas[classe];
+    try {
+      await banco.query(`INSERT INTO fichas VALUES ($1, $2, $3, $4, $5, $6)
+        ON CONFLICT (telegram_id, classe) DO UPDATE SET nivel = $3, xp = $4, arma = $5, pocoes = $6`,
+        [j.telegramId, classe, f.nivel, f.xp, f.arma, f.pocoes]);
+    } catch (e) {
+      j.mudou.add(classe);        // tenta de novo depois
+      console.error('Erro ao salvar:', e.message);
+    }
+  }
+}
+setInterval(() => jogadores.forEach(salvar), 10000);
+process.on('SIGTERM', async () => {             // salva antes de o Render reiniciar
+  await Promise.all([...jogadores.values()].map(salvar));
+  process.exit(0);
+});
+
 // ---------- conexões ----------
-const numero = (v, max) => Math.max(0, Math.min(max, Number(v) || 0));
 wss.on('connection', ws => {
   const id = proximoId++;
+  let entrando = false;
   ws.on('error', () => {});
-  ws.on('message', dados => {
+  ws.on('message', async dados => {
     try {
       const m = JSON.parse(dados);
+      let j = jogadores.get(ws);
+      if (!j) {                                   // primeira mensagem: identificação
+        if (typeof m.auth !== 'string' || entrando) return;
+        entrando = true;
+        const user = validar(m.auth);
+        const telegramId = user ? user.id : null;
+        for (const [outra, o] of jogadores) {     // mesma conta em outro aparelho
+          if (!telegramId || o.telegramId !== telegramId) continue;
+          jogadores.delete(outra);
+          await salvar(o);
+          outra.close(4000);
+        }
+        const fichas = await carregar(telegramId);
+        if (ws.readyState !== 1) return;
+        jogadores.set(ws, { id, telegramId, fichas, mudou: new Set(), x: 720, y: 720, vida: 100,
+          espera: 0, ignorar: 0, classe: null, ficha: null,
+          nome: String((user && user.first_name) || 'Viajante').slice(0, 16) });
+        if (!telegramId || !banco) enviar(ws, { convidado: true });
+        return;
+      }
+      if (m.pocao) {
+        if (j.ficha && j.ficha.pocoes > 0 && j.vida < 100) {
+          j.ficha.pocoes--;
+          j.vida = Math.min(100, j.vida + 40);
+          j.mudou.add(j.classe);
+        }
+        return;
+      }
       if (!Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
-      const j = jogadores.get(ws) || { id, espera: 0 };
-      Object.assign(j, {
-        x: m.x, y: m.y,
-        classe: ['mago', 'guerreiro'].includes(m.classe) ? m.classe : null,
-        nome: String(m.nome).slice(0, 16),
-        nivel: numero(m.nivel, 100), arma: numero(m.arma, 100), pocoes: numero(m.pocoes, 5)
-      });
-      jogadores.set(ws, j);
-    } catch (e) {}
+      const classe = ['mago', 'guerreiro'].includes(m.classe) ? m.classe : null;
+      if (classe !== j.classe) { j.classe = classe; j.ficha = classe && j.fichas[classe]; j.vida = 100; }
+      if (Date.now() > j.ignorar) { j.x = m.x; j.y = m.y; }
+    } catch (e) {
+      console.error('Erro na conexão:', e.message);
+      ws.close();
+    }
   });
-  ws.on('close', () => jogadores.delete(ws));
+  ws.on('close', () => {
+    const j = jogadores.get(ws);
+    jogadores.delete(ws);
+    if (j) salvar(j);
+  });
 });
 
 let antes = Date.now();
@@ -162,7 +265,10 @@ setInterval(() => {
   const todos = [...jogadores.values()].filter(j => j.classe);
   for (const c of wss.clients) {
     const eu = jogadores.get(c);
-    enviar(c, { monstros: lista, jogadores: todos.filter(j => j !== eu), itens, golpes });
+    if (!eu) continue;
+    const outros = todos.filter(j => j !== eu).map(({ x, y, classe, nome }) => ({ x, y, classe, nome }));
+    const ficha = eu.ficha && { ...eu.ficha, vida: eu.vida, classe: eu.classe };
+    enviar(c, { monstros: lista, jogadores: outros, itens, golpes, eu: ficha });
   }
   golpes = [];
 }, 66);

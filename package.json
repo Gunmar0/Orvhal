@@ -1,6 +1,6 @@
 {
   "name": "cinzas-de-orvhal",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "scripts": { "start": "node server.js" },
-  "dependencies": { "ws": "^8.0.0" }
+  "dependencies": { "pg": "^8.0.0", "ws": "^8.0.0" }
 }
