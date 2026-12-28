@@ -1,0 +1,129 @@
+// visual em pixel art: substitui desenhos simples por versões com mais detalhe e sombra
+Object.assign(CORES, { 1: '#5f636e', h: '#d2503f', e: '#b9b2a0', j: '#3f8fc4', t: '#b8862f' });
+
+function telaPequena(largura, altura, desenho) {
+  const c = document.createElement('canvas');
+  c.width = largura; c.height = altura;
+  const g = c.getContext('2d');
+  const r = (cor, x, y, l, a) => { g.fillStyle = CORES[cor] || cor; g.fillRect(x, y, l, a); };
+  r.bloco = (x, y, l, a, cor = 'p') => { r('k', x - 1, y - 1, l + 2, a + 2); r(cor, x, y, l, a); };
+  r.bola = (cor, cx, cy, raio) => {
+    for (let y = -raio; y <= raio; y++) { const m = Math.round(Math.sqrt(raio * raio - y * y)); r(cor, cx - m, cy + y, m * 2 + 1, 1); }
+  };
+  desenho(r);
+  return c;
+}
+
+// ---------- monstros (metade do desenho; a outra é o espelho) ----------
+const espelhado = metade => metade.map(l => l + [...l].reverse().join(''));
+const MONSTROS_NOVOS = {
+  cinzento: ['.....kkk', '...kkccc', '..kccngg', '..kngggg', '.kgkkggg', '.kgkookg', '.kg1kkgg', 'kkgggg1o', 'kgkgg1kk', 'kgkg1gko', 'kgk1ggg1', 'kk.kg11g', '...kgg1k', '..kg1gk.', '..kkkkk.'],
+  chefe: ['y........', 'yy.......', '.yy...kkk', '.tyy.kddd', '..ttkdrhh', '...kdrrhh', '..kdkkrrr', '..kdrookr', '..kdrroyr', '.kkdrkwkw', 'kddkdkkkk', 'kdrdkdwkw', 'kdkkddroo', 'kk.kddrrd', '...kddkkk', '..kddk...', '..kkkk...'],
+  esqueleto: ['.....kkk', '...kkwww', '..kwwwww', '..kwkkww', '..kwkzkw', '..kewwwk', '...kewkw', '....kkkk', '..kkwkww', '.kwkwwkk', '.kwkkwww', '.kk.kkkw', '...kwekk', '...kek..', '..kkkk..'],
+  espectro: ['.....kkk', '...kkzzz', '..kzzzzw', '..kzjjzz', '.kzjkkjz', '.kzjkwjz', '.kzzjjzz', 'kzzzzzkk', 'kjzzzzkj', 'kjkzzzzz', '.k.kjzzz', '...kjzjz', '..kjkjzj', '..k..kjk', '......k.'],
+  rei: ['..y...y..', '..yy..yy.', '..yyyyyyy', '..tyryyhy', '..kkkkkkk', '.kwwwwwww', '.kwkkkwww', '.kwkzkwwk', '..kekkwkk', '...kwkwkw', '.ddkkkkkk', 'ddhdkwwwy', 'dhhdwkyyz', 'ddhdkwwwy', 'dkddtkkkt', 'kk.dd..dd', '...kk..kk']
+};
+for (const [nome, metade] of Object.entries(MONSTROS_NOVOS)) {
+  const linhas = espelhado(metade);
+  IMAGENS[nome] = telaPequena(linhas[0].length, linhas.length, r =>
+    linhas.forEach((linha, y) => [...linha].forEach((letra, x) => { if (CORES[letra]) r(letra, x, y, 1, 1); })));
+}
+
+// ---------- pedras, muro, mato ----------
+IMAGENS.pedra = telaPequena(16, 14, r => {
+  r('#1d171a', 1, 11, 15, 2);                                   // sombra
+  r.bola('k', 7, 7, 6); r.bola('q', 7, 7, 5); r.bola('p', 6, 6, 3); r('n', 4, 4, 4, 1); r('n', 3, 5, 2, 2);
+  r.bola('k', 13, 10, 2); r.bola('p', 13, 10, 1);
+  r('k', 8, 6, 1, 3); r('k', 9, 9, 2, 1); r('a', 2, 10, 4, 2); r('a', 3, 9, 2, 1);
+});
+IMAGENS.tufo = telaPequena(10, 7, r => {
+  for (const [x, y] of [[1, 3], [3, 1], [5, 2], [7, 0], [8, 3]]) r('a', x, y, 1, 6 - y);
+  r('#728255', 3, 1, 1, 2); r('#728255', 7, 0, 1, 2); r('#3f4a2f', 1, 6, 8, 1);
+});
+
+// ---------- enfeites do chão ----------
+const enfeite = (l, a, f) => telaPequena(l, a, f);
+const ENFEITES = [
+  enfeite(8, 5, r => { r('q', 1, 2, 3, 2); r('p', 1, 2, 2, 1); r('q', 5, 1, 2, 2); r('q', 6, 4, 2, 1); }),           // pedrinhas
+  enfeite(8, 7, r => { r('a', 2, 3, 1, 4); r('a', 5, 2, 1, 5); r('v', 1, 1, 3, 3); r('w', 2, 2, 1, 1); r('v', 4, 0, 3, 3); r('y', 5, 1, 1, 1); }), // flores
+  enfeite(10, 8, r => { r('#1d171a', 1, 1, 1, 3); r('#1d171a', 2, 3, 3, 1); r('#1d171a', 4, 4, 1, 3); r('#1d171a', 5, 6, 4, 1); })                 // rachadura
+];
+
+// ---------- árvores (maiores que o quadrado; só o tronco bloqueia) ----------
+const galho = (r, x, y, dx, n) => { for (let i = 0; i < n; i++) { r('k', x + dx * i - 1, y - i - 1, 4, 3); } for (let i = 0; i < n; i++) r('b', x + dx * i, y - i, 2, 2); };
+const arvoreViva = telaPequena(26, 32, r => {
+  r('#1d171a', 5, 28, 17, 3);
+  r.bloco(11, 17, 4, 12, 'b'); r('m', 12, 17, 1, 12); r.bloco(9, 28, 8, 2, 'b');
+  for (const [x, y, raio] of [[13, 8, 8], [7, 14, 6], [19, 14, 6], [13, 15, 7]]) r.bola('k', x, y, raio);
+  for (const [x, y, raio] of [[13, 8, 7], [7, 14, 5], [19, 14, 5], [13, 15, 6]]) r.bola('#3f4d31', x, y, raio);
+  for (const [x, y, raio] of [[12, 7, 5], [6, 13, 3], [18, 12, 3], [11, 14, 3]]) r.bola('a', x, y, raio);
+  for (const [x, y] of [[9, 4], [13, 3], [6, 11], [17, 10], [11, 12], [8, 6], [20, 13]]) r('#728255', x, y, 2, 1);
+});
+const arvoreSeca = telaPequena(26, 32, r => {
+  r('#141f21', 6, 28, 15, 3);
+  galho(r, 11, 19, -1, 9); galho(r, 13, 15, 1, 10); galho(r, 11, 12, -1, 6); galho(r, 6, 15, 0, 6); galho(r, 20, 9, 0, 5); galho(r, 12, 9, 0, 8);
+  r.bloco(11, 9, 4, 20, 'b'); r('m', 12, 9, 1, 20); r.bloco(9, 28, 8, 2, 'b'); r('k', 12, 21, 2, 3);
+});
+desenharArvores = (camX, camY) => {
+  if (masmorra) return;
+  ctx.imageSmoothingEnabled = false;
+  const l0 = Math.floor(camY / BLOCO) - 1, c0 = Math.floor(camX / BLOCO) - 1;
+  const l1 = Math.ceil((camY + tela.height) / BLOCO) + 2, c1 = Math.ceil((camX + tela.width) / BLOCO) + 1;
+  for (let l = l0; l <= l1; l++) for (let c = c0; c <= c1; c++) {
+    if (l < 1 || c < 1 || l >= TAMANHO - 1 || c >= TAMANHO - 1 || naCripta(c, l) || temPedra(c, l)) continue;
+    const sorte = ((Math.imul(c, 73856093) ^ Math.imul(l, 19349663)) >>> 3) % 19;   // espalha sem formar fileiras
+    if (sorte < ENFEITES.length && !(mapa && sorte === 1) && !Object.values(BASES).some(b => Math.hypot(c * BLOCO + 24 - b.x, l * BLOCO + 24 - b.y) < 140)) {
+      const e = ENFEITES[sorte];
+      ctx.drawImage(e, c * BLOCO + 6 + (c * 7) % 14 - camX, l * BLOCO + 8 + (l * 5) % 16 - camY, e.width * 3, e.height * 3);
+    }
+  }
+  const arvore = mapa ? arvoreSeca : arvoreViva;
+  for (let l = l0; l <= l1; l++) for (let c = c0; c <= c1; c++)        // de cima para baixo, para se sobreporem certo
+    if (temArvore(c, l)) ctx.drawImage(arvore, c * BLOCO - 15 - camX, l * BLOCO - 50 - camY, 78, 96);
+};
+
+// ---------- bases: portaria de pedra com a cor da nação e tenda do mercador ----------
+function portaria(cor, clara) {                // 44 x 52; o vão do portal fica no meio
+  return telaPequena(44, 52, r => {
+    r('#1d171a', 2, 49, 40, 3);
+    for (const x of [3, 31]) {                   // torres
+      r.bloco(x, 12, 10, 38, 'p');
+      for (let y = 15; y < 50; y += 5) { r('q', x, y, 10, 1); r('q', x + (y % 10 ? 3 : 6), y - 4, 1, 4); }
+      r('n', x, 12, 2, 38);
+      r.bloco(x - 1, 9, 12, 3, 'n');
+      for (const dx of [0, 4, 8]) r.bloco(x + dx - 1, 5, 3, 3, 'p');
+      r.bloco(x + 2, 19, 6, 14, cor); r(clara, x + 4, 22, 2, 6); r(clara, x + 3, 24, 4, 2); r('k', x + 4, 32, 2, 2);
+    }
+    for (let i = 0; i < 9; i++) { r('k', 21 - i, 4 + i, 2 + i * 2, 1); r('p', 22 - i, 5 + i, i * 2, 1); r('n', 21 - i, 5 + i, 1, 1); r('n', 22 + i, 5 + i, 1, 1); }
+    r.bloco(13, 13, 18, 4, 'q');
+    r.bloco(19, 7, 6, 6, cor); r(clara, 21, 9, 2, 2);
+    for (const x of [13, 29]) { r.bloco(x, 18, 2, 30, 'n'); }
+    r.bloco(10, 49, 24, 2, 'q');
+  });
+}
+const PORTARIAS = { brasa: portaria('r', 'y'), pacto: portaria('v', 'w') };
+const TENDA = telaPequena(30, 22, r => {
+  r('#1d171a', 2, 19, 26, 3);
+  r('b', 4, 8, 2, 13); r('b', 24, 8, 2, 13);
+  for (let i = 0; i < 8; i++) {                // toldo listrado
+    const x = 14 - i * 2, l = 2 + i * 4;
+    r('k', x - 1, i, l + 2, 1);
+    for (let j = 0; j < l; j++) r(Math.floor((x + j) / 4) % 2 ? 'r' : 'w', x + j, i, 1, 1);
+  }
+  for (let x = 0; x < 30; x += 4) { r('r', x, 8, 3, 2); r('k', x, 10, 3, 1); }
+  r.bloco(3, 16, 24, 4, 'm'); r('b', 3, 18, 24, 1);
+  r.bloco(1, 14, 5, 6, 'b'); r('t', 1, 16, 5, 1); r.bloco(25, 15, 4, 5, 'b'); r('y', 26, 16, 2, 1);
+  r('h', 9, 14, 2, 2); r('z', 13, 14, 2, 2); r('a', 18, 14, 2, 2);
+});
+// portaria e tenda são cenário: ficam atrás de quem passa na frente
+IMAGENS.arco = IMAGENS.barraca = telaPequena(1, 1, () => {});
+const arvoresSemBases = desenharArvores;
+desenharArvores = (camX, camY) => {
+  arvoresSemBases(camX, camY);
+  if (masmorra || !online) return;
+  ctx.imageSmoothingEnabled = false;
+  for (const [lado, b] of Object.entries(BASES)) {
+    ctx.drawImage(PORTARIAS[lado], b.x - camX - 66, b.y - camY - 80 - 78, 132, 156);
+    ctx.drawImage(TENDA, b.x - camX - 45, b.y - camY + 66 - 33, 90, 66);
+  }
+};
