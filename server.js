@@ -34,8 +34,9 @@ let proximoId = 1;
 
 setInterval(() => jogadores.forEach(banco.salvar), 10000);
 process.on('SIGTERM', async () => {             // salva antes de o Render reiniciar
+  wss.clients.forEach(c => { if (c.readyState === 1) c.send(JSON.stringify({ atualizando: true })); });
   await Promise.all([...jogadores.values()].map(banco.salvar));
-  process.exit(0);
+  setTimeout(() => process.exit(0), 500);        // dá tempo de o aviso chegar
 });
 
 // ---------- conexões ----------
