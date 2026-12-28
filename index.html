@@ -477,13 +477,6 @@ function atualizar(dt) {
 
 function desenharMonstros() {
   const camX = heroi.x - tela.width / 2, camY = heroi.y - tela.height / 2;
-  for (const b of Object.values(BASES)) {      // bases seguras
-    ctx.strokeStyle = b.cor;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(b.x - camX, b.y - camY, 120, 0, 7);
-    ctx.stroke();
-  }
   for (const b of Object.values(BASES)) if (online) desenharBase(b, camX, camY);
   for (const i of itens) {
     const x = Math.round(i.x - camX), y = Math.round(i.y - camY);
@@ -581,7 +574,7 @@ document.querySelectorAll('.habilidade').forEach(b => b.onclick = () => aviso = 
 // ---------- tutorial ----------
 const PASSOS = [
   ['Andar e lutar', 'Arraste o dedo para andar (no PC, use as setas). O ataque é automático quando um inimigo está ao alcance.'],
-  ['Sua base', 'O círculo protege você dos ataques. O mercador, logo abaixo, vende poções, armas e armaduras em troca de ouro.'],
+  ['Sua base', 'O piso calçado protege você dos ataques. O mercador, logo abaixo, vende poções, armas e armaduras em troca de ouro.'],
   ['Missões e portal', 'Veja as missões no Menu. Para abrir o portal das Criptas: nível 3, 10 Cinzentos e o chefe, no mesmo dia.'],
   ['Guerra e grupo', 'Fora das bases, rivais da outra nação atacam você. Use a Poção se a vida baixar e o Chat para chamar aliados.']
 ];
