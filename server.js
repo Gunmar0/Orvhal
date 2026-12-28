@@ -29,36 +29,49 @@ function temPedra(c, l) {
 const livre = (x, y) => [[-10, 2], [10, 2], [-10, 16], [10, 16]].every(([dx, dy]) =>
   !temPedra(Math.floor((x + dx) / BLOCO), Math.floor((y + dy) / BLOCO)));
 const limitar = (v, min) => Math.max(min, Math.min(min + MEIO - 1, v));
-const perto = (x, y, d) => [...jogadores.values()].some(j => j.classe && Math.hypot(x - j.x, y - j.y) < d);
+const perto = (mapa, x, y, d) => [...jogadores.values()].some(j => j.classe && j.mapa === mapa && Math.hypot(x - j.x, y - j.y) < d);
 
 // ---------- nações e bases seguras ----------
 const BASES = { brasa: { x: 168, y: 720 }, pacto: { x: 1272, y: 720 } };
 const naBase = (x, y) => Object.values(BASES).some(b => Math.hypot(x - b.x, y - b.y) < 120);
 
 // ---------- monstros ----------
+// mapa 0: campo | mapa 1: Criptas de Vhar. Cada um tem 16 monstros e 1 chefe
+const NIVEL_CRIPTAS = 3;
+const TIPOS = {
+  cinzento:  { vida: 40,  dano: 7,  vel: 70, xp: 25,  missao: 'cinzentos' },
+  chefe:     { vida: 400, dano: 18, vel: 70, xp: 200, missao: 'chefe' },
+  esqueleto: { vida: 80,  dano: 12, vel: 60, xp: 45,  missao: 'esqueletos' },
+  espectro:  { vida: 60,  dano: 10, vel: 95, xp: 45,  missao: 'espectros' },
+  rei:       { vida: 900, dano: 28, vel: 70, xp: 400, missao: 'chefe' }
+};
 function criar(i) {
-  const chefe = i === 16;
-  const q = chefe ? Math.floor(Math.random() * 4) : i % 4;
+  const mapa = Math.floor(i / 17), k = i % 17;
+  const chefe = k === 16;
+  const tipo = mapa === 0 ? (chefe ? 'chefe' : 'cinzento') : (chefe ? 'rei' : Math.floor(k / 4) % 2 ? 'espectro' : 'esqueleto');
+  const q = chefe ? Math.floor(Math.random() * 4) : k % 4;
   const qx = q % 2 * MEIO, qy = Math.floor(q / 2) * MEIO;
   let x, y;
   do {
     x = qx + Math.random() * MEIO;
     y = qy + Math.random() * MEIO;
-  } while (!livre(x, y) || perto(x, y, 250) || Object.values(BASES).some(b => Math.hypot(x - b.x, y - b.y) < 250));
-  const vida = chefe ? 400 : 40;
-  return { x, y, q, qx, qy, chefe, vida, max: vida, dano: chefe ? 18 : 7, espera: 0, rumo: 0, troca: 0, morto: 0, atacantes: new Set() };
+  } while (!livre(x, y) || perto(mapa, x, y, 250) || Object.values(BASES).some(b => Math.hypot(x - b.x, y - b.y) < 250));
+  const { vida, dano } = TIPOS[tipo];
+  return { x, y, q, qx, qy, chefe, tipo, mapa, vida, max: vida, dano, espera: 0, rumo: 0, troca: 0, morto: 0, atacantes: new Set() };
 }
-const monstros = Array.from({ length: 17 }, (_, i) => criar(i));
+const monstros = Array.from({ length: 34 }, (_, i) => criar(i));
 const enviar = (ws, dados) => { if (ws.readyState === 1) ws.send(JSON.stringify(dados)); };
 
 // ---------- missões diárias ----------
 const MISSOES = {
   cinzentos: { meta: 10, xp: 100 },
   chefe: { meta: 1, xp: 150 },
-  rival: { meta: 1, xp: 100 }
+  rival: { meta: 1, xp: 100 },
+  esqueletos: { meta: 8, xp: 150 },
+  espectros: { meta: 8, xp: 150 }
 };
 const hoje = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-const missoesNovas = () => ({ dia: hoje(), cinzentos: 0, chefe: 0, rival: 0 });
+const missoesNovas = () => ({ dia: hoje(), cinzentos: 0, chefe: 0, rival: 0, esqueletos: 0, espectros: 0 });
 
 function darXP(j, xp) {
   const f = j.ficha;
@@ -85,11 +98,11 @@ function premiar(m) {            // todos que bateram no monstro ganham
     if (!j) continue;
     const f = j.ficha;
     if (!f) continue;
-    darXP(j, m.chefe ? 200 : 25);
-    avancar(ws, j, m.chefe ? 'chefe' : 'cinzentos');
+    darXP(j, TIPOS[m.tipo].xp);
+    avancar(ws, j, TIPOS[m.tipo].missao);
     if (m.chefe) enviar(ws, { chefeCaiu: true });
   }
-  const soltar = (x, y, tipo) => itens.push({ x, y, tipo, tempo: 60 });
+  const soltar = (x, y, tipo) => itens.push({ x, y, tipo, mapa: m.mapa, tempo: 60 });
   if (m.chefe) {   // um prêmio de cada tipo para cada participante
     [...m.atacantes].forEach((_, k) => { soltar(m.x - 30, m.y + k * 20, 'arma'); soltar(m.x + 30, m.y + k * 20, 'pocao'); });
   } else {
@@ -102,7 +115,7 @@ function pegarItens(dt) {
   itens = itens.filter(i => {
     if ((i.tempo -= dt) <= 0) return false;       // some após 1 minuto
     for (const [ws, j] of jogadores) {
-      if (!j.classe || Math.hypot(i.x - j.x, i.y - j.y) > 28) continue;
+      if (!j.classe || j.mapa !== i.mapa || Math.hypot(i.x - j.x, i.y - j.y) > 28) continue;
       if (i.tipo === 'pocao' && j.ficha.pocoes >= 5) continue;
       if (i.tipo === 'pocao') j.ficha.pocoes++;
       else j.ficha.arma++;
@@ -132,14 +145,15 @@ function atualizarMonstro(m, i, dt) {
   // escolhe o jogador mais próximo que pode ser perseguido
   let alvo = null, ws = null, dist = Infinity;
   for (const [c, j] of jogadores) {
-    if (!j.classe || naBase(j.x, j.y)) continue;   // a base protege
+    if (!j.classe || j.mapa !== m.mapa || naBase(j.x, j.y)) continue;   // a base protege
     const d = Math.hypot(j.x - m.x, j.y - m.y);
     const dentro = j.x >= m.qx && j.x < m.qx + MEIO && j.y >= m.qy && j.y < m.qy + MEIO;
     if (d < dist && ((dentro && d < 220) || (m.vida < m.max && d < 320))) { alvo = j; ws = c; dist = d; }
   }
   let vx = 0, vy = 0;
   if (alvo) {
-    if (dist > 30) { vx = (alvo.x - m.x) / dist * 70; vy = (alvo.y - m.y) / dist * 70; }
+    const vel = TIPOS[m.tipo].vel;
+    if (dist > 30) { vx = (alvo.x - m.x) / dist * vel; vy = (alvo.y - m.y) / dist * vel; }
   } else {
     if (fora > 0) m.voltando = true;
     if ((m.troca -= dt) <= 0) { m.troca = 1 + Math.random() * 2; m.rumo = Math.random() * 7; }
@@ -173,13 +187,13 @@ const abates = new Map();                       // evita ganhar XP do mesmo riva
 
 function duelar(j) {             // devolve true se havia um rival ao alcance
   const mago = j.classe === 'mago';
-  const rival = [...jogadores].find(([, o]) => o.classe && o.nacao !== j.nacao && !naBase(o.x, o.y) &&
+  const rival = [...jogadores].find(([, o]) => o.classe && o.mapa === j.mapa && o.nacao !== j.nacao && !naBase(o.x, o.y) &&
     Math.hypot(j.x - o.x, j.y - o.y) < (mago ? 160 : 72));
   if (!rival) return false;
   const [ws, o] = rival;
   j.espera = mago ? 0.9 : 0.6;
   o.vida -= Math.round(((mago ? 10 : 8) + j.ficha.nivel * 2 + j.ficha.arma * 2) / 2);
-  golpes.push({ x0: j.x, y0: j.y, x: o.x, y: o.y, mago });
+  golpes.push({ x0: j.x, y0: j.y, x: o.x, y: o.y, mago, mapa: j.mapa });
   if (o.vida > 0) return true;
 
   placar[j.nacao]++;
@@ -202,12 +216,12 @@ function atacar(ws, j, dt) {
   if (!j.classe || j.espera > 0 || naBase(j.x, j.y)) return;
   if (duelar(j)) return;          // rivais têm prioridade sobre monstros
   const mago = j.classe === 'mago';
-  const m = monstros.find(m => !m.morto && !m.voltando && Math.hypot(j.x - m.x, j.y - m.y) < (mago ? 160 : 60));
+  const m = monstros.find(m => m.mapa === j.mapa && !m.morto && !m.voltando && Math.hypot(j.x - m.x, j.y - m.y) < (mago ? 160 : 60));
   if (!m) return;
   j.espera = mago ? 0.9 : 0.6;
   m.vida -= (mago ? 10 : 8) + j.ficha.nivel * 2 + j.ficha.arma * 2;
   m.atacantes.add(ws);
-  golpes.push({ x0: j.x, y0: j.y, x: m.x, y: m.y, mago });
+  golpes.push({ x0: j.x, y0: j.y, x: m.x, y: m.y, mago, mapa: j.mapa });
   if (m.vida <= 0) {
     premiar(m);
     const i = monstros.indexOf(m);
@@ -260,7 +274,7 @@ async function carregarMissoes(telegramId) {
   await tabelaMissoes;
   const r = await banco.query('SELECT progresso FROM missoes WHERE telegram_id = $1', [telegramId]);
   const m = r.rows[0] && JSON.parse(r.rows[0].progresso);
-  return m && m.dia === hoje() ? m : missoesNovas();
+  return m && m.dia === hoje() ? { ...missoesNovas(), ...m } : missoesNovas();
 }
 
 async function salvar(j) {
@@ -318,7 +332,7 @@ wss.on('connection', ws => {
         const nacao = await carregarNacao(telegramId);
         const missoes = await carregarMissoes(telegramId);
         if (ws.readyState !== 1) return;
-        jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, mudou: new Set(), x: 720, y: 720, vida: 100,
+        jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, mapa: 0, mudou: new Set(), x: 720, y: 720, vida: 100,
           espera: 0, ignorar: 0, classe: null, ficha: null,
           nome: String((user && user.first_name) || 'Viajante').slice(0, 16) });
         enviar(ws, { entrou: { nacao } });
@@ -343,6 +357,16 @@ wss.on('connection', ws => {
         for (const c of jogadores.keys()) enviar(c, { fala: { nome: j.nome, nacao: j.nacao, texto } });
         return;
       }
+      if (m.viajar !== undefined) {              // só se viaja de dentro da base
+        const destino = m.viajar === 1 ? 1 : 0;
+        if (!j.classe || destino === j.mapa || !naBase(j.x, j.y)) return;
+        if (destino === 1 && j.ficha.nivel < NIVEL_CRIPTAS) return;
+        j.mapa = destino;
+        Object.assign(j, BASES[j.nacao]);
+        j.ignorar = Date.now() + 500;
+        j.ultimo = Date.now();
+        return;
+      }
       if (m.pocao) {
         if (j.ficha && j.ficha.pocoes > 0 && j.vida < 100) {
           j.ficha.pocoes--;
@@ -353,7 +377,7 @@ wss.on('connection', ws => {
       }
       if (!Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
       const classe = j.nacao && ['mago', 'guerreiro'].includes(m.classe) ? m.classe : null;
-      if (classe !== j.classe) { j.classe = classe; j.ficha = classe && j.fichas[classe]; j.vida = 100; if (classe) Object.assign(j, BASES[j.nacao]); j.ignorar = Date.now() + 500; j.ultimo = Date.now(); }
+      if (classe !== j.classe) { j.classe = classe; j.ficha = classe && j.fichas[classe]; j.vida = 100; j.mapa = 0; if (classe) Object.assign(j, BASES[j.nacao]); j.ignorar = Date.now() + 500; j.ultimo = Date.now(); }
       const agora = Date.now();
       if (classe && agora > j.ignorar) {
         // ninguém anda mais rápido que o herói (160 por segundo, com folga para atrasos)
@@ -381,15 +405,17 @@ setInterval(() => {
   for (const [ws, j] of jogadores) atacar(ws, j, dt);
   monstros.forEach((m, i) => atualizarMonstro(m, i, dt));
   pegarItens(dt);
-  const lista = monstros.map(({ x, y, q, chefe, vida, max, morto, espera, bx, by }) => ({ x, y, q, chefe, vida: Math.max(0, vida), max, morto,
-    bote: espera > 0.75 ? { x: bx, y: by } : null }));
+  const listas = [0, 1].map(mapa => monstros.filter(m => m.mapa === mapa)
+    .map(({ x, y, q, chefe, tipo, vida, max, morto, espera, bx, by }) => ({ x, y, q, chefe, tipo, vida: Math.max(0, vida), max, morto,
+      bote: espera > 0.75 ? { x: bx, y: by } : null })));
   const todos = [...jogadores.values()].filter(j => j.classe);
   for (const c of wss.clients) {
     const eu = jogadores.get(c);
     if (!eu) continue;
-    const outros = todos.filter(j => j !== eu).map(({ id, x, y, classe, nome, nacao, vida }) => ({ id, x, y, classe, nome, nacao, vida }));
+    const outros = todos.filter(j => j !== eu && j.mapa === eu.mapa).map(({ id, x, y, classe, nome, nacao, vida }) => ({ id, x, y, classe, nome, nacao, vida }));
     const ficha = eu.ficha && { ...eu.ficha, vida: eu.vida, classe: eu.classe };
-    enviar(c, { monstros: lista, jogadores: outros, itens, golpes, placar, eu: ficha,
+    enviar(c, { mapa: eu.mapa, monstros: listas[eu.mapa], jogadores: outros, placar, eu: ficha,
+      itens: itens.filter(i => i.mapa === eu.mapa), golpes: golpes.filter(g => g.mapa === eu.mapa),
       missoes: eu.missoes.dia === hoje() ? eu.missoes : missoesNovas() });
   }
   golpes = [];

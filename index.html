@@ -20,7 +20,9 @@
   #escrever[hidden] { display: none; }
   #escrever input { flex: 1; min-width: 0; font: 16px serif; padding: 8px; border-radius: 6px; border: 0; }
   #abrirMissoes { position: fixed; top: 110px; right: 8px; font-size: 14px; padding: 6px 10px; }
-  #missoes { position: fixed; top: 150px; right: 8px; padding: 10px 14px; background: #241a20; border: 1px solid #8c2f26; border-radius: 8px; color: #f2efe6; font: 14px/1.8 serif; white-space: pre-line; }
+  #viajar { position: fixed; top: 148px; right: 8px; font-size: 14px; padding: 6px 10px; background: #2f5d62; }
+  #viajar[hidden] { display: none; }
+  #missoes { position: fixed; top: 186px; right: 8px; padding: 10px 14px; background: #241a20; border: 1px solid #8c2f26; border-radius: 8px; color: #f2efe6; font: 14px/1.8 serif; white-space: pre-line; }
   #missoes[hidden] { display: none; }
   p { position: fixed; top: 8px; width: 100%; margin: 0; text-align: center; color: #e8b070; font: 16px serif; pointer-events: none; }
 </style>
@@ -37,6 +39,7 @@
   <button>Enviar</button>
 </form>
 <button id="abrirMissoes">Missões</button>
+<button id="viajar" hidden></button>
 <div id="missoes" hidden>Abra o jogo online para ver as missões</div>
 <div id="menu">
   <div id="nacoes" hidden>
@@ -113,6 +116,9 @@ const ARTE = {
   pocao: ['...kk...', '...mm...', '..kwwk..', '.krrrrk.', 'krwrrrrk', 'krrrrrrk', '.krrrrk.', '..kkkk..'],
   arma: ['.......w', '......ww', '.....wwk', 'y...wwk.', '.y.wwk..', '..ywk...', '..my....', '.m..y...'],
 };
+ARTE.esqueleto = ['.....kkkk.....', '...kkwwwwkk...', '..kwwwwwwwwk..', '..kwkkwwkkwk..', '..kwkowwokwk..', '...kwwwkwwk...', '....kwkwkk....', '...kkkwwkkk...', '..kwwwwwwwwk..', '..kwkkwwkkwk..', '...k.kwwk.k...', '....kwwwwk....', '....kwk.kwk...', '...kkk...kkk..'];
+ARTE.espectro = ['.....kkkk.....', '...kkzzzzkk...', '..kzzzzzzzzk..', '..kzkkzzkkzk..', '.kzzkkzzkkzzk.', '.kzzzzzzzzzzk.', '.kzzzkkkkzzzk.', 'kzzzzzzzzzzzzk', 'kzkzzzzzzzzkzk', '.k.kzzzzzzk.k.', '...kzzzzzzk...', '...kzzkzzkzk..', '....kk.kk.k...', '..............'];
+ARTE.rei = ['.y..y.yy.y..y.', '.yy.yyyyyy.yy.', '.yyyyryyryyyy.', '..kkkkkkkkkk..', '.kwwwwwwwwwwk.', '.kwkkkwwkkkwk.', '.kwkzkwwkzkwk.', '..kwwwkkwwwk..', '...kwkwkwkk...', '.uukkkkkkkkuu.', 'uuuukwwwwkuuuu', 'uuukwkyykwkuuu', 'uukkwwwwwwkkuu', 'kkk..kk.kk.kkk'];
 const IMAGENS = {};
 for (const nome in ARTE) {
   const img = document.createElement('canvas');
@@ -198,7 +204,7 @@ function desenhar() {
   for (let l = 0; l < TAMANHO; l++) {
     for (let c = 0; c < TAMANHO; c++) {
       const x = c * BLOCO - camX, y = l * BLOCO - camY;
-      caixa((c + l) % 2 ? '#2b2226' : '#302529', x, y, BLOCO, BLOCO);
+      caixa((mapa ? ['#1c2a2c', '#213134'] : ['#302529', '#2b2226'])[(c + l) % 2], x, y, BLOCO, BLOCO);
       if (temPedra(c, l)) {
         sprite('pedra', x + 24, y + 24);
       }
@@ -408,11 +414,11 @@ function desenharMonstros() {
     if (m.morto > 0) continue;
     const x = Math.round(m.x - camX), y = Math.round(m.y - camY);
     if (m.chefe) {
-      animado('m16', 'chefe', x, y - 4, m.x, m.y, 4, m.bote);
+      animado('m16', m.tipo || 'chefe', x, y - 4, m.x, m.y, 4, m.bote);
       caixa('#c0392b', x - 25, y - 40, 50 * m.vida / m.max, 5);
       continue;
     }
-    animado('m' + n, 'cinzento', x, y, m.x, m.y, 3, m.bote);
+    animado('m' + n, m.tipo || 'cinzento', x, y, m.x, m.y, 3, m.bote);
     caixa('#c0392b', x - 14, y - 20, 28 * m.vida / m.max, 4);
   }
   for (const j of outros) {
@@ -492,12 +498,33 @@ function mostrarMissoes(p) {
   const linha = (texto, feito, meta, xp) => `${feito >= meta ? '✅' : '⬜'} ${texto}: ${feito}/${meta} (+${xp} XP)`;
   const novo = ['Missões de hoje',
     linha('Derrote Cinzentos', p.cinzentos, 10, 100),
-    linha('Ajude a vencer o chefe', p.chefe, 1, 150),
-    linha('Derrube um rival', p.rival, 1, 100)].join('\n');
+    linha('Ajude a vencer um chefe', p.chefe, 1, 150),
+    linha('Derrube um rival', p.rival, 1, 100),
+    linha('Derrote Esqueletos (Criptas)', p.esqueletos, 8, 150),
+    linha('Derrote Espectros (Criptas)', p.espectros, 8, 150)].join('\n');
   if (painel.textContent !== novo) painel.textContent = novo;
 }
 
+// ---------- viagem entre os mapas ----------
+let mapa = 0;
+const botaoViajar = document.getElementById('viajar');
+botaoViajar.onclick = () => {
+  if (mapa === 0 && status.nivel < 3) { aviso = { texto: 'As Criptas exigem nível 3', tempo: 3 }; return; }
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ viajar: mapa ? 0 : 1 }));
+};
+setInterval(() => {                 // o botão só aparece dentro da base
+  const b = BASES[nacao];
+  botaoViajar.hidden = !(online && classe && b && Math.hypot(heroi.x - b.x, heroi.y - b.y) < 110);
+  botaoViajar.textContent = mapa ? 'Voltar ao campo' : 'Ir às Criptas';
+}, 200);
+
 function receber(m) {
+  if (classe && m.mapa !== undefined && m.mapa !== mapa) {
+    mapa = m.mapa;
+    irParaBase();
+    passos.clear();
+    document.querySelector('p').textContent = mapa ? 'Criptas de Vhar: cuidado' : 'Chegue perto dos Cinzentos para atacar';
+  }
   if (m.missoes) mostrarMissoes(m.missoes);
   if (m.missaoFeita) aviso = { texto: `Missão cumprida! +${m.missaoFeita} XP`, tempo: 4 };
   if (m.fala) mostrarFala(m.fala);
