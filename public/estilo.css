@@ -79,3 +79,13 @@
   #moderar[hidden] { display: none; }
   #moderar p { display: block; position: static; margin: 0; padding: 0; background: none; color: inherit; font: inherit; overflow-wrap: anywhere; }
   #escrever button { font-size: 14px; padding: 8px 10px; }
+  /* ---------- grupo ---------- */
+  #grupo { position: fixed; left: 16px; right: 16px; top: 14%; max-width: 320px; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #241a20; border: 2px solid #5dff6a; border-radius: 12px; color: #f2efe6; font: 15px serif; text-align: center; z-index: 8; }
+  #grupo[hidden], #semGrupo[hidden], #comGrupo[hidden] { display: none; }
+  #grupo h2 { margin: 0; color: #ffb35a; font-size: 20px; }
+  #semGrupo, #comGrupo, #entrarGrupo { display: flex; flex-direction: column; gap: 10px; }
+  #entrarGrupo { flex-direction: row; }
+  #codigo { flex: 1; min-width: 0; font: 20px serif; text-align: center; border: 0; border-radius: 6px; }
+  #comGrupo p { display: block; position: static; margin: 0; padding: 0; background: none; color: inherit; font: inherit; }
+  #codigoGrupo { font-size: 36px; letter-spacing: 6px; color: #5dff6a; }
+  #membros { position: fixed; top: 166px; right: 6px; max-width: 45%; white-space: pre-line; text-align: right; color: #8dff96; font: 13px/1.6 serif; text-shadow: 1px 1px 2px #000; pointer-events: none; }

@@ -1,9 +1,10 @@
 // criação, movimento e prêmio dos monstros
-const { MEIO, POR_MAPA, BASES, livre, limitar, zonaDaBase, naBase } = require('./mapa');
+const { MEIO, POR_MAPA, VISAO, BASES, livre, limitar, zonaDaBase, naBase } = require('./mapa');
 const { TIPOS } = require('./regras');
 const { jogadores, mundo, enviar, chaveDe } = require('./estado');
 const { darXP, avancar } = require('./progresso');
 const { defesa } = require('./itens');
+const { companheiros } = require('./grupo');
 
 const perto = (mapa, x, y, d) => [...jogadores.values()].some(j => j.classe && j.mapa === mapa && Math.hypot(x - j.x, y - j.y) < d);
 
@@ -24,20 +25,24 @@ function criar(i) {
 const monstros = Array.from({ length: POR_MAPA * 2 }, (_, i) => criar(i));
 
 function premiar(m) {            // todos que bateram no monstro ganham
-  for (const ws of m.atacantes) {
-    const j = jogadores.get(ws);
-    if (!j) continue;
-    const f = j.ficha;
-    if (!f) continue;
-    darXP(j, TIPOS[m.tipo].xp);
-    f.ouro += TIPOS[m.tipo].ouro;
-    enviar(ws, { caiuOuro: { x: m.x, y: m.y, valor: TIPOS[m.tipo].ouro } });
-    avancar(ws, j, TIPOS[m.tipo].missao);
+  const ganhos = new Map();      // conexão -> parte do prêmio
+  for (const ws of m.atacantes) if (jogadores.get(ws)?.ficha) ganhos.set(ws, 1);
+  // companheiros de grupo que estão por perto ganham metade, mesmo sem bater
+  for (const ws of [...ganhos.keys()])
+    for (const [c, o] of companheiros(jogadores.get(ws)))
+      if (!ganhos.has(c) && o.mapa === m.mapa && Math.abs(o.x - m.x) < VISAO && Math.abs(o.y - m.y) < VISAO) ganhos.set(c, 0.5);
+  for (const [ws, parte] of ganhos) {
+    const j = jogadores.get(ws), premio = TIPOS[m.tipo];
+    const ouro = Math.ceil(premio.ouro * parte);
+    darXP(j, Math.ceil(premio.xp * parte));
+    j.ficha.ouro += ouro;
+    enviar(ws, { caiuOuro: { x: m.x, y: m.y, valor: ouro } });
+    avancar(ws, j, premio.missao);
     if (m.chefe) enviar(ws, { chefeCaiu: true });
   }
   const soltar = (x, y, tipo) => mundo.itens.push({ x, y, tipo, mapa: m.mapa, tempo: 60 });
   if (m.chefe) {   // um baú que cada participante abre uma vez
-    const donos = new Set([...m.atacantes].map(ws => jogadores.get(ws)).filter(j => j && j.ficha).map(chaveDe));
+    const donos = new Set([...ganhos.keys()].map(ws => chaveDe(jogadores.get(ws))));
     mundo.itens.push({ x: m.x, y: m.y, tipo: 'bau', mapa: m.mapa, tempo: 120, donos });
   } else {
     const sorte = Math.random();

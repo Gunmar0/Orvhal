@@ -13,6 +13,7 @@ const { placar, atacar, usarHabilidade } = require('./src/combate');
 const banco = require('./src/banco');
 const telegram = require('./src/telegram');
 const moderacao = require('./src/moderacao');
+const grupos = require('./src/grupo');
 
 // só os arquivos da pasta public podem ser baixados
 const TIPOS_ARQUIVO = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
@@ -92,6 +93,17 @@ wss.on('connection', ws => {
         // o número do Telegram dos outros nunca é enviado
         enviar(ws, { ranking: { filtro: filtro || 'todos', linhas: linhas.map(l => ({
           nome: l.nome, classe: l.classe, nivel: l.nivel, nacao: l.nacao, voce: String(l.telegram_id) === String(j.telegramId) })) } });
+        return;
+      }
+      if (m.grupo !== undefined) {                // criar, entrar ou sair
+        if (!j.nacao || Date.now() - (j.mexeuGrupo || 0) < 1000) return;
+        j.mexeuGrupo = Date.now();
+        if (m.grupo === 'criar') grupos.criarGrupo(j);
+        else if (m.grupo === 'sair') grupos.sair(j);
+        else if (m.grupo === 'entrar') {
+          const erro = grupos.entrarGrupo(j, String(m.codigo));
+          if (erro) enviar(ws, { erroGrupo: erro });
+        }
         return;
       }
       if (m.chat !== undefined) {
@@ -204,7 +216,7 @@ setInterval(() => {
     const chefe = chefes[eu.mapa];
     const outros = todos.filter(j => j !== eu && j.mapa === eu.mapa && ve(eu, j)).map(({ id, x, y, classe, nome, nacao, vida }) => ({ id, x, y, classe, nome, nacao, vida }));
     const ficha = eu.ficha && { ...eu.ficha, vida: eu.vida, classe: eu.classe };
-    enviar(c, { portal: eu.portal, mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
+    enviar(c, { grupo: grupos.resumo(eu), portal: eu.portal, mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
       chefao: { q: chefe.q, x: chefe.x, y: chefe.y, morto: chefe.morto > 0 }, jogadores: outros, placar, eu: ficha,
       itens: mundo.itens.filter(i => i.mapa === eu.mapa && ve(eu, i) && (i.tipo !== 'bau' || i.donos.has(chaveDe(eu))))
         .map(({ x, y, tipo }) => ({ x, y, tipo })),

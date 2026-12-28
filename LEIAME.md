@@ -23,3 +23,7 @@ Nunca coloque o token do bot nem o endereço do banco nos arquivos.
 - Denúncias ficam na tabela `denuncias` do Neon.
 - Para recebê-las no Telegram: mande `/meuid` ao bot e coloque o número em `ADMIN_ID` (Render → Environment).
 - Comandos do administrador: `/silenciar número` (24 h, ou `/silenciar número 48`) e `/liberar número`.
+
+## Grupos
+- Menu → Grupo: um cria e passa o código; os outros (mesma nação) entram. Até 4 (`MAXIMO` em `src/grupo.js`).
+- Companheiros por perto ganham metade do XP e do ouro, contam a missão e têm direito ao baú. A Cura do mago também os cura.

@@ -38,6 +38,7 @@
   <button id="abrirMissoes">Missões</button>
   <button id="abrirChat">Chat</button>
   <button id="abrirRanking">Ranking</button>
+  <button id="abrirGrupo">Grupo</button>
   <button id="abrirAjuda">Ajuda</button>
   <button id="trocar">Trocar classe</button>
   <button id="som">Som</button>
@@ -69,6 +70,20 @@
   <button id="bloquear">Bloquear jogador</button>
   <button id="denunciar">Denunciar mensagem</button>
   <button id="cancelarModerar">Cancelar</button>
+</div>
+<div id="membros"></div>
+<div id="grupo" hidden>
+  <h2>Grupo (até 4)</h2>
+  <div id="semGrupo">
+    <button id="criarGrupo">Criar grupo</button>
+    <form id="entrarGrupo"><input id="codigo" inputmode="numeric" maxlength="4" placeholder="Código" autocomplete="off"><button>Entrar</button></form>
+  </div>
+  <div id="comGrupo" hidden>
+    <p>Passe este código aos amigos da sua nação:</p>
+    <b id="codigoGrupo"></b>
+    <button id="sairGrupo">Sair do grupo</button>
+  </div>
+  <button id="fecharGrupo">Fechar</button>
 </div>
 <div id="atualizando" hidden>
   <canvas id="forja" width="64" height="48"></canvas>
@@ -117,5 +132,6 @@
 <script src="js/16-atualizando.js"></script>
 <script src="js/17-ranking.js"></script>
 <script src="js/18-moderacao.js"></script>
+<script src="js/19-grupo.js"></script>
 </body>
 </html>

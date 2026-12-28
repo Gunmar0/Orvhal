@@ -5,6 +5,7 @@ const { jogadores, mundo, enviar } = require('./estado');
 const { darXP, avancar } = require('./progresso');
 const { monstros, criar, premiar } = require('./monstros');
 const { defesa } = require('./itens');
+const { companheiros } = require('./grupo');
 
 const placar = { brasa: 0, pacto: 0 };          // zera quando o servidor reinicia
 const abates = new Map();                       // evita ganhar XP do mesmo rival em sequência
@@ -112,8 +113,13 @@ function usarHabilidade(ws, j, n) {
     Object.assign(efeito, { tipo: 'fogo', x0: j.x, y0: j.y, x: alvo.x, y: alvo.y });
     explodir(ws, j, { x: alvo.x, y: alvo.y }, 90, Math.round(forca(j) * 2));
   } else {                                            // Cura
-    if (j.vida >= 100) return;
-    j.vida = Math.min(100, j.vida + 45);
+    // cura você e os companheiros de grupo feridos que estão perto
+    const feridos = [j, ...companheiros(j).map(([, o]) => o).filter(o => o.mapa === j.mapa && dist(j, o) < 160)].filter(o => o.vida < 100);
+    if (!feridos.length) return;
+    for (const o of feridos) {
+      o.vida = Math.min(100, o.vida + 45);
+      if (o !== j) mundo.efeitos.push({ x: o.x, y: o.y, mapa: o.mapa, tipo: 'cura' });
+    }
     efeito.tipo = 'cura';
   }
   j.recargas[chave] = Date.now() + h.recarga * 1000;
