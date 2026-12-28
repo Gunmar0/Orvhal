@@ -73,3 +73,9 @@
   #listaRanking li.brasa { color: #ff9a5a; }
   #listaRanking li.pacto { color: #c3a5ff; }
   #listaRanking li.voce { font-weight: bold; background: #4a2a30; }
+  /* ---------- moderação do chat ---------- */
+  #mensagens .tocavel { pointer-events: auto; cursor: pointer; padding: 3px 0; }
+  #moderar { position: fixed; left: 16px; right: 16px; top: 28%; max-width: 320px; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #241a20; border: 2px solid #8c2f26; border-radius: 12px; color: #f2efe6; font: 16px serif; text-align: center; z-index: 8; }
+  #moderar[hidden] { display: none; }
+  #moderar p { display: block; position: static; margin: 0; padding: 0; background: none; color: inherit; font: inherit; overflow-wrap: anywhere; }
+  #escrever button { font-size: 14px; padding: 8px 10px; }

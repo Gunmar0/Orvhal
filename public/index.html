@@ -14,6 +14,7 @@
 <form id="escrever" hidden>
   <input id="texto" maxlength="80" placeholder="Mensagem" autocomplete="off">
   <button>Enviar</button>
+  <button type="button" id="desbloquear">Desbloquear</button>
 </form>
 <button id="abrirLoja" hidden>Loja</button>
 <div id="loja" hidden>
@@ -63,6 +64,12 @@
   <ol id="listaRanking"></ol>
   <button id="fecharRanking">Fechar</button>
 </div>
+<div id="moderar" hidden>
+  <p id="falaEscolhida"></p>
+  <button id="bloquear">Bloquear jogador</button>
+  <button id="denunciar">Denunciar mensagem</button>
+  <button id="cancelarModerar">Cancelar</button>
+</div>
 <div id="atualizando" hidden>
   <canvas id="forja" width="64" height="48"></canvas>
   <h2 id="tituloAtualizando"></h2>
@@ -109,5 +116,6 @@
 <script src="js/15-sons.js"></script>
 <script src="js/16-atualizando.js"></script>
 <script src="js/17-ranking.js"></script>
+<script src="js/18-moderacao.js"></script>
 </body>
 </html>

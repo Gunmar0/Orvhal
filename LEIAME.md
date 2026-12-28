@@ -16,3 +16,10 @@
 ## Publicar
 Envie as mudanças ao GitHub; o Render atualiza sozinho. Faça backup no Neon antes de mudanças grandes.
 Nunca coloque o token do bot nem o endereço do banco nos arquivos.
+
+## Moderação do chat
+- Palavras proibidas: lista `PROIBIDAS` em `src/moderacao.js`.
+- Jogadores tocam numa mensagem para **bloquear** ou **denunciar**. Três denunciantes diferentes em 1 hora silenciam a pessoa por 1 hora.
+- Denúncias ficam na tabela `denuncias` do Neon.
+- Para recebê-las no Telegram: mande `/meuid` ao bot e coloque o número em `ADMIN_ID` (Render → Environment).
+- Comandos do administrador: `/silenciar número` (24 h, ou `/silenciar número 48`) e `/liberar número`.

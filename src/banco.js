@@ -116,4 +116,4 @@ async function escolherNacao(telegramId, nacao) {   // vale a primeira escolha
   return carregarNacao(telegramId);
 }
 
-module.exports = { ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarPortal, escolherNacao, salvar, salvarNome, ranking };
+module.exports = { ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarPortal, escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking };

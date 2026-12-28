@@ -12,6 +12,7 @@ const { pegarItens } = require('./src/itens');
 const { placar, atacar, usarHabilidade } = require('./src/combate');
 const banco = require('./src/banco');
 const telegram = require('./src/telegram');
+const moderacao = require('./src/moderacao');
 
 // só os arquivos da pasta public podem ser baixados
 const TIPOS_ARQUIVO = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
@@ -31,6 +32,8 @@ const servidor = http.createServer((req, res) => {
 });
 const wss = new WebSocketServer({ server: servidor, maxPayload: 4096 });
 let proximoId = 1;
+let proximaFala = 1;
+const falas = new Map();                       // últimas mensagens, para bloquear ou denunciar
 
 setInterval(() => jogadores.forEach(banco.salvar), 10000);
 process.on('SIGTERM', async () => {             // salva antes de o Render reiniciar
@@ -63,10 +66,12 @@ wss.on('connection', ws => {
         const nacao = await banco.carregarNacao(telegramId);
         const missoes = await banco.carregarMissoes(telegramId);
         const portal = await banco.carregarPortal(telegramId);
+        const bloqueados = await moderacao.carregarBloqueios(telegramId);
         if (ws.readyState !== 1) return;
         jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, portal, mapa: 0, recargas: {}, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
           espera: 0, ignorar: 0, classe: null, ficha: null,
-          nome: String((user && user.first_name) || 'Viajante').slice(0, 16) });
+          bloqueados, denunciadas: new Set(),
+          nome: moderacao.filtrar(String((user && user.first_name) || 'Viajante').slice(0, 16)) });
         banco.salvarNome(telegramId, jogadores.get(ws).nome).catch(e => console.error('Erro ao salvar nome:', e.message));
         enviar(ws, { entrou: { nacao } });
         liberarPortal(ws, jogadores.get(ws));
@@ -90,12 +95,42 @@ wss.on('connection', ws => {
         return;
       }
       if (m.chat !== undefined) {
-        const texto = String(m.chat).trim().slice(0, 80);
+        const original = String(m.chat).trim().slice(0, 80);
         // só quem entrou pelo Telegram fala, no máximo 1 mensagem a cada 2 segundos
         if (!j.telegramId) return enviar(ws, { semChat: true });
-        if (!texto || !j.nacao || Date.now() - (j.falou || 0) < 2000) return;
+        if (!original || !j.nacao || Date.now() - (j.falou || 0) < 2000) return;
+        const minutos = moderacao.minutosSilenciado(j.telegramId);
+        if (minutos) return enviar(ws, { silenciado: minutos });
         j.falou = Date.now();
-        for (const c of jogadores.keys()) enviar(c, { fala: { nome: j.nome, nacao: j.nacao, texto } });
+        const fala = { id: proximaFala++, autor: String(j.telegramId), nome: j.nome, nacao: j.nacao, texto: moderacao.filtrar(original), original };
+        falas.set(fala.id, fala);
+        if (falas.size > 200) falas.delete(falas.keys().next().value);
+        for (const [c, o] of jogadores) {
+          if (o.bloqueados.has(fala.autor)) continue;
+          // o número do Telegram de quem falou não é enviado
+          enviar(c, { fala: { id: fala.id, nome: fala.nome, nacao: fala.nacao, texto: fala.texto, voce: String(o.telegramId) === fala.autor } });
+        }
+        return;
+      }
+      if (m.moderar !== undefined) {
+        if (m.moderar === 'desbloquear') {
+          j.bloqueados.clear();
+          return await moderacao.desbloquearTodos(j.telegramId);
+        }
+        const fala = falas.get(m.id);
+        if (!fala || fala.autor === String(j.telegramId)) return;
+        if (m.moderar === 'bloquear') {
+          j.bloqueados.add(fala.autor);
+          return await moderacao.bloquear(j.telegramId, fala.autor);
+        }
+        // denúncia: só quem entrou pelo Telegram, uma por mensagem, no máximo 1 a cada 5 segundos
+        if (m.moderar !== 'denunciar' || !j.telegramId || j.denunciadas.has(fala.id) || Date.now() - (j.denunciou || 0) < 5000) return;
+        j.denunciadas.add(fala.id);
+        j.denunciou = Date.now();
+        const automatico = await moderacao.denunciar(j.telegramId, fala);
+        telegram.avisarAdmin(`🚩 Denúncia\n${fala.nome}: ${fala.original}\n` +
+          (automatico ? 'Silenciado automaticamente por 1 hora.\n' : '') +
+          `\nPara silenciar por 24 h:\n/silenciar ${fala.autor}\nPara liberar:\n/liberar ${fala.autor}`);
         return;
       }
       if (m.habilidade !== undefined) return usarHabilidade(ws, j, Number(m.habilidade));

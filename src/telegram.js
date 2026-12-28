@@ -1,5 +1,7 @@
 // bot (/start) e conferência de quem é o jogador
 const crypto = require('crypto');
+const moderacao = require('./moderacao');
+const ADMIN = process.env.ADMIN_ID;    // seu número do Telegram, colocado no Render
 const TOKEN = process.env.BOT_TOKEN;   // vem do Render, nunca do código
 
 // ---------- bot do Telegram: comando /start ----------
@@ -16,6 +18,22 @@ async function bot(metodo, dados) {
     console.error('Bot:', metodo, 'sem resposta');   // sem detalhes, para não expor o token
   }
 }
+function avisarAdmin(texto) {
+  if (TOKEN && ADMIN) bot('sendMessage', { chat_id: ADMIN, text: texto });
+}
+function comandoAdmin(msg) {               // /meuid para todos; os outros só para você
+  const [comando, numero, horas] = String(msg.text || '').trim().split(/\s+/);
+  const responder = text => bot('sendMessage', { chat_id: msg.chat.id, text });
+  if (comando === '/meuid') return responder(`Seu número do Telegram: ${msg.from.id}`), true;
+  if (comando !== '/silenciar' && comando !== '/liberar') return false;
+  if (String(msg.from.id) !== String(ADMIN)) return true;
+  if (!/^\d{1,15}$/.test(numero || '')) return responder(`Use assim: ${comando} número`), true;
+  const tempo = comando === '/liberar' ? 0 : Math.min(Number(horas) || 24, 8760);
+  moderacao.silenciar(numero, tempo)
+    .then(() => responder(tempo ? `Silenciado por ${tempo} h.` : 'Liberado.'))
+    .catch(e => { console.error('Silenciar:', e.message); responder('Não consegui salvar. Tente de novo.'); });
+  return true;
+}
 function receberDoBot(req, res) {
   if (req.headers['x-telegram-bot-api-secret-token'] !== SEGREDO) { res.writeHead(403); return res.end(); }
   let corpo = '';
@@ -25,7 +43,8 @@ function receberDoBot(req, res) {
     res.end();
     try {
       const msg = JSON.parse(corpo).message;
-      if (!msg || msg.chat.type !== 'private' || !/^\/(start|jogar)/.test(msg.text || '')) return;
+      if (!msg || msg.chat.type !== 'private' || comandoAdmin(msg)) return;
+      if (!/^\/(start|jogar)/.test(msg.text || '')) return;
       bot('sendMessage', {
         chat_id: msg.chat.id,
         text: `O sol de Orvhal está morrendo, ${msg.from.first_name}.\n\n` +
@@ -51,4 +70,4 @@ function validar(initData) {     // confere a assinatura enviada pelo Telegram
   try { return JSON.parse(dados.get('user')); } catch (e) { return null; }
 }
 
-module.exports = { ativo: !!TOKEN, receberDoBot, validar };
+module.exports = { ativo: !!TOKEN, receberDoBot, validar, avisarAdmin };
