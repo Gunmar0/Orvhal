@@ -9,6 +9,8 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #140d12; }
   canvas { display: block; touch-action: none; }
   #menu { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; background: #140d12; color: #e8b070; font: 20px serif; }
+  #menu div { display: flex; flex-direction: column; gap: 16px; align-items: center; text-align: center; }
+  #menu div[hidden] { display: none; }
   button { font: 18px serif; padding: 12px 24px; background: #8c2f26; color: #fff; border: 0; border-radius: 6px; }
   #trocar { position: fixed; top: 34px; right: 8px; font-size: 14px; padding: 6px 10px; }
   #pocao { position: fixed; bottom: 70px; right: 12px; }
@@ -21,9 +23,16 @@
 <button id="pocao">Poção (0)</button>
 <p>Chegue perto dos Cinzentos para atacar</p>
 <div id="menu">
-  <div>Escolha sua classe</div>
-  <button data-classe="guerreiro">Guerreiro (corpo a corpo)</button>
-  <button data-classe="mago">Mago (ataca de longe)</button>
+  <div id="nacoes" hidden>
+    <div>Escolha sua nação (não dá para trocar)</div>
+    <button data-nacao="brasa">Ordem da Brasa</button>
+    <button data-nacao="pacto">Pacto das Cinzas</button>
+  </div>
+  <div id="classes">
+    <div>Escolha sua classe</div>
+    <button data-classe="guerreiro">Guerreiro (corpo a corpo)</button>
+    <button data-classe="mago">Mago (ataca de longe)</button>
+  </div>
 </div>
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
@@ -158,6 +167,18 @@ const monstros = Array.from({ length: 17 }, (_, i) => criar(i));
 let classe = null;   // o jogo fica parado até escolher
 let raio = null;
 let ws = null;
+let nacao = null;
+const BASES = { brasa: { x: 168, y: 720, cor: '#ff7a2f' }, pacto: { x: 1272, y: 720, cor: '#b58cff' } };
+function mostrarMenu() {          // primeiro a nação, depois a classe
+  const falta = online && !nacao;
+  document.getElementById('nacoes').hidden = !falta;
+  document.getElementById('classes').hidden = falta;
+}
+function irParaBase() {
+  const b = BASES[nacao];
+  heroi.x = b ? b.x : 720;
+  heroi.y = b ? b.y : 720;
+}
 const online = !!(window.location && location.host && !location.host.endsWith('github.io'));
 let itens = [];
 let aviso = { texto: '', tempo: 0 };
@@ -195,14 +216,17 @@ const menu = document.getElementById('menu');
 function salvar() {
   try { localStorage.setItem('orvhal2-' + classe, JSON.stringify({ nivel: status.nivel, xp: status.xp, arma: status.arma, pocoes: status.pocoes })); } catch (e) {}
 }
-menu.querySelectorAll('button').forEach(b => b.onclick = () => {
+menu.querySelectorAll('button[data-nacao]').forEach(b => b.onclick = () => {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ nacao: b.dataset.nacao }));
+});
+menu.querySelectorAll('button[data-classe]').forEach(b => b.onclick = () => {
   classe = b.dataset.classe;
   let dados = null;
   try { dados = JSON.parse(localStorage.getItem('orvhal2-' + classe)); } catch (e) {}
   Object.assign(status, { nivel: 1, xp: 0, arma: 0, pocoes: 0, vida: 100, espera: 0, sinc: false }, dados);
   itens = [];
   mostrarPocoes();
-  heroi.x = heroi.y = 720;
+  irParaBase();
   monstros.forEach((m, i) => monstros[i] = criar(i));
   avisoChefe = 4;
   menu.style.display = 'none';
@@ -291,6 +315,13 @@ function desenharMonstros() {
     ctx.font = '18px serif';
     ctx.fillText(`O chefe surgiu no ${nomes[monstros[16].q]}!`, 10, 60);
   }
+  for (const b of Object.values(BASES)) {      // bases seguras
+    ctx.strokeStyle = b.cor;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(b.x - camX, b.y - camY, 120, 0, 7);
+    ctx.stroke();
+  }
   for (const i of itens) {
     const x = Math.round(i.x - camX), y = Math.round(i.y - camY);
     sprite(i.tipo, x, y);
@@ -309,7 +340,7 @@ function desenharMonstros() {
   for (const j of outros) {
     const x = Math.round(j.x - camX), y = Math.round(j.y - camY);
     sprite(j.classe === 'mago' ? 'mago' : 'guerreiro', x, y - 4);
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = BASES[j.nacao] ? BASES[j.nacao].cor : '#fff';
     ctx.font = '13px serif';
     ctx.fillText(j.nome, x - ctx.measureText(j.nome).width / 2, y - 30);
   }
@@ -341,6 +372,7 @@ function desenharMonstros() {
 // ---------- online ----------
 let outros = [];
 function receber(m) {
+  if (m.entrou) { nacao = m.entrou.nacao; mostrarMenu(); }
   if (m.monstros) {
     if (monstros[16].morto > 0 && !m.monstros[16].morto) avisoChefe = 4;
     monstros.splice(0, monstros.length, ...m.monstros);
@@ -357,10 +389,11 @@ function receber(m) {
     Object.assign(status, { nivel, xp, arma, pocoes, vida });
     mostrarPocoes();
   }
-  if (m.morreu) heroi.x = heroi.y = 720;
+  if (m.morreu) irParaBase();
   if (m.chefeCaiu) aviso = { texto: 'Chefe derrotado! Ele volta em 1 minuto', tempo: 4 };
   if (m.convidado) aviso = { texto: 'Modo visitante: o progresso não será salvo', tempo: 6 };
 }
+mostrarMenu();
 if (online) {
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
   ws.onopen = () => ws.send(JSON.stringify({ auth: (tg && tg.initData) || '' }));

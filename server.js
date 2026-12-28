@@ -31,6 +31,10 @@ const livre = (x, y) => [[-10, 2], [10, 2], [-10, 16], [10, 16]].every(([dx, dy]
 const limitar = (v, min) => Math.max(min, Math.min(min + MEIO - 1, v));
 const perto = (x, y, d) => [...jogadores.values()].some(j => j.classe && Math.hypot(x - j.x, y - j.y) < d);
 
+// ---------- nações e bases seguras ----------
+const BASES = { brasa: { x: 168, y: 720 }, pacto: { x: 1272, y: 720 } };
+const naBase = (x, y) => Object.values(BASES).some(b => Math.hypot(x - b.x, y - b.y) < 120);
+
 // ---------- monstros ----------
 function criar(i) {
   const chefe = i === 16;
@@ -40,7 +44,7 @@ function criar(i) {
   do {
     x = qx + Math.random() * MEIO;
     y = qy + Math.random() * MEIO;
-  } while (!livre(x, y) || perto(x, y, 250));
+  } while (!livre(x, y) || perto(x, y, 250) || Object.values(BASES).some(b => Math.hypot(x - b.x, y - b.y) < 250));
   const vida = chefe ? 400 : 40;
   return { x, y, q, qx, qy, chefe, vida, max: vida, dano: chefe ? 18 : 7, espera: 0, rumo: 0, troca: 0, morto: 0, atacantes: new Set() };
 }
@@ -101,7 +105,7 @@ function atualizarMonstro(m, i, dt) {
   // escolhe o jogador mais próximo que pode ser perseguido
   let alvo = null, ws = null, dist = Infinity;
   for (const [c, j] of jogadores) {
-    if (!j.classe) continue;
+    if (!j.classe || naBase(j.x, j.y)) continue;   // a base protege
     const d = Math.hypot(j.x - m.x, j.y - m.y);
     const dentro = j.x >= m.qx && j.x < m.qx + MEIO && j.y >= m.qy && j.y < m.qy + MEIO;
     if (d < dist && ((dentro && d < 220) || (m.vida < m.max && d < 320))) { alvo = j; ws = c; dist = d; }
@@ -126,7 +130,7 @@ function atualizarMonstro(m, i, dt) {
     if (j.vida <= 0) {          // morreu: perde o XP do nível e volta ao centro
       j.vida = 100;
       j.ficha.xp = 0;
-      j.x = j.y = 720;
+      Object.assign(j, BASES[j.nacao]);
       j.ignorar = Date.now() + 500;
       j.mudou.add(j.classe);
       enviar(ws, { morreu: true });
@@ -136,7 +140,7 @@ function atualizarMonstro(m, i, dt) {
 
 function atacar(ws, j, dt) {
   j.espera -= dt;
-  if (!j.classe || j.espera > 0) return;
+  if (!j.classe || j.espera > 0 || naBase(j.x, j.y)) return;
   const mago = j.classe === 'mago';
   const m = monstros.find(m => !m.morto && !m.voltando && Math.hypot(j.x - m.x, j.y - m.y) < (mago ? 160 : 45));
   if (!m) return;
@@ -169,6 +173,14 @@ function validar(initData) {     // confere a assinatura enviada pelo Telegram
 const pronto = banco ? banco.query(`CREATE TABLE IF NOT EXISTS fichas (
   telegram_id BIGINT, classe TEXT, nivel INT, xp INT, arma INT, pocoes INT,
   PRIMARY KEY (telegram_id, classe))`) : Promise.resolve();
+const prontoNacao = banco ? pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS nacoes (telegram_id BIGINT PRIMARY KEY, nacao TEXT)')) : Promise.resolve();
+prontoNacao.catch(e => console.error('Tabela de nações:', e.message));
+async function carregarNacao(telegramId) {
+  if (!banco || !telegramId) return null;
+  await prontoNacao;
+  const r = await banco.query('SELECT nacao FROM nacoes WHERE telegram_id = $1', [telegramId]);
+  return r.rows[0] ? r.rows[0].nacao : null;
+}
 pronto.catch(e => console.error('Não consegui abrir o banco:', e.message));
 const nova = () => ({ nivel: 1, xp: 0, arma: 0, pocoes: 0 });
 
@@ -223,11 +235,22 @@ wss.on('connection', ws => {
           outra.close(4000);
         }
         const fichas = await carregar(telegramId);
+        const nacao = await carregarNacao(telegramId);
         if (ws.readyState !== 1) return;
-        jogadores.set(ws, { id, telegramId, fichas, mudou: new Set(), x: 720, y: 720, vida: 100,
+        jogadores.set(ws, { id, telegramId, nacao, fichas, mudou: new Set(), x: 720, y: 720, vida: 100,
           espera: 0, ignorar: 0, classe: null, ficha: null,
           nome: String((user && user.first_name) || 'Viajante').slice(0, 16) });
+        enviar(ws, { entrou: { nacao } });
         if (!telegramId || !banco) enviar(ws, { convidado: true });
+        return;
+      }
+      if (m.nacao) {                              // a escolha é feita uma única vez
+        if (j.nacao || !Object.hasOwn(BASES, m.nacao)) return;
+        if (banco && j.telegramId) {
+          await banco.query('INSERT INTO nacoes VALUES ($1, $2) ON CONFLICT (telegram_id) DO NOTHING', [j.telegramId, m.nacao]);
+          j.nacao = await carregarNacao(j.telegramId);
+        } else j.nacao = m.nacao;
+        enviar(ws, { entrou: { nacao: j.nacao } });
         return;
       }
       if (m.pocao) {
@@ -239,8 +262,8 @@ wss.on('connection', ws => {
         return;
       }
       if (!Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
-      const classe = ['mago', 'guerreiro'].includes(m.classe) ? m.classe : null;
-      if (classe !== j.classe) { j.classe = classe; j.ficha = classe && j.fichas[classe]; j.vida = 100; }
+      const classe = j.nacao && ['mago', 'guerreiro'].includes(m.classe) ? m.classe : null;
+      if (classe !== j.classe) { j.classe = classe; j.ficha = classe && j.fichas[classe]; j.vida = 100; if (classe) Object.assign(j, BASES[j.nacao]); j.ignorar = Date.now() + 500; }
       if (Date.now() > j.ignorar) { j.x = m.x; j.y = m.y; }
     } catch (e) {
       console.error('Erro na conexão:', e.message);
@@ -266,7 +289,7 @@ setInterval(() => {
   for (const c of wss.clients) {
     const eu = jogadores.get(c);
     if (!eu) continue;
-    const outros = todos.filter(j => j !== eu).map(({ x, y, classe, nome }) => ({ x, y, classe, nome }));
+    const outros = todos.filter(j => j !== eu).map(({ x, y, classe, nome, nacao }) => ({ x, y, classe, nome, nacao }));
     const ficha = eu.ficha && { ...eu.ficha, vida: eu.vida, classe: eu.classe };
     enviar(c, { monstros: lista, jogadores: outros, itens, golpes, eu: ficha });
   }
