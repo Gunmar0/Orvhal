@@ -67,6 +67,7 @@ wss.on('connection', ws => {
         jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, portal, mapa: 0, recargas: {}, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
           espera: 0, ignorar: 0, classe: null, ficha: null,
           nome: String((user && user.first_name) || 'Viajante').slice(0, 16) });
+        banco.salvarNome(telegramId, jogadores.get(ws).nome).catch(e => console.error('Erro ao salvar nome:', e.message));
         enviar(ws, { entrou: { nacao } });
         liberarPortal(ws, jogadores.get(ws));
         if (!telegramId || !banco.ativo) enviar(ws, { convidado: true });
@@ -76,6 +77,16 @@ wss.on('connection', ws => {
         if (j.nacao || !Object.hasOwn(BASES, m.nacao)) return;
         j.nacao = banco.ativo && j.telegramId ? await banco.escolherNacao(j.telegramId, m.nacao) : m.nacao;
         enviar(ws, { entrou: { nacao: j.nacao } });
+        return;
+      }
+      if (m.ranking !== undefined) {              // no máximo 1 pedido por segundo
+        if (Date.now() - (j.pediuRanking || 0) < 1000) return;
+        j.pediuRanking = Date.now();
+        const filtro = Object.hasOwn(BASES, m.ranking) ? m.ranking : null;
+        const linhas = await banco.ranking(filtro).catch(e => { console.error('Erro no ranking:', e.message); return []; });
+        // o número do Telegram dos outros nunca é enviado
+        enviar(ws, { ranking: { filtro: filtro || 'todos', linhas: linhas.map(l => ({
+          nome: l.nome, classe: l.classe, nivel: l.nivel, nacao: l.nacao, voce: String(l.telegram_id) === String(j.telegramId) })) } });
         return;
       }
       if (m.chat !== undefined) {

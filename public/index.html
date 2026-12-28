@@ -36,6 +36,7 @@
 <div id="painelMenu" hidden>
   <button id="abrirMissoes">Missões</button>
   <button id="abrirChat">Chat</button>
+  <button id="abrirRanking">Ranking</button>
   <button id="abrirAjuda">Ajuda</button>
   <button id="trocar">Trocar classe</button>
   <button id="som">Som</button>
@@ -55,6 +56,12 @@
     <button id="tutorialPular">Pular</button>
     <button id="tutorialProximo">Próximo</button>
   </div>
+</div>
+<div id="ranking" hidden>
+  <h2>Heróis de Orvhal</h2>
+  <div class="filtros"><button data-filtro="todos">Todos</button><button data-filtro="brasa">Brasa</button><button data-filtro="pacto">Cinzas</button></div>
+  <ol id="listaRanking"></ol>
+  <button id="fecharRanking">Fechar</button>
 </div>
 <div id="atualizando" hidden>
   <canvas id="forja" width="64" height="48"></canvas>
@@ -101,5 +108,6 @@
 <script src="js/14-capa.js"></script>
 <script src="js/15-sons.js"></script>
 <script src="js/16-atualizando.js"></script>
+<script src="js/17-ranking.js"></script>
 </body>
 </html>

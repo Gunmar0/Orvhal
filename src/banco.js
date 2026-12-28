@@ -86,9 +86,34 @@ async function salvar(j) {
   }
 }
 
+const tabelaNomes = banco ? prontoNacao.then(() => banco.query('CREATE TABLE IF NOT EXISTS nomes (telegram_id BIGINT PRIMARY KEY, nome TEXT)')) : Promise.resolve();
+tabelaNomes.catch(e => console.error('Tabela de nomes:', e.message));
+async function salvarNome(telegramId, nome) {       // usado só para mostrar no ranking
+  if (!banco || !telegramId) return;
+  await tabelaNomes;
+  await banco.query('INSERT INTO nomes VALUES ($1, $2) ON CONFLICT (telegram_id) DO UPDATE SET nome = $2', [telegramId, nome]);
+}
+
+// os 10 melhores (cada jogador aparece uma vez, com a classe mais forte)
+const guardado = {};                                // evita consultar o banco a cada toque
+async function ranking(nacao) {                     // nacao null = todas
+  if (!banco) return [];
+  const chave = nacao || 'todos';
+  if (guardado[chave] && Date.now() - guardado[chave].quando < 30000) return guardado[chave].linhas;
+  await tabelaNomes;
+  const r = await banco.query(`SELECT * FROM (
+      SELECT DISTINCT ON (f.telegram_id) f.telegram_id, f.classe, f.nivel, f.xp, n.nacao, COALESCE(m.nome, 'Viajante') AS nome
+      FROM fichas f JOIN nacoes n ON n.telegram_id = f.telegram_id LEFT JOIN nomes m ON m.telegram_id = f.telegram_id
+      WHERE $1::text IS NULL OR n.nacao = $1
+      ORDER BY f.telegram_id, f.nivel DESC, f.xp DESC
+    ) melhores ORDER BY nivel DESC, xp DESC LIMIT 10`, [nacao]);
+  guardado[chave] = { quando: Date.now(), linhas: r.rows };
+  return r.rows;
+}
+
 async function escolherNacao(telegramId, nacao) {   // vale a primeira escolha
   await banco.query('INSERT INTO nacoes VALUES ($1, $2) ON CONFLICT (telegram_id) DO NOTHING', [telegramId, nacao]);
   return carregarNacao(telegramId);
 }
 
-module.exports = { ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarPortal, escolherNacao, salvar };
+module.exports = { ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarPortal, escolherNacao, salvar, salvarNome, ranking };
