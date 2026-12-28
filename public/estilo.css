@@ -38,3 +38,19 @@
   #barraAcoes #pocao { background: #6e2430; font-size: 12px; }
   #painelMenu { position: fixed; left: 8px; bottom: calc(86px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #241a20; border: 1px solid #8c2f26; border-radius: 10px; z-index: 4; }
   #painelMenu[hidden] { display: none; }
+  /* ---------- tela inicial e escolhas ---------- */
+  #menu { justify-content: flex-start; overflow-y: auto; padding: 16px; box-sizing: border-box; }
+  #menu > div { margin: auto 0; width: 100%; max-width: 360px; }
+  #menu.na-capa #nacoes, #menu.na-capa #classes, #menu:not(.na-capa) #capa { display: none; }
+  #cena { width: 100%; height: auto; image-rendering: pixelated; border: 2px solid #6e4a35; border-radius: 8px; }
+  #capa h1 { margin: 0; font-size: 30px; color: #ffb35a; text-shadow: 2px 2px 0 #5a2226; }
+  .historia { font-size: 16px; line-height: 1.5; color: #e9d9c6; display: block !important; }
+  #jogar { font-size: 22px; padding: 14px 56px; border: 2px solid #ffd35a; }
+  #jogar:disabled { opacity: .5; }
+  #menu .cartoes { flex-direction: row; align-items: stretch; gap: 12px; width: 100%; }
+  .cartao { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px; background: #241a20; border: 2px solid #6e4a35; border-radius: 12px; }
+  .cartao.brasa { border-color: #ff7a2f; }
+  .cartao.pacto { border-color: #b58cff; }
+  .cartao canvas { width: 96px; height: 96px; object-fit: contain; image-rendering: pixelated; }
+  .cartao b { font-size: 17px; color: #ffd9a0; }
+  .cartao small { font-size: 13px; line-height: 1.4; color: #cbb8b0; }

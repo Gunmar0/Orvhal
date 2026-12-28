@@ -55,16 +55,26 @@
     <button id="tutorialProximo">Próximo</button>
   </div>
 </div>
-<div id="menu">
+<div id="menu" class="na-capa">
+  <div id="capa">
+    <canvas id="cena" width="160" height="90"></canvas>
+    <h1>Cinzas de Orvhal</h1>
+    <div class="historia">O sol de Orvhal está morrendo. Das cinzas surgiram os Cinzentos e, das antigas criptas, os mortos.<br><br>Duas nações disputam as últimas chamas. De que lado você vai lutar?</div>
+    <button id="jogar" disabled>Conectando...</button>
+  </div>
   <div id="nacoes" hidden>
     <div>Escolha sua nação (não dá para trocar)</div>
-    <button data-nacao="brasa">Ordem da Brasa</button>
-    <button data-nacao="pacto">Pacto das Cinzas</button>
+    <div class="cartoes">
+    <button class="cartao brasa" data-nacao="brasa"><canvas data-arte="escudo_brasa"></canvas><b>Ordem da Brasa</b><small>Manter o sol aceso</small></button>
+    <button class="cartao pacto" data-nacao="pacto"><canvas data-arte="escudo_pacto"></canvas><b>Pacto das Cinzas</b><small>Reinar na longa noite</small></button>
+    </div>
   </div>
   <div id="classes">
     <div>Escolha sua classe</div>
-    <button data-classe="guerreiro">Guerreiro (corpo a corpo)</button>
-    <button data-classe="mago">Mago (ataca de longe)</button>
+    <div class="cartoes">
+    <button class="cartao" data-classe="guerreiro"><canvas data-arte="retrato_guerreiro"></canvas><b>Guerreiro</b><small>Luta de perto<br>Giro e Escudo</small></button>
+    <button class="cartao" data-classe="mago"><canvas data-arte="retrato_mago"></canvas><b>Mago</b><small>Ataca de longe<br>Fogo e Cura</small></button>
+    </div>
   </div>
 </div>
 <script src="js/01-base.js"></script>
@@ -80,5 +90,6 @@
 <script src="js/11-portal-loja.js"></script>
 <script src="js/12-online.js"></script>
 <script src="js/13-inicio.js"></script>
+<script src="js/14-capa.js"></script>
 </body>
 </html>
