@@ -29,7 +29,7 @@ function animado(chave, nome, x, y, mx, my, escala = 3, bote = null) {
   }
 
   const img = IMAGENS[nome], l = img.width, a = img.height;
-  const pernas = 3, meio = Math.floor(l / 2);
+  const pernas = a > 24 ? 4 : 3, meio = Math.floor(l / 2);
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.translate(Math.round(x), Math.round(y - a * escala / 2));

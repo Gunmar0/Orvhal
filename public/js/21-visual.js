@@ -130,29 +130,99 @@ desenharArvores = (camX, camY) => {
 };
 
 // ---------- heróis: um visual para cada nação ----------
-Object.assign(CORES, { 2: '#c3a5ff', 3: '#4b2f70' });
-const HEROIS_ARTE = {
-  brasa: {       // Ordem da Brasa: armadura dourada, capa e penacho vermelhos
-    guerreiro: ['......rhh.......', '.....rhh........', '....kkrkkk....w.', '...kyyyyyyk...w.', '...kykkkkyk...w.', '...kykoykok...c.', '...kttyyyytk..c.', '..rrkktttkkrr.c.', '.rrkyyyooyyyk.c.', '.rrktyooooytkyyy', '.rrk.ttyyttk.km.', '.rr.kykkkkyk..m.', '.r..kyyyyyyk....', '....ktk..ktk....', '....kyk..kyk....', '...kkkk..kkkk...'],
-    mago: ['.......yy.......', '......krk.......', '.....krrrk....o.', '....krrhrrk..oyo', '...kyyyyyyyk.oyo', '.kkrrrrrrrrrkko.', '....ksssssk..m..', '....kskssks..m..', '....kwwwwwk..m..', '..krrwwwwwrrkm..', '..krrrywyrrrsm..', '..kr.kyyyk.kkm..', '....krryrrk..m..', '...krrryrrrk.m..', '..kyyyyyyyyykm..', '..kkkkkkkkkkk...']
-  },
-  pacto: {       // Pacto das Cinzas: elmo com chifres, capuz e brilho violeta
-    guerreiro: ['..c........c....', '..cc......cc....', '...ckkkkkkc...2.', '...k111111k...2.', '...k1kkkk1k...2.', '...k1k2kk2k...v.', '...kg1kk1gk...v.', '..vvkkgggkkvv.v.', '.vv3k1122111k.v.', '.v33kg1221g1kggg', '.v33k.gg11gk.km.', '.v33kgkkkkgk..m.', '.v3..k1111k.....', '....k1k..k1k....', '....kgk..kgk....', '...kkkk..kkkk...'],
-    mago: ['.......kk.......', '......k33k......', '.....k3vv3k..22.', '....k3v22v3k2ww2', '....k3kkkk3k.22.', '...k3kkkkkk3km..', '...k3k2kk2k3km..', '...kv3kkkk3vkm..', '..kvvv3ss3vvkm..', '..k3vvc22cvv3sm.', '..k3.kv22vk.kkm.', '....kv3223vk.m..', '...kvv3223vvkm..', '...kv33vv33vkm..', '..kcccccccccckm.', '..kkkkkkkkkkkk..']
-  }
+// Cada herói é montado por peças num quadro de 32x32, olhando para a direita.
+// Para mudar as cores de uma nação, edite as linhas abaixo.
+const CORES_HEROI = {
+  brasa: { metal: '#e0a93a', luz: '#ffe28a', sombra: '#9a6a1f', pano: '#b8322a', panoLuz: '#e25743', panoSombra: '#7a1f22', brilho: '#ff9a2f', olho: '#241418', barba: '#f4f1e8', barbaSombra: '#bdb6a8' },
+  pacto: { metal: '#7d8296', luz: '#c3c8da', sombra: '#484c60', pano: '#7a4bc4', panoLuz: '#a67cec', panoSombra: '#46296f', brilho: '#6fe3ff', olho: '#241418', barba: '#d9d4ea', barbaSombra: '#9890b4' }
 };
-const HEROIS = {};
-for (const [lado, classes] of Object.entries(HEROIS_ARTE)) {
-  HEROIS[lado] = {};
-  for (const [nome, linhas] of Object.entries(classes)) HEROIS[lado][nome] = telaPequena(16, 16, r =>
-    linhas.forEach((linha, y) => [...linha].forEach((letra, x) => { if (CORES[letra]) r(letra, x, y, 1, 1); })));
+function herói(desenho) {                       // desenha as peças e passa um contorno escuro em volta
+  const miolo = document.createElement('canvas');
+  miolo.width = miolo.height = 32;
+  const g = miolo.getContext('2d');
+  const r = (cor, x, y, l = 1, a = 1) => { g.fillStyle = cor; g.fillRect(x, y, l, a); };
+  r.linhas = (cor, y, lista) => lista.forEach(([x, l], i) => r(cor, x, y + i, l, 1));   // forma linha por linha
+  desenho(r);
+  const dados = g.getImageData(0, 0, 32, 32).data;
+  const cheio = (x, y) => x >= 0 && x < 32 && y >= 0 && y < 32 && dados[(y * 32 + x) * 4 + 3] > 0;
+  return telaPequena(32, 32, f => {
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++)
+      if (!cheio(x, y) && (cheio(x - 1, y) || cheio(x + 1, y) || cheio(x, y - 1) || cheio(x, y + 1))) f('#0b0609', x, y, 1, 1);
+    f.imagem(miolo);
+  });
 }
+const PELE = '#efc39a', PELE_SOMBRA = '#c4906c', COURO = '#6b4226', COURO_LUZ = '#96623a';
+
+function guerreiro(c, lado) {
+  return herói(r => {
+    // capa
+    r.linhas(c.pano, 13, [[7, 6], [6, 6], [6, 5], [5, 6], [5, 6], [5, 5], [4, 6], [4, 6], [4, 6], [4, 5], [4, 5], [5, 3]]);
+    r(c.panoSombra, 5, 19, 2, 6); r(c.panoSombra, 8, 17, 1, 7);
+    // pernas e botas
+    for (const x of [11, 17]) { r(c.sombra, x, 24, 4, 3); r(c.metal, x + 1, 24, 2, 2); r(COURO, x, 27, 4, 3); r(COURO_LUZ, x + 1, 27, 2, 1); r(COURO, x + 4, 28, 1, 2); }
+    // peitoral largo
+    r(c.metal, 10, 14, 12, 8); r(c.luz, 11, 15, 2, 5); r(c.sombra, 19, 15, 3, 7);
+    r(c.pano, 14, 16, 4, 8); r(c.panoLuz, 14, 16, 1, 8); r(c.luz, 15, 17, 2, 3);        // tabardo
+    r(COURO, 10, 21, 12, 2); r(c.luz, 15, 21, 2, 2);                                    // cinto
+    r(c.metal, 11, 23, 3, 1); r(c.metal, 18, 23, 3, 1);
+    // ombreiras
+    for (const x of [7, 19]) { r(c.metal, x + 1, 13, 4, 1); r(c.metal, x, 14, 6, 3); r(c.luz, x + 1, 14, 3, 1); r(c.sombra, x, 16, 6, 1); }
+    // elmo com o rosto à mostra
+    r(c.metal, 12, 4, 8, 1); r(c.metal, 11, 5, 10, 4); r(c.luz, 12, 5, 3, 2); r(c.sombra, 18, 5, 3, 4);
+    r(PELE, 13, 9, 7, 3); r(c.metal, 11, 9, 2, 4); r(c.metal, 20, 9, 1, 4);
+    r(c.olho, 15, 10); r(c.olho, 18, 10); r(c.metal, 16, 9, 1, 2);                      // olhos e proteção do nariz
+    r(COURO, 13, 12, 7, 2); r(COURO_LUZ, 15, 12, 3, 1);                                 // barba
+    r(c.sombra, 11, 8, 10, 1);
+    if (lado === 'brasa') { r.linhas(c.pano, 0, [[11, 4], [10, 9], [10, 11], [9, 4]]); r(c.panoLuz, 12, 1, 6, 1); r(c.panoSombra, 9, 4, 2, 3); }   // penacho
+    else for (const [x, d] of [[10, -1], [21, 1]]) { r('#ece6d6', x, 6, 1, 2); r('#ece6d6', x + d, 4, 1, 3); r('#ece6d6', x + d * 2, 2, 1, 3); r('#b9b2a0', x, 7); }   // chifres
+    // espada grande
+    r('#dfe6f2', 26, 3, 3, 16); r('#ffffff', 26, 3, 1, 16); r('#9aa3b5', 28, 4, 1, 15); r('#dfe6f2', 27, 2, 1, 1);
+    r(c.luz, 24, 19, 7, 2); r(c.sombra, 24, 20, 7, 1); r(COURO, 26, 21, 3, 3); r(c.luz, 26, 24, 3, 2);
+    r(c.metal, 22, 18, 4, 2); r(PELE, 25, 21, 2, 2);                                    // braço e mão
+    // escudo com o símbolo da nação
+    r.linhas(c.luz, 15, [[3, 10], [3, 10], [3, 10], [3, 10], [3, 10], [3, 10], [3, 10], [4, 8], [4, 8], [5, 6], [6, 4], [7, 2]]);
+    r.linhas(c.pano, 16, [[4, 8], [4, 8], [4, 8], [4, 8], [4, 8], [4, 8], [5, 6], [5, 6], [6, 4], [7, 2]]);
+    r(c.panoSombra, 9, 16, 3, 6);
+    if (lado === 'brasa') { r(c.brilho, 7, 17, 2, 2); r(c.brilho, 6, 19, 4, 4); r('#ffe28a', 7, 20, 2, 3); }          // chama
+    else { r('#efeaff', 6, 17, 4, 4); r('#efeaff', 7, 21, 2, 2); r(c.panoSombra, 6, 18, 1, 2); r(c.panoSombra, 9, 18, 1, 2); }   // caveira
+  });
+}
+function mago(c) {
+  return herói(r => {
+    // manto longo que abre embaixo
+    r.linhas(c.pano, 15, [[10, 11], [9, 13], [9, 13], [10, 11], [10, 11], [10, 11], [9, 13], [9, 13], [8, 15], [8, 15], [7, 17], [7, 17], [7, 17], [6, 19]]);
+    r(c.panoSombra, 9, 22, 3, 6); r(c.panoSombra, 19, 17, 3, 11); r(c.panoLuz, 12, 22, 1, 6);
+    r(c.luz, 6, 28, 19, 1); r(c.metal, 15, 23, 2, 5);                                    // barras douradas/prateadas
+    r(COURO, 10, 21, 11, 2); r(c.brilho, 15, 21, 2, 2);                                  // cinto com pedra
+    r(COURO_LUZ, 10, 29, 4, 1); r(COURO_LUZ, 18, 29, 4, 1);
+    // mangas largas
+    r.linhas(c.panoLuz, 15, [[8, 4], [7, 5], [6, 5], [6, 5], [5, 5]]); r(c.metal, 5, 19, 5, 1); r(PELE, 6, 20, 2, 2);
+    r.linhas(c.panoLuz, 16, [[20, 4], [20, 6], [21, 5], [22, 4]]);
+    // rosto, sobrancelhas e barba comprida
+    r(PELE, 12, 10, 9, 4); r(PELE_SOMBRA, 12, 10, 9, 1); r(c.olho, 15, 11); r(c.olho, 18, 11); r(PELE_SOMBRA, 17, 12, 1, 2);
+    r.linhas(c.barba, 13, [[11, 4], [11, 11], [11, 11], [12, 9], [12, 9], [13, 7], [13, 6], [14, 4], [15, 2]]);
+    r(c.barba, 19, 13, 3, 1); r(c.barbaSombra, 12, 15, 1, 3); r(c.barbaSombra, 18, 16, 2, 3); r(c.barbaSombra, 15, 18, 1, 2);
+    r(c.barbaSombra, 16, 14, 3, 1);
+    // chapéu pontudo de aba larga
+    r.linhas(c.pano, 0, [[8, 2], [8, 4], [9, 5], [11, 5], [11, 7], [11, 8], [10, 10], [10, 11]]);
+    r(c.panoLuz, 13, 3, 1, 5); r(c.panoSombra, 18, 5, 2, 3);
+    r(c.luz, 10, 7, 11, 2); r(c.brilho, 17, 7, 2, 2);                                    // fita
+    r(c.pano, 6, 9, 20, 2); r(c.panoLuz, 6, 9, 20, 1); r(c.panoSombra, 7, 10, 18, 1);    // aba
+    // cajado com orbe
+    r(COURO, 26, 8, 2, 22); r(COURO_LUZ, 26, 8, 1, 22);
+    r(c.luz, 24, 6, 1, 3); r(c.luz, 29, 6, 1, 3); r(c.luz, 25, 8, 4, 1);
+    r(c.brilho, 25, 2, 4, 6); r(c.brilho, 24, 3, 6, 4); r('#ffffff', 25, 3, 2, 2);
+    r(PELE, 25, 19, 4, 3); r(PELE_SOMBRA, 25, 21, 4, 1);
+  });
+}
+const HEROIS = {};
+for (const [lado, cores] of Object.entries(CORES_HEROI)) HEROIS[lado] = { guerreiro: guerreiro(cores, lado), mago: mago(cores) };
 
 function pintarRetratos() {                     // a escolha de classe mostra o herói da sua nação
   if (!HEROIS[nacao]) return;
   for (const nome of ['guerreiro', 'mago']) {
     const c = document.querySelector(`canvas[data-arte="retrato_${nome}"]`);
-    c.width = c.height = 16;
+    c.width = c.height = 32;
     c.getContext('2d').drawImage(HEROIS[nacao][nome], 0, 0);
   }
 }
@@ -197,7 +267,7 @@ animado = (chave, nome, x, y, mx, my, escala = 3, bote = null) => {
   let gelo = false;
   if (nome === 'guerreiro' || nome === 'mago') {          // chave: 'eu' ou 'j' + número
     const lado = chave === 'eu' ? nacao : (outros.find(o => 'j' + o.id === chave) || {}).nacao;
-    if (HEROIS[lado]) IMAGENS[nome] = HEROIS[lado][nome];
+    if (HEROIS[lado]) { IMAGENS[nome] = HEROIS[lado][nome]; escala = 2; }
   } else if (monstros.some(m => m.gelado && 'm' + m.id === chave)) {
     gelo = true;
     IMAGENS[nome] = congelado(nome);
