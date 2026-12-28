@@ -35,10 +35,6 @@ function atualizarHabilidades() {
 function desenharEfeitos(camX, camY) {
   const agora = performance.now();
   efeitos = efeitos.filter(e => agora - e.inicio < 600);
-  for (const m of monstros) if (m.gelado) {      // monstros paralisados ficam marcados
-    ctx.fillStyle = 'rgba(120, 210, 255, .35)';
-    ctx.beginPath(); ctx.arc(m.x - camX, m.y - camY, m.chefe ? 46 : 26, 0, 7); ctx.fill();
-  }
   for (const e of efeitos) {
     const f = (agora - e.inicio) / 600, x = e.x - camX, y = e.y - camY;
     ctx.save();
@@ -64,12 +60,16 @@ function desenharEfeitos(camX, camY) {
     } else if (e.tipo === 'tremor') {            // ondas no chão
       ctx.strokeStyle = '#c9975a';
       for (const r of [f * 110, f * 70]) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); }
-    } else if (e.tipo === 'gelo') {              // estilhaços
-      ctx.strokeStyle = '#a8e6ff';
-      for (let i = 0; i < 8; i++) {
-        const a = i * Math.PI / 4;
-        ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * f * 60, y + Math.sin(a) * f * 60);
-        ctx.lineTo(x + Math.cos(a) * (30 + f * 110), y + Math.sin(a) * (30 + f * 110)); ctx.stroke();
+    } else if (e.tipo === 'gelo') {              // estacas brotam do chão em volta
+      const raio = 30 + Math.min(1, f * 2) * 100;
+      ctx.globalAlpha = Math.min(1, (1 - f) * 2);
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6, px = Math.round(x + Math.cos(a) * raio), py = Math.round(y + 14 + Math.sin(a) * raio * 0.75);
+        const alto = i % 2 ? 24 : 36;
+        for (const [cor, meia, h] of [['#24567a', 9, alto + 3], ['#8fd8ff', 6, alto], ['#e8fbff', 2, alto - 6]]) {
+          ctx.fillStyle = cor;
+          ctx.beginPath(); ctx.moveTo(px - meia, py); ctx.lineTo(px, py - h); ctx.lineTo(px + meia, py); ctx.fill();
+        }
       }
     } else if (e.tipo === 'furia') {             // aura vermelha
       ctx.strokeStyle = '#ff4a3a';

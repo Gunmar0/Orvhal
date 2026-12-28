@@ -10,6 +10,7 @@ function telaPequena(largura, altura, desenho) {
   r.bola = (cor, cx, cy, raio) => {
     for (let y = -raio; y <= raio; y++) { const m = Math.round(Math.sqrt(raio * raio - y * y)); r(cor, cx - m, cy + y, m * 2 + 1, 1); }
   };
+  r.imagem = img => g.drawImage(img, 0, 0);
   desenho(r);
   return c;
 }
@@ -125,5 +126,92 @@ desenharArvores = (camX, camY) => {
   for (const [lado, b] of Object.entries(BASES)) {
     ctx.drawImage(PORTARIAS[lado], b.x - camX - 66, b.y - camY - 80 - 78, 132, 156);
     ctx.drawImage(TENDA, b.x - camX - 45, b.y - camY + 66 - 33, 90, 66);
+  }
+};
+
+// ---------- heróis: um visual para cada nação ----------
+Object.assign(CORES, { 2: '#c3a5ff', 3: '#4b2f70' });
+const HEROIS_ARTE = {
+  brasa: {       // Ordem da Brasa: armadura dourada, capa e penacho vermelhos
+    guerreiro: ['......rhh.......', '.....rhh........', '....kkrkkk....w.', '...kyyyyyyk...w.', '...kykkkkyk...w.', '...kykoykok...c.', '...kttyyyytk..c.', '..rrkktttkkrr.c.', '.rrkyyyooyyyk.c.', '.rrktyooooytkyyy', '.rrk.ttyyttk.km.', '.rr.kykkkkyk..m.', '.r..kyyyyyyk....', '....ktk..ktk....', '....kyk..kyk....', '...kkkk..kkkk...'],
+    mago: ['.......yy.......', '......krk.......', '.....krrrk....o.', '....krrhrrk..oyo', '...kyyyyyyyk.oyo', '.kkrrrrrrrrrkko.', '....ksssssk..m..', '....kskssks..m..', '....kwwwwwk..m..', '..krrwwwwwrrkm..', '..krrrywyrrrsm..', '..kr.kyyyk.kkm..', '....krryrrk..m..', '...krrryrrrk.m..', '..kyyyyyyyyykm..', '..kkkkkkkkkkk...']
+  },
+  pacto: {       // Pacto das Cinzas: elmo com chifres, capuz e brilho violeta
+    guerreiro: ['..c........c....', '..cc......cc....', '...ckkkkkkc...2.', '...k111111k...2.', '...k1kkkk1k...2.', '...k1k2kk2k...v.', '...kg1kk1gk...v.', '..vvkkgggkkvv.v.', '.vv3k1122111k.v.', '.v33kg1221g1kggg', '.v33k.gg11gk.km.', '.v33kgkkkkgk..m.', '.v3..k1111k.....', '....k1k..k1k....', '....kgk..kgk....', '...kkkk..kkkk...'],
+    mago: ['.......kk.......', '......k33k......', '.....k3vv3k..22.', '....k3v22v3k2ww2', '....k3kkkk3k.22.', '...k3kkkkkk3km..', '...k3k2kk2k3km..', '...kv3kkkk3vkm..', '..kvvv3ss3vvkm..', '..k3vvc22cvv3sm.', '..k3.kv22vk.kkm.', '....kv3223vk.m..', '...kvv3223vvkm..', '...kv33vv33vkm..', '..kcccccccccckm.', '..kkkkkkkkkkkk..']
+  }
+};
+const HEROIS = {};
+for (const [lado, classes] of Object.entries(HEROIS_ARTE)) {
+  HEROIS[lado] = {};
+  for (const [nome, linhas] of Object.entries(classes)) HEROIS[lado][nome] = telaPequena(16, 16, r =>
+    linhas.forEach((linha, y) => [...linha].forEach((letra, x) => { if (CORES[letra]) r(letra, x, y, 1, 1); })));
+}
+
+function pintarRetratos() {                     // a escolha de classe mostra o herói da sua nação
+  if (!HEROIS[nacao]) return;
+  for (const nome of ['guerreiro', 'mago']) {
+    const c = document.querySelector(`canvas[data-arte="retrato_${nome}"]`);
+    c.width = c.height = 16;
+    c.getContext('2d').drawImage(HEROIS[nacao][nome], 0, 0);
+  }
+}
+const menuSemRetratos = mostrarMenu;
+mostrarMenu = () => { menuSemRetratos(); pintarRetratos(); };
+pintarRetratos();
+
+// ---------- gelo: o monstro fica azulado, preso em estacas ----------
+const congelados = {};
+function congelado(nome) {                      // mesma silhueta do monstro, coberta de geada
+  if (!congelados[nome]) {
+    const img = IMAGENS[nome];
+    congelados[nome] = telaPequena(img.width, img.height, r => {
+      const c = document.createElement('canvas');
+      c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = 'rgba(120, 200, 255, .6)'; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = 'rgba(255, 255, 255, .75)';          // neve no topo e reflexos
+      g.fillRect(0, 0, c.width, 4);
+      for (let i = 0; i < 4; i++) g.fillRect(3 + i, 9 - i, 1, 1);
+      g.globalCompositeOperation = 'source-over';
+      r.imagem(c);
+    });
+  }
+  return congelados[nome];
+}
+const ESTACAS = telaPequena(20, 10, r => {
+  for (const [x, alto, larg] of [[1, 5, 3], [4, 9, 3], [8, 4, 3], [12, 6, 3], [15, 8, 3]]) {
+    for (let i = 0; i < alto; i++) {
+      const l = i < alto / 3 ? 1 : i < alto * 0.7 ? 2 : larg, y = 9 - alto + i;
+      r('#24567a', x - 1, y, l + 2, 1); r('#8fd8ff', x, y, l, 1); r('#e8fbff', x, y, 1, 1);
+    }
+  }
+  r('#e8fbff', 0, 9, 20, 1);
+});
+
+const animadoSimples = animado;
+animado = (chave, nome, x, y, mx, my, escala = 3, bote = null) => {
+  const original = IMAGENS[nome];
+  let gelo = false;
+  if (nome === 'guerreiro' || nome === 'mago') {          // chave: 'eu' ou 'j' + número
+    const lado = chave === 'eu' ? nacao : (outros.find(o => 'j' + o.id === chave) || {}).nacao;
+    if (HEROIS[lado]) IMAGENS[nome] = HEROIS[lado][nome];
+  } else if (monstros.some(m => m.gelado && 'm' + m.id === chave)) {
+    gelo = true;
+    IMAGENS[nome] = congelado(nome);
+  }
+  animadoSimples(chave, nome, x, y, mx, my, escala, gelo ? null : bote);
+  IMAGENS[nome] = original;
+  if (!gelo) return;
+  const largura = original.width * escala + 10, base = y + original.height * escala / 2;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(ESTACAS, Math.round(x - largura / 2), Math.round(base - largura * 0.42), largura, largura / 2);
+  const t = Math.floor(performance.now() / 220);        // brilhos piscando
+  for (let i = 0; i < 3; i++) {
+    const px = Math.round(x + Math.sin((t + i * 5) * 2.1) * largura * 0.42), py = Math.round(y + Math.cos((t + i * 3) * 1.7) * largura * 0.36);
+    caixa('#ffffff', px - 1, py - 4, 3, 9);
+    caixa('#ffffff', px - 4, py - 1, 9, 3);
   }
 };
