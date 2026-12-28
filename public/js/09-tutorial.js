@@ -1,0 +1,28 @@
+// tutorial
+// ---------- tutorial ----------
+const PASSOS = [
+  ['Andar e lutar', 'Arraste o dedo para andar (no PC, use as setas). O ataque é automático quando um inimigo está ao alcance.'],
+  ['Sua base', 'O piso calçado protege você dos ataques. O mercador, logo abaixo, vende poções, armas e armaduras em troca de ouro.'],
+  ['Missões e portal', 'Veja as missões no Menu. Para abrir o portal das Criptas: nível 3, 10 Cinzentos e o chefe, no mesmo dia.'],
+  ['Guerra e grupo', 'Fora das bases, rivais da outra nação atacam você. Use as habilidades e a Poção na barra de baixo e o Chat para chamar aliados.']
+];
+let passo = 0;
+function mostrarPasso(n) {
+  passo = n;
+  el('tutorial').hidden = false;
+  texto('tutorialTitulo', PASSOS[n][0]);
+  texto('tutorialTexto', PASSOS[n][1]);
+  texto('tutorialProximo', n === PASSOS.length - 1 ? 'Jogar' : 'Próximo');
+}
+function fecharTutorial() {
+  el('tutorial').hidden = true;
+  try { localStorage.setItem('orvhal-tutorial', '1'); } catch (e) {}
+}
+el('tutorialProximo').onclick = () => passo === PASSOS.length - 1 ? fecharTutorial() : mostrarPasso(passo + 1);
+el('tutorialPular').onclick = fecharTutorial;
+el('abrirAjuda').onclick = () => mostrarPasso(0);
+menu.querySelectorAll('button[data-classe]').forEach(b => b.addEventListener('click', () => {
+  let visto = false;
+  try { visto = !!localStorage.getItem('orvhal-tutorial'); } catch (e) {}
+  if (!visto) mostrarPasso(0);
+}));

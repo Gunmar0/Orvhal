@@ -1,0 +1,69 @@
+// habilidades
+// ---------- habilidades ----------
+const HABILIDADES = {
+  guerreiro: [{ nome: '🌀\nGiro', nivel: 2 }, { nome: '🛡️\nEscudo', nivel: 5 }],
+  mago: [{ nome: '🔥\nFogo', nivel: 2 }, { nome: '✨\nCura', nivel: 5 }]
+};
+const recargas = {};          // quando cada habilidade volta a ficar pronta
+let efeitos = [];
+const botoesHabilidade = [...document.querySelectorAll('.habilidade')];
+function usarHabilidade(n) {
+  const h = classe && HABILIDADES[classe][n];
+  if (!h) { aviso = { texto: 'Habilidade em breve', tempo: 2 }; return; }
+  if (status.nivel < h.nivel) { aviso = { texto: `Libera no nível ${h.nivel}`, tempo: 2 }; return; }
+  if (classe === 'mago' && n === 1 && status.vida >= 100) { aviso = { texto: 'Sua vida está cheia', tempo: 2 }; return; }
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ habilidade: n }));
+}
+botoesHabilidade.forEach((b, n) => b.onclick = () => usarHabilidade(n));
+addEventListener('keydown', e => {          // no PC: teclas 1 e 2
+  if (e.target.tagName !== 'INPUT' && !e.repeat && (e.key === '1' || e.key === '2')) usarHabilidade(Number(e.key) - 1);
+});
+function atualizarHabilidades() {
+  botoesHabilidade.forEach((b, n) => {
+    const h = classe && HABILIDADES[classe][n];
+    let rotulo = '🔒', pronta = false;
+    if (h && status.nivel < h.nivel) rotulo = `🔒\nNv ${h.nivel}`;
+    else if (h) {
+      const falta = Math.ceil(((recargas[classe + n] || 0) - performance.now()) / 1000);
+      pronta = falta <= 0;
+      rotulo = pronta ? h.nome : `${falta}s`;
+    }
+    if (b.textContent !== rotulo) b.textContent = rotulo;
+    b.classList.toggle('pronta', pronta);
+  });
+}
+function desenharEfeitos(camX, camY) {
+  const agora = performance.now();
+  efeitos = efeitos.filter(e => agora - e.inicio < 600);
+  for (const e of efeitos) {
+    const f = (agora - e.inicio) / 600, x = e.x - camX, y = e.y - camY;
+    ctx.save();
+    ctx.globalAlpha = 1 - f;
+    ctx.lineWidth = 5;
+    if (e.tipo === 'giro') {                     // lâminas girando
+      for (let i = 0; i < 4; i++) {
+        const a = f * 9 + i * Math.PI / 2;
+        sprite('arma', x + Math.cos(a) * 70, y + Math.sin(a) * 70);
+      }
+      ctx.strokeStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(x, y, 40 + f * 60, 0, 7); ctx.stroke();
+    } else if (e.tipo === 'fogo') {              // bola voa e explode
+      const voo = Math.min(1, f * 2.5);
+      const bx = e.x0 + (e.x - e.x0) * voo - camX, by = e.y0 + (e.y - e.y0) * voo - camY;
+      ctx.fillStyle = '#ff7a2f';
+      ctx.beginPath(); ctx.arc(bx, by, voo < 1 ? 11 : 20 + f * 70, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffd35a';
+      ctx.beginPath(); ctx.arc(bx, by, voo < 1 ? 5 : 10 + f * 35, 0, 7); ctx.fill();
+    } else if (e.tipo === 'escudo') {
+      ctx.strokeStyle = '#6fd3ff';
+      ctx.beginPath(); ctx.arc(x, y - 6, 34, 0, 7); ctx.stroke();
+    } else {                                     // cura: cruzes subindo
+      for (let i = -1; i <= 1; i++) {
+        const cx = x + i * 18, cy = y - f * 45 - Math.abs(i) * 8;
+        caixa('#7be07b', cx - 2, cy - 7, 4, 14);
+        caixa('#7be07b', cx - 7, cy - 2, 14, 4);
+      }
+    }
+    ctx.restore();
+  }
+}

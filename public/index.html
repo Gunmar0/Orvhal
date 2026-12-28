@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Cinzas de Orvhal</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="tela"></canvas>
+<p>Chegue perto dos Cinzentos para atacar</p>
+<div id="mensagens"></div>
+<form id="escrever" hidden>
+  <input id="texto" maxlength="80" placeholder="Mensagem" autocomplete="off">
+  <button>Enviar</button>
+</form>
+<button id="abrirLoja" hidden>Loja</button>
+<div id="loja" hidden>
+  <div id="saldo">Mercador</div>
+  <button data-item="pocao">Poção</button>
+  <button data-item="arma">Arma</button>
+  <button data-item="armadura">Armadura</button>
+  <button id="fecharLoja">Fechar</button>
+</div>
+<div id="missoes" hidden>Abra o jogo online para ver as missões</div>
+<div id="status">
+  <div id="titulo">Nível 1</div>
+  <div class="barra"><i id="vidaBarra"></i><span id="vidaTexto"></span></div>
+  <div class="barra xp"><i id="xpBarra"></i><span id="xpTexto"></span></div>
+  <div id="bolsa"></div>
+</div>
+<div id="placar" hidden><div id="placarBrasa" style="color:#ff7a2f"></div><div id="placarPacto" style="color:#b58cff"></div></div>
+<canvas id="minimapa" width="96" height="96" hidden></canvas>
+<div id="alerta"></div>
+<div id="painelMenu" hidden>
+  <button id="abrirMissoes">Missões</button>
+  <button id="abrirChat">Chat</button>
+  <button id="abrirAjuda">Ajuda</button>
+  <button id="trocar">Trocar classe</button>
+</div>
+<div id="barraAcoes">
+  <button id="abrirMenu">☰<br>Menu</button>
+  <button class="habilidade">🔒</button>
+  <button class="habilidade">🔒</button>
+  <button class="habilidade">🔒</button>
+  <button class="habilidade">🔒</button>
+  <button id="pocao">Poção (0)</button>
+</div>
+<div id="tutorial" hidden>
+  <div>
+    <h2 id="tutorialTitulo"></h2>
+    <div id="tutorialTexto"></div>
+    <button id="tutorialPular">Pular</button>
+    <button id="tutorialProximo">Próximo</button>
+  </div>
+</div>
+<div id="menu">
+  <div id="nacoes" hidden>
+    <div>Escolha sua nação (não dá para trocar)</div>
+    <button data-nacao="brasa">Ordem da Brasa</button>
+    <button data-nacao="pacto">Pacto das Cinzas</button>
+  </div>
+  <div id="classes">
+    <div>Escolha sua classe</div>
+    <button data-classe="guerreiro">Guerreiro (corpo a corpo)</button>
+    <button data-classe="mago">Mago (ataca de longe)</button>
+  </div>
+</div>
+<script src="js/01-base.js"></script>
+<script src="js/02-arte.js"></script>
+<script src="js/03-cenario.js"></script>
+<script src="js/04-modo-solo.js"></script>
+<script src="js/05-jogador.js"></script>
+<script src="js/06-desenho-mundo.js"></script>
+<script src="js/07-painel.js"></script>
+<script src="js/08-habilidades.js"></script>
+<script src="js/09-tutorial.js"></script>
+<script src="js/10-chat-missoes.js"></script>
+<script src="js/11-portal-loja.js"></script>
+<script src="js/12-online.js"></script>
+<script src="js/13-inicio.js"></script>
+</body>
+</html>
