@@ -76,16 +76,13 @@ function desenhar() {
         caixa(temPedra(c, l) ? '#0d080b' : ['#2a2230', '#261f2b'][(c + l) % 2], x, y, BLOCO, BLOCO);
         const parede = temPedra(c, l) && c >= SALA.ini && c <= SALA.fim && l >= SALA.ini && l <= SALA.fim;
         if (parede) sprite('muro', x + 24, y + 24);
+      } else if (naCripta(c, l)) {
+        // terreno limpo: a cripta é desenhada depois
       } else if (temArvore(c, l)) {
         // a árvore é desenhada depois, por cima do chão
       } else if (temPedra(c, l)) {
         const borda = c <= 0 || l <= 0 || c >= TAMANHO - 1 || l >= TAMANHO - 1;
         sprite(borda ? 'muro' : mapa ? 'lapide' : 'pedra', x + 24, y + 24);
-      } else if (!mapa && c >= 46 && c <= 53 && (l === 49 || l === 50)) {   // estrada da cripta
-        caixa('#3d3a45', x + 1, y + 1, 46, 46);
-        caixa('#4b4754', x + 5, y + 5, 38, 38);
-      } else if (!mapa && c >= 46 && c <= 53 && (l === 48 || l === 51) && c % 2 === 0) {
-        sprite('lapide', x + 24, y + 24);
       } else if (nacaoDoPiso) {
         caixa(nacaoDoPiso === 'brasa' ? '#4a3028' : '#352c4a', x + 2, y + 2, 44, 44);
         caixa(nacaoDoPiso === 'brasa' ? '#553a30' : '#403658', x + 6, y + 6, 36, 36);
@@ -96,7 +93,7 @@ function desenhar() {
   }
   desenharArvores(camX, camY);
   if (masmorra) desenharSala(camX, camY);
-  if (!mapa && !masmorra) desenharPortalVerde(CENTRO - camX, CENTRO - camY);
+  if (!mapa && !masmorra) desenharCripta(CENTRO - camX, CENTRO - camY);
   const x = tela.width / 2, y = tela.height / 2;
   animado('eu', classe === 'mago' ? 'mago' : 'guerreiro', x, y - 4, heroi.x, heroi.y);
 }
@@ -145,4 +142,83 @@ function desenharSala(camX, camY) {          // objetos da masmorra
     ctx.beginPath(); ctx.arc(sala.perigo.x - camX, sala.perigo.y - camY, 75, 0, 7); ctx.fill(); ctx.stroke();
   }
   if (sala && sala.saida) desenharPortalVerde(sala.saida.x - camX, sala.saida.y - camY, 'Saída');
+}
+
+// entrada da masmorra, desenhada com as mesmas cores e o mesmo tamanho de pixel do jogo (3x)
+let desenhoCripta = null;
+function montarCripta() {                     // 96 x 80 "pixels"; o pé da escada fica em (48, 66)
+  const tela2 = document.createElement('canvas');
+  tela2.width = 96; tela2.height = 80;
+  const g = tela2.getContext('2d');
+  const r = (letra, x, y, l, a) => { g.fillStyle = CORES[letra] || letra; g.fillRect(x, y, l, a); };
+  const bloco = (x, y, l, a, cor = 'p') => { r('k', x - 1, y - 1, l + 2, a + 2); r(cor, x, y, l, a); };
+  const tijolos = (x, y, l, a) => {
+    for (let j = 0; j < a; j += 4) {
+      r('q', x, y + j, l, 1);
+      for (let i = (j % 8 ? 2 : 6); i < l; i += 8) r('q', x + i, y + j, 1, Math.min(4, a - j));
+    }
+  };
+  // chão: terra, grama rala e caminho de pedras
+  for (const [x, y, l] of [[8, 58, 80], [4, 62, 88], [6, 66, 84], [14, 70, 68], [30, 74, 36]]) r('#2f2a27', x, y, l, 4);
+  for (let i = 0; i < 70; i++) r('a', 6 + (i * 37) % 84, 56 + (i * 11) % 19, 2, 1);
+  for (const [x, y, l] of [[43, 67, 5], [49, 68, 6], [44, 71, 7], [52, 72, 4], [41, 75, 6], [48, 76, 7], [45, 79, 5]]) { r('q', x, y, l, 2); r('p', x, y, l - 1, 1); }
+  // árvores secas
+  const arvore = (x, lado) => {
+    r('b', x, 24, 4, 36); r('m', x + 1, 24, 1, 36);
+    for (const [px, py, n] of [[0, 30, 8], [0, 40, 6], [1, 24, 6]])
+      for (let i = 1; i <= n; i++) r('b', x + lado * (i + px) + 1, py - i, 2, 2);
+    for (let i = 1; i <= 5; i++) r('b', x - lado * i + 1, 34 - i, 2, 2);
+    r('b', x + 1, 14, 2, 11);
+  };
+  arvore(9, -1); arvore(83, 1);
+  // paredes laterais em ruína
+  bloco(18, 36, 12, 24, 'p'); tijolos(18, 36, 12, 24);
+  bloco(66, 36, 12, 24, 'p'); tijolos(66, 36, 12, 24);
+  r('k', 17, 35, 5, 4); r('k', 74, 35, 5, 4);
+  // corpo e telhado
+  bloco(28, 27, 40, 33, 'q'); tijolos(28, 27, 40, 33);
+  for (let i = 0; i < 13; i++) { r('k', 46 - i * 2, 9 + i, 4 + i * 4, 1); r(i % 4 === 3 ? 'q' : 'p', 47 - i * 2, 10 + i, 2 + i * 4, 1); }
+  for (let i = 0; i < 13; i++) { r('n', 47 - i * 2, 10 + i, 2, 1); r('n', 47 + i * 2, 10 + i, 2, 1); }
+  bloco(46, 6, 4, 5, 'n');
+  // colunas com pináculos
+  for (const x of [24, 63]) {
+    bloco(x, 26, 9, 34, 'p'); tijolos(x, 26, 9, 34);
+    bloco(x - 1, 23, 11, 3, 'n'); bloco(x - 1, 57, 11, 3, 'n');
+    for (let i = 0; i < 9; i++) { const l = 1 + Math.floor(i / 2) * 2; r('k', x + 3 - Math.floor(i / 2), 13 + i, l + 2, 1); r('n', x + 4 - Math.floor(i / 2), 14 + i, l, 1); }
+  }
+  // caveira
+  bloco(44, 18, 8, 6, 'w'); r('w', 45, 24, 6, 2); r('k', 45, 20, 2, 2); r('k', 49, 20, 2, 2); r('k', 47, 23, 2, 1); r('k', 46, 25, 1, 1); r('k', 49, 25, 1, 1);
+  // arco e porta
+  const arco = (cor, meia, topo) => { for (let y = topo; y < 56; y++) { const d = Math.min(1, (y - topo + 1) / meia); const l = Math.round(meia * Math.sqrt(1 - (1 - d) * (1 - d))); r(cor, 48 - l, y, l * 2, 1); } };
+  arco('k', 14, 28); arco('n', 13, 29); arco('k', 10, 32); arco('#135236', 9, 33);
+  for (const [x, y] of [[37, 40], [58, 40], [39, 33], [56, 33], [48, 29], [37, 48], [58, 48]]) r('q', x, y, 1, 2);
+  // escada
+  [[38, 56, 20], [36, 59, 24], [34, 62, 28]].forEach(([x, y, l]) => { bloco(x, y, l, 2, 'p'); r('c', x, y, l, 1); });
+  r('#2f6b48', 40, 56, 16, 1);
+  // hera
+  for (const [x, y] of [[30, 24], [32, 22], [35, 19], [39, 15], [62, 24], [60, 21], [56, 17], [26, 56], [68, 55], [29, 50], [66, 30], [22, 37], [72, 38]]) { r('a', x, y, 3, 2); r('a', x + 1, y + 2, 2, 2); }
+  // lápides e cruzes
+  const lapide = (x, y) => { r('k', x + 1, y - 1, 6, 1); bloco(x, y + 1, 8, 9, 'p'); r('n', x + 1, y, 6, 1); r('k', x + 3, y + 3, 2, 5); r('k', x + 2, y + 4, 4, 1); r('a', x - 1, y + 10, 10, 1); };
+  const cruz = (x, y) => { bloco(x + 2, y, 3, 10, 'p'); bloco(x, y + 2, 7, 2, 'p'); r('n', x + 2, y, 1, 10); r('a', x, y + 10, 7, 1); };
+  lapide(3, 48); lapide(85, 48); lapide(10, 62); lapide(78, 62); cruz(23, 62); cruz(66, 62);
+  // suportes das tochas
+  for (const x of [27, 66]) { r('k', x, 40, 3, 6); r('m', x, 40, 3, 2); }
+  return tela2;
+}
+function desenharCripta(x, y) {               // (x, y) é o pé da escada, no mundo
+  if (!desenhoCripta) desenhoCripta = montarCripta();
+  const esquerda = Math.round(x - 48 * 3), topo = Math.round(y - 66 * 3);
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(desenhoCripta, esquerda, topo, 96 * 3, 80 * 3);
+  const p = (cor, px, py, l, a) => caixa(cor, esquerda + px * 3, topo + py * 3, l * 3, a * 3);
+  const t = performance.now() / 1000;
+  for (let i = 0; i < 26; i++) {              // redemoinho do portal
+    const raio = 1 + (i % 7), giro = t * 1.8 + i * 1.3;
+    const px = Math.round(47.5 + Math.cos(giro) * raio), py = Math.round(45 + Math.sin(giro) * raio * 1.3);
+    p(i % 5 === 0 ? '#c6ffe0' : i % 2 ? '#3fbf74' : '#248a55', px, py, i % 3 ? 1 : 2, 1);
+  }
+  const alto = Math.floor(t * 7) % 2;         // chamas das tochas
+  for (const tx of [27, 66]) { p(CORES.o, tx, 36 - alto, 3, 4 + alto); p(CORES.y, tx + 1, 38 - alto, 1, 2 + alto); }
+  ctx.restore();
 }

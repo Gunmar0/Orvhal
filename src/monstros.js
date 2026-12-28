@@ -19,7 +19,7 @@ function criar(i) {
   do {
     x = qx + Math.random() * MEIO;
     y = qy + Math.random() * MEIO;
-  } while (!livre(x, y) || perto(mapa, x, y, 600) || Object.values(BASES).some(b => Math.hypot(x - b.x, y - b.y) < 250));
+  } while (!livre(x, y, mapa) || perto(mapa, x, y, 600) || Object.values(BASES).some(b => Math.hypot(x - b.x, y - b.y) < 250));
   const { vida, dano } = TIPOS[tipo];
   return { x, y, q, qx, qy, chefe, tipo, mapa, vida, max: vida, dano, espera: 0, rumo: 0, troca: 0, morto: 0, atacantes: new Set() };
 }
@@ -89,8 +89,8 @@ function atualizarMonstro(m, i, dt) {
   }
   let mx = m.x + vx * dt, my = m.y + vy * dt;
   if (!alvo) { mx = limitar(mx, m.qx); my = limitar(my, m.qy); }
-  if (!zonaDaBase(mx, m.y) && (m.chefe || livre(mx, m.y))) m.x = mx; else m.troca = 0;
-  if (!zonaDaBase(m.x, my) && (m.chefe || livre(m.x, my))) m.y = my; else m.troca = 0;
+  if (!zonaDaBase(mx, m.y) && (m.chefe || livre(mx, m.y, m.mapa))) m.x = mx; else m.troca = 0;
+  if (!zonaDaBase(m.x, my) && (m.chefe || livre(m.x, my, m.mapa))) m.y = my; else m.troca = 0;
   if (alvo && dist < 36) morder(m, alvo, ws, dist);
 }
 

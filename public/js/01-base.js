@@ -23,10 +23,12 @@ const VELOCIDADE = 160;    // velocidade do guerreiro
 const heroi = { x: CENTRO, y: CENTRO };
 
 let masmorra = false;                 // dentro da sala da masmorra
+let noCampo = true;                   // no primeiro mapa, onde fica a cripta
+const naCripta = (c, l) => c >= 44 && c <= 55 && l >= 44 && l <= 53;
 const SALA = { ini: 44, fim: 55 };
-const temArvore = (c, l) => (c * 31 + l * 17) % 29 === 0 && c > 6 && c < TAMANHO - 7 && l > 0 && l < TAMANHO - 1;
+const temArvore = (c, l) => (c * 31 + l * 17) % 29 === 0 && c > 6 && c < TAMANHO - 7 && l > 0 && l < TAMANHO - 1 && !naCripta(c, l);
 function temPedra(c, l) {
-  if (!masmorra && c >= 45 && c <= 54 && l >= 47 && l <= 52) return false;   // estrada da cripta
+  if (!masmorra && naCripta(c, l)) return noCampo && c >= 48 && c <= 51 && l >= 46 && l <= 49;   // o prédio bloqueia
   if (masmorra) return c <= SALA.ini || l <= SALA.ini || c >= SALA.fim || l >= SALA.fim ||
     ((c === SALA.ini + 1 || c === SALA.fim - 1) && (l === SALA.ini + 1 || l === SALA.fim - 1));   // braseiros nos cantos
   const borda = c <= 0 || l <= 0 || c >= TAMANHO - 1 || l >= TAMANHO - 1;

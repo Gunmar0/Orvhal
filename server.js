@@ -18,7 +18,7 @@ const grupos = require('./src/grupo');
 const masmorra = require('./src/masmorra');
 
 // só os arquivos da pasta public podem ser baixados
-const TIPOS_ARQUIVO = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
+const TIPOS_ARQUIVO = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png' };
 const PUBLICO = path.join(__dirname, 'public');
 const arquivos = new Map(fs.readdirSync(PUBLICO, { recursive: true })
   .map(n => n.replace(/\\/g, '/'))
@@ -30,7 +30,7 @@ const servidor = http.createServer((req, res) => {
   const pedido = req.url.split('?')[0];
   const arquivo = arquivos.get(pedido === '/' ? '/index.html' : pedido);
   if (!arquivo) { res.writeHead(404); return res.end(); }
-  res.writeHead(200, { 'Content-Type': TIPOS_ARQUIVO[path.extname(arquivo)] + '; charset=utf-8', 'Cache-Control': 'no-cache' });
+  res.writeHead(200, { 'Content-Type': TIPOS_ARQUIVO[path.extname(arquivo)], 'Cache-Control': 'no-cache' });
   fs.createReadStream(arquivo).pipe(res);
 });
 const wss = new WebSocketServer({ server: servidor, maxPayload: 4096 });

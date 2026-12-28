@@ -33,6 +33,7 @@ receber = m => {
     saindoDaSala = masmorra && m.mapa < 10;
     masmorra = m.mapa >= 10;
   }
+  if (m.mapa !== undefined && classe) noCampo = m.mapa === 0;
   receberSemMasmorra(m);
   saindoDaSala = false;
   if (m.recado) aviso = { texto: m.recado, tempo: 5 };
