@@ -1,8 +1,8 @@
 // habilidades
 // ---------- habilidades ----------
 const HABILIDADES = {
-  guerreiro: [{ nome: '🌀\nGiro', nivel: 2 }, { nome: '🛡️\nEscudo', nivel: 5 }],
-  mago: [{ nome: '🔥\nFogo', nivel: 2 }, { nome: '✨\nCura', nivel: 5 }]
+  guerreiro: [{ nome: '🌀\nGiro', nivel: 2 }, { nome: '🛡️\nEscudo', nivel: 5 }, { nome: '💥\nTremor', nivel: 8 }, { nome: '😡\nFúria', nivel: 12 }],
+  mago: [{ nome: '🔥\nFogo', nivel: 2 }, { nome: '✨\nCura', nivel: 5 }, { nome: '❄️\nGelo', nivel: 8 }, { nome: '☄️\nMeteoro', nivel: 12 }]
 };
 const recargas = {};          // quando cada habilidade volta a ficar pronta
 let efeitos = [];
@@ -15,8 +15,8 @@ function usarHabilidade(n) {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify({ habilidade: n }));
 }
 botoesHabilidade.forEach((b, n) => b.onclick = () => usarHabilidade(n));
-addEventListener('keydown', e => {          // no PC: teclas 1 e 2
-  if (e.target.tagName !== 'INPUT' && !e.repeat && (e.key === '1' || e.key === '2')) usarHabilidade(Number(e.key) - 1);
+addEventListener('keydown', e => {          // no PC: teclas 1 a 4
+  if (e.target.tagName !== 'INPUT' && !e.repeat && ['1', '2', '3', '4'].includes(e.key)) usarHabilidade(Number(e.key) - 1);
 });
 function atualizarHabilidades() {
   botoesHabilidade.forEach((b, n) => {
@@ -35,6 +35,10 @@ function atualizarHabilidades() {
 function desenharEfeitos(camX, camY) {
   const agora = performance.now();
   efeitos = efeitos.filter(e => agora - e.inicio < 600);
+  for (const m of monstros) if (m.gelado) {      // monstros paralisados ficam marcados
+    ctx.fillStyle = 'rgba(120, 210, 255, .35)';
+    ctx.beginPath(); ctx.arc(m.x - camX, m.y - camY, m.chefe ? 46 : 26, 0, 7); ctx.fill();
+  }
   for (const e of efeitos) {
     const f = (agora - e.inicio) / 600, x = e.x - camX, y = e.y - camY;
     ctx.save();
@@ -57,6 +61,25 @@ function desenharEfeitos(camX, camY) {
     } else if (e.tipo === 'escudo') {
       ctx.strokeStyle = '#6fd3ff';
       ctx.beginPath(); ctx.arc(x, y - 6, 34, 0, 7); ctx.stroke();
+    } else if (e.tipo === 'tremor') {            // ondas no chão
+      ctx.strokeStyle = '#c9975a';
+      for (const r of [f * 110, f * 70]) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); }
+    } else if (e.tipo === 'gelo') {              // estilhaços
+      ctx.strokeStyle = '#a8e6ff';
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4;
+        ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * f * 60, y + Math.sin(a) * f * 60);
+        ctx.lineTo(x + Math.cos(a) * (30 + f * 110), y + Math.sin(a) * (30 + f * 110)); ctx.stroke();
+      }
+    } else if (e.tipo === 'furia') {             // aura vermelha
+      ctx.strokeStyle = '#ff4a3a';
+      ctx.beginPath(); ctx.arc(x, y - 6, 22 + f * 24, 0, 7); ctx.stroke();
+    } else if (e.tipo === 'meteoro') {           // cai do céu e explode
+      const queda = Math.min(1, f * 2), my = y - (1 - queda) * 220;
+      ctx.fillStyle = '#ff5a2f';
+      ctx.beginPath(); ctx.arc(x, my, queda < 1 ? 20 : 30 + f * 100, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffd35a';
+      ctx.beginPath(); ctx.arc(x, my, queda < 1 ? 9 : 15 + f * 55, 0, 7); ctx.fill();
     } else {                                     // cura: cruzes subindo
       for (let i = -1; i <= 1; i++) {
         const cx = x + i * 18, cy = y - f * 45 - Math.abs(i) * 8;

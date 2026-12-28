@@ -51,6 +51,7 @@ function atualizarMonstro(m, i, dt) {
     return;
   }
   m.espera -= dt;
+  if (m.gelado > 0) { m.gelado -= dt; return; }     // paralisado: não anda nem ataca
   const fora = Math.hypot(m.x - limitar(m.x, m.qx), m.y - limitar(m.y, m.qy));
   if (fora > 150) m.voltando = true;
   if (m.voltando) {

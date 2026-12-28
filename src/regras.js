@@ -21,8 +21,8 @@ const MISSOES = {
   espectros: { meta: 8, xp: 150 }
 };
 const HABILIDADES = {          // recarga em segundos
-  guerreiro: [{ nivel: 2, recarga: 6 }, { nivel: 5, recarga: 15 }],   // Giro, Escudo
-  mago:      [{ nivel: 2, recarga: 6 }, { nivel: 5, recarga: 15 }]    // Bola de fogo, Cura
+  guerreiro: [{ nivel: 2, recarga: 6 }, { nivel: 5, recarga: 15 }, { nivel: 8, recarga: 12 }, { nivel: 12, recarga: 30 }],   // Giro, Escudo, Tremor, Fúria
+  mago:      [{ nivel: 2, recarga: 6 }, { nivel: 5, recarga: 15 }, { nivel: 8, recarga: 12 }, { nivel: 12, recarga: 30 }]    // Bola de fogo, Cura, Gelo, Meteoro
 };
 const hoje = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 const missoesNovas = () => ({ dia: hoje(), cinzentos: 0, chefe: 0, rival: 0, esqueletos: 0, espectros: 0 });

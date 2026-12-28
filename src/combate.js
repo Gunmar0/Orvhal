@@ -10,6 +10,7 @@ const placar = { brasa: 0, pacto: 0 };          // zera quando o servidor reinic
 const abates = new Map();                       // evita ganhar XP do mesmo rival em sequência
 
 const poder = j => (j.classe === 'mago' ? 10 : 8) + j.ficha.nivel * 2 + j.ficha.arma * 2;
+const forca = j => Math.round(poder(j) * (Date.now() < (j.furia || 0) ? 1.6 : 1));   // Fúria: +60%
 const rivaisDe = j => [...jogadores].filter(([, o]) => o.classe && o.mapa === j.mapa && o.nacao !== j.nacao && !naBase(o.x, o.y));
 
 function ferirRival(j, ws, o, dano) {   // entre jogadores o dano é metade
@@ -46,7 +47,7 @@ function duelar(j) {             // devolve true se havia um rival ao alcance
   const [ws, o] = rival;
   j.espera = mago ? 0.9 : 0.6;
   mundo.golpes.push({ x0: j.x, y0: j.y, x: o.x, y: o.y, mago, mapa: j.mapa });
-  ferirRival(j, ws, o, poder(j));
+  ferirRival(j, ws, o, forca(j));
   return true;
 }
 
@@ -59,7 +60,7 @@ function atacar(ws, j, dt) {
   if (!m) return;
   j.espera = mago ? 0.9 : 0.6;
   mundo.golpes.push({ x0: j.x, y0: j.y, x: m.x, y: m.y, mago, mapa: j.mapa });
-  ferirMonstro(ws, m, poder(j));
+  ferirMonstro(ws, m, forca(j));
 }
 
 // ---------- habilidades ----------
@@ -69,6 +70,11 @@ function explodir(ws, j, centro, raio, dano) {   // fere tudo dentro do raio
   for (const [c, o] of rivaisDe(j).filter(([, o]) => dist(centro, o) < raio)) ferirRival(j, c, o, dano);
 }
 
+function maisProximo(j, alcance) {
+  const alvos = [...monstros.filter(m => m.mapa === j.mapa && !m.morto && !m.voltando), ...rivaisDe(j).map(([, o]) => o)];
+  return alvos.filter(a => dist(j, a) < alcance).sort((a, b) => dist(j, a) - dist(j, b))[0];
+}
+
 function usarHabilidade(ws, j, n) {
   const h = j.classe && HABILIDADES[j.classe][n];
   if (!h || j.ficha.nivel < h.nivel) return;
@@ -76,20 +82,35 @@ function usarHabilidade(ws, j, n) {
   if (Date.now() < (j.recargas[chave] || 0)) return;
   const efeito = { x: j.x, y: j.y, mapa: j.mapa };
 
-  if (j.classe === 'guerreiro' && n === 0) {          // Giro: dano em volta
+  if (n === 2) {                                      // Tremor e Gelo: ferem e paralisam em volta
+    if (naBase(j.x, j.y)) return enviar(ws, { protegido: true });
+    const gelo = j.classe === 'mago', raio = gelo ? 140 : 110;
+    efeito.tipo = gelo ? 'gelo' : 'tremor';
+    for (const m of monstros) if (m.mapa === j.mapa && !m.morto && !m.voltando && dist(j, m) < raio)
+      m.gelado = (gelo ? 3 : 2) * (m.chefe ? 0.5 : 1);   // chefes resistem: metade do tempo
+    explodir(ws, j, j, raio, forca(j));
+  } else if (j.classe === 'guerreiro' && n === 3) {   // Fúria: mais dano por 8 s
+    j.furia = Date.now() + 8000;
+    efeito.tipo = 'furia';
+  } else if (n === 3) {                               // Meteoro no inimigo mais próximo
+    if (naBase(j.x, j.y)) return enviar(ws, { protegido: true });
+    const alvo = maisProximo(j, 240);
+    if (!alvo) return enviar(ws, { semAlvo: true });
+    Object.assign(efeito, { tipo: 'meteoro', x: alvo.x, y: alvo.y });
+    explodir(ws, j, { x: alvo.x, y: alvo.y }, 130, forca(j) * 4);
+  } else if (j.classe === 'guerreiro' && n === 0) {          // Giro: dano em volta
     if (naBase(j.x, j.y)) return enviar(ws, { protegido: true });
     efeito.tipo = 'giro';
-    explodir(ws, j, j, 100, Math.round(poder(j) * 1.8));
+    explodir(ws, j, j, 100, Math.round(forca(j) * 1.8));
   } else if (j.classe === 'guerreiro') {              // Escudo: metade do dano por 5 s
     j.escudo = Date.now() + 5000;
     efeito.tipo = 'escudo';
   } else if (n === 0) {                               // Bola de fogo no inimigo mais próximo
     if (naBase(j.x, j.y)) return enviar(ws, { protegido: true });
-    const alvos = [...monstros.filter(m => m.mapa === j.mapa && !m.morto && !m.voltando), ...rivaisDe(j).map(([, o]) => o)];
-    const alvo = alvos.filter(a => dist(j, a) < 220).sort((a, b) => dist(j, a) - dist(j, b))[0];
+    const alvo = maisProximo(j, 220);
     if (!alvo) return enviar(ws, { semAlvo: true });
     Object.assign(efeito, { tipo: 'fogo', x0: j.x, y0: j.y, x: alvo.x, y: alvo.y });
-    explodir(ws, j, { x: alvo.x, y: alvo.y }, 90, Math.round(poder(j) * 2));
+    explodir(ws, j, { x: alvo.x, y: alvo.y }, 90, Math.round(forca(j) * 2));
   } else {                                            // Cura
     if (j.vida >= 100) return;
     j.vida = Math.min(100, j.vida + 45);
