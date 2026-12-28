@@ -482,6 +482,7 @@ function mostrarFala({ nome, nacao: lado, texto }) {
 
 function receber(m) {
   if (m.fala) mostrarFala(m.fala);
+  if (m.semChat) aviso = { texto: 'Para falar, abra pelo Telegram', tempo: 4 };
   if (m.entrou) { nacao = m.entrou.nacao; mostrarMenu(); }
   if (m.monstros) {
     if (monstros[16].morto > 0 && !m.monstros[16].morto) avisoChefe = 4;

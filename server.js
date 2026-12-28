@@ -290,7 +290,8 @@ wss.on('connection', ws => {
       if (m.chat !== undefined) {
         const texto = String(m.chat).trim().slice(0, 80);
         // só quem entrou pelo Telegram fala, no máximo 1 mensagem a cada 2 segundos
-        if (!texto || !j.telegramId || !j.nacao || Date.now() - (j.falou || 0) < 2000) return;
+        if (!j.telegramId) return enviar(ws, { semChat: true });
+        if (!texto || !j.nacao || Date.now() - (j.falou || 0) < 2000) return;
         j.falou = Date.now();
         for (const c of jogadores.keys()) enviar(c, { fala: { nome: j.nome, nacao: j.nacao, texto } });
         return;
