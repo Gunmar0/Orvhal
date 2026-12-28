@@ -143,6 +143,7 @@ const monstros = Array.from({ length: 17 }, (_, i) => criar(i));
 
 let classe = null;   // o jogo fica parado até escolher
 let raio = null;
+const online = !!(window.location && location.host && !location.host.endsWith('github.io'));
 let itens = [];
 let aviso = { texto: '', tempo: 0 };
 const botaoPocao = document.getElementById('pocao');
@@ -157,18 +158,22 @@ botaoPocao.onclick = () => {
 function pegarItens() {
   itens = itens.filter(i => {
     if (Math.hypot(i.x - heroi.x, i.y - heroi.y) > 28) return true;
-    if (i.tipo === 'pocao') {
-      status.pocoes = Math.min(5, status.pocoes + 1);
-      mostrarPocoes();
-      aviso = { texto: 'Você pegou uma poção', tempo: 2 };
-    } else {
-      status.arma++;
-      aviso = { texto: `Sua arma melhorou: +${status.arma}`, tempo: 2 };
-    }
-    salvar();
+    ganhar(i.tipo);
     return false;
   });
 }
+function ganhar(tipo) {
+  if (tipo === 'pocao') {
+    status.pocoes = Math.min(5, status.pocoes + 1);
+    mostrarPocoes();
+    aviso = { texto: 'Você pegou uma poção', tempo: 2 };
+  } else {
+    status.arma++;
+    aviso = { texto: `Sua arma melhorou: +${status.arma}`, tempo: 2 };
+  }
+  salvar();
+}
+let golpes = [];
 const menu = document.getElementById('menu');
 
 function salvar() {
@@ -193,6 +198,7 @@ function atualizar(dt) {
   if (raio && (raio.tempo -= dt) <= 0) raio = null;
   aviso.tempo -= dt;
   avisoChefe -= dt;
+  if (online) return;                        // o servidor cuida dos monstros e itens
   pegarItens();
   status.espera -= dt;
   monstros.forEach((m, i) => {
@@ -290,6 +296,23 @@ function desenharMonstros() {
     caixa('#ff7a2f', x + 3, y - 4, 4, 4);
     caixa('#c0392b', x - 14, y - 20, 28 * m.vida / m.max, 4);
   }
+  for (const j of outros) {
+    const x = Math.round(j.x - camX), y = Math.round(j.y - camY);
+    caixa(j.classe === 'mago' ? '#3b3f8f' : '#8c2f26', x - 11, y - 6, 22, 24);
+    caixa('#e8c39e', x - 7, y - 18, 14, 12);
+    ctx.fillStyle = '#fff';
+    ctx.font = '13px serif';
+    ctx.fillText(j.nome, x - ctx.measureText(j.nome).width / 2, y - 24);
+  }
+  for (const g of golpes) {
+    if (g.fim < performance.now()) continue;
+    ctx.strokeStyle = g.mago ? '#6fd3ff' : '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    if (g.mago) { ctx.moveTo(g.x0 - camX, g.y0 - camY); ctx.lineTo(g.x - camX, g.y - camY); }
+    else ctx.arc(g.x - camX, g.y - camY, 20, -1, 1);     // corte de espada
+    ctx.stroke();
+  }
   if (raio) {
     ctx.strokeStyle = '#6fd3ff';
     ctx.lineWidth = 4;
@@ -304,6 +327,41 @@ function desenharMonstros() {
   ctx.font = '16px serif';
   ctx.fillText(`Nível ${status.nivel}   XP ${status.xp}/${status.nivel * 100}   Arma +${status.arma || 0}`, 10, tela.height - 24);
   if (aviso.tempo > 0) ctx.fillText(aviso.texto, 10, tela.height - 72);
+}
+
+// ---------- online ----------
+let outros = [];
+const meuNome = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) || 'Viajante';
+function receber(m) {
+  if (m.monstros) {
+    if (monstros[16].morto > 0 && !m.monstros[16].morto) avisoChefe = 4;
+    monstros.splice(0, monstros.length, ...m.monstros);
+    outros = m.jogadores;
+    itens = m.itens;
+    golpes = golpes.filter(g => g.fim > performance.now()).concat(m.golpes.map(g => ({ ...g, fim: performance.now() + 150 })));
+  }
+  if (!classe) return;
+  if (m.pegou) ganhar(m.pegou);
+  if (m.dano && (status.vida -= m.dano) <= 0) {   // morreu: volta ao centro
+    status.vida = 100;
+    status.xp = 0;
+    heroi.x = heroi.y = 720;
+    salvar();
+  }
+  if (m.premio) {
+    status.xp += m.premio.xp;
+    if (status.xp >= status.nivel * 100) { status.xp = 0; status.nivel++; status.vida = 100; }
+    if (m.premio.chefe) aviso = { texto: 'Chefe derrotado! Ele volta em 1 minuto', tempo: 4 };
+    salvar();
+  }
+}
+if (online) {
+  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
+  ws.onmessage = e => receber(JSON.parse(e.data));
+  ws.onclose = () => { outros = []; aviso = { texto: 'Conexão perdida. Reabra o jogo.', tempo: 999 }; };
+  setInterval(() => {
+    if (ws.readyState === 1) ws.send(JSON.stringify({ x: heroi.x, y: heroi.y, classe, nome: meuNome, nivel: status.nivel, arma: status.arma, pocoes: status.pocoes }));
+  }, 66);
 }
 
 let antes = performance.now();
