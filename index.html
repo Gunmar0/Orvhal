@@ -20,8 +20,10 @@
   #escrever[hidden] { display: none; }
   #escrever input { flex: 1; min-width: 0; font: 16px serif; padding: 8px; border-radius: 6px; border: 0; }
   #abrirMissoes { position: fixed; top: 110px; right: 8px; font-size: 14px; padding: 6px 10px; }
-  #viajar { position: fixed; top: 148px; right: 8px; font-size: 14px; padding: 6px 10px; background: #2f5d62; }
-  #viajar[hidden] { display: none; }
+  #abrirLoja { position: fixed; bottom: 130px; right: 12px; background: #8a6a1f; }
+  #loja { position: fixed; left: 16px; right: 16px; top: 30%; max-width: 340px; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #241a20; border: 2px solid #ffd35a; border-radius: 10px; color: #ffd35a; font: 18px serif; text-align: center; }
+  #abrirLoja[hidden], #loja[hidden] { display: none; }
+  #loja button:disabled { opacity: .45; }
   #missoes { position: fixed; top: 186px; right: 8px; padding: 10px 14px; background: #241a20; border: 1px solid #8c2f26; border-radius: 8px; color: #f2efe6; font: 14px/1.8 serif; white-space: pre-line; }
   #missoes[hidden] { display: none; }
   p { position: fixed; top: 8px; width: 100%; margin: 0; text-align: center; color: #e8b070; font: 16px serif; pointer-events: none; }
@@ -39,7 +41,14 @@
   <button>Enviar</button>
 </form>
 <button id="abrirMissoes">Missões</button>
-<button id="viajar" hidden></button>
+<button id="abrirLoja" hidden>Loja</button>
+<div id="loja" hidden>
+  <div id="saldo">Mercador</div>
+  <button data-item="pocao">Poção</button>
+  <button data-item="arma">Arma</button>
+  <button data-item="armadura">Armadura</button>
+  <button id="fecharLoja">Fechar</button>
+</div>
 <div id="missoes" hidden>Abra o jogo online para ver as missões</div>
 <div id="menu">
   <div id="nacoes" hidden>
@@ -119,6 +128,7 @@ const ARTE = {
 ARTE.esqueleto = ['.....kkkk.....', '...kkwwwwkk...', '..kwwwwwwwwk..', '..kwkkwwkkwk..', '..kwkowwokwk..', '...kwwwkwwk...', '....kwkwkk....', '...kkkwwkkk...', '..kwwwwwwwwk..', '..kwkkwwkkwk..', '...k.kwwk.k...', '....kwwwwk....', '....kwk.kwk...', '...kkk...kkk..'];
 ARTE.espectro = ['.....kkkk.....', '...kkzzzzkk...', '..kzzzzzzzzk..', '..kzkkzzkkzk..', '.kzzkkzzkkzzk.', '.kzzzzzzzzzzk.', '.kzzzkkkkzzzk.', 'kzzzzzzzzzzzzk', 'kzkzzzzzzzzkzk', '.k.kzzzzzzk.k.', '...kzzzzzzk...', '...kzzkzzkzk..', '....kk.kk.k...', '..............'];
 ARTE.rei = ['.y..y.yy.y..y.', '.yy.yyyyyy.yy.', '.yyyyryyryyyy.', '..kkkkkkkkkk..', '.kwwwwwwwwwwk.', '.kwkkkwwkkkwk.', '.kwkzkwwkzkwk.', '..kwwwkkwwwk..', '...kwkwkwkk...', '.uukkkkkkkkuu.', 'uuuukwwwwkuuuu', 'uuukwkyykwkuuu', 'uukkwwwwwwkkuu', 'kkk..kk.kk.kkk'];
+ARTE.mercador = ['.....kkkk.....', '....kbbbbk....', '..kkbbbbbbkk..', '..kbbbbbbbbk..', '...kssssssk...', '...kskssksk...', '...kswwwwsk...', '..kkkwwwwkkk..', '.kmmmmwwmmmmk.', '.kmmmmmmmmmmk.', '.kskmyyyymksk.', '...kmyyyymk...', '...kmmmmmmk...', '...kkk..kkk...'];
 const IMAGENS = {};
 for (const nome in ARTE) {
   const img = document.createElement('canvas');
@@ -406,6 +416,7 @@ function desenharMonstros() {
     ctx.arc(b.x - camX, b.y - camY, 120, 0, 7);
     ctx.stroke();
   }
+  for (const b of Object.values(BASES)) if (online) desenharBase(b, camX, camY);
   for (const i of itens) {
     const x = Math.round(i.x - camX), y = Math.round(i.y - camY);
     sprite(i.tipo, x, y);
@@ -445,6 +456,12 @@ function desenharMonstros() {
     ctx.fillText(`Brasa ${placar.brasa}`, 10, 40);
     ctx.fillStyle = BASES.pacto.cor;
     ctx.fillText(`Cinzas ${placar.pacto}`, 80, 40);
+  }
+  desenharMoedas(camX, camY);
+  if (online && classe) {
+    ctx.font = '16px serif';
+    ctx.fillStyle = '#ffd35a';
+    ctx.fillText(`Ouro ${status.ouro || 0}   Armadura +${status.armadura || 0}`, 10, tela.height - 6);
   }
   if (raio) {
     ctx.strokeStyle = '#6fd3ff';
@@ -507,18 +524,93 @@ function mostrarMissoes(p) {
 
 // ---------- viagem entre os mapas ----------
 let mapa = 0;
-const botaoViajar = document.getElementById('viajar');
-botaoViajar.onclick = () => {
-  if (mapa === 0 && status.nivel < 3) { aviso = { texto: 'As Criptas exigem nível 3', tempo: 3 }; return; }
-  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ viajar: mapa ? 0 : 1 }));
-};
-setInterval(() => {                 // o botão só aparece dentro da base
+// ---------- portal e loja ----------
+let portalAberto = false, ultimaViagem = 0, moedas = [];
+const loja = document.getElementById('loja');
+const abrirLoja = document.getElementById('abrirLoja');
+const enviarServidor = dados => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(dados)); };
+const portalLiberado = () => mapa === 1 || (portalAberto && status.nivel >= 3);
+const pertoDe = (dy, raio) => {
   const b = BASES[nacao];
-  botaoViajar.hidden = !(online && classe && b && Math.hypot(heroi.x - b.x, heroi.y - b.y) < 110);
-  botaoViajar.textContent = mapa ? 'Voltar ao campo' : 'Ir às Criptas';
-}, 200);
+  return !!(online && classe && b && Math.hypot(heroi.x - b.x, heroi.y - (b.y + dy)) < raio);
+};
+function atualizarLoja() {
+  const { ouro = 0, pocoes = 0, arma = 0, armadura = 0 } = status;
+  document.getElementById('saldo').textContent = `Mercador | Seu ouro: ${ouro}`;
+  const ofertas = {
+    pocao: ['Poção', pocoes < 5 ? 25 : null],
+    arma: [`Afiar arma (+${arma + 1})`, arma < 10 ? 80 * (arma + 1) : null],
+    armadura: [`Armadura (+${armadura + 1})`, armadura < 5 ? 100 * (armadura + 1) : null]
+  };
+  loja.querySelectorAll('button[data-item]').forEach(b => {
+    const [nome, preco] = ofertas[b.dataset.item];
+    const texto = preco === null ? `${nome.split(' (')[0]}: no máximo` : `${nome}: ${preco} ouro`;
+    if (b.textContent !== texto) b.textContent = texto;
+    b.disabled = preco === null || ouro < preco;
+  });
+}
+loja.querySelectorAll('button[data-item]').forEach(b => b.onclick = () => enviarServidor({ comprar: b.dataset.item }));
+document.getElementById('fecharLoja').onclick = () => loja.hidden = true;
+abrirLoja.onclick = () => { loja.hidden = !loja.hidden; atualizarLoja(); };
+setInterval(() => {
+  const noMercador = pertoDe(80, 60);
+  abrirLoja.hidden = !noMercador;
+  if (!noMercador) loja.hidden = true;
+  else atualizarLoja();
+  if (pertoDe(-80, 28) && Date.now() - ultimaViagem > 2000) {   // entrou no portal
+    ultimaViagem = Date.now();
+    if (portalLiberado()) enviarServidor({ viajar: mapa ? 0 : 1 });
+    else {
+      const falta = [status.nivel < 3 && 'nível 3', !portalAberto && '10 Cinzentos e o chefe (missões)'].filter(Boolean).join(' e ');
+      aviso = { texto: `Portal fechado. Falta: ${falta}`, tempo: 4 };
+    }
+  }
+}, 100);
+
+function desenharBase(b, camX, camY) {        // portal girando e mercador
+  const x = b.x - camX, y = b.y - 80 - camY, t = performance.now() / 1000;
+  const cor = portalLiberado() ? '111, 211, 255' : '130, 120, 130';
+  ctx.fillStyle = `rgba(${cor}, ${0.25 + 0.1 * Math.sin(t * 3)})`;
+  ctx.beginPath();
+  ctx.ellipse(x, y, 22, 30, 0, 0, 7);
+  ctx.fill();
+  ctx.strokeStyle = `rgb(${cor})`;
+  ctx.lineWidth = 3;
+  for (let i = 0; i < 3; i++) {                // arcos em espiral
+    ctx.beginPath();
+    ctx.ellipse(x, y, 22 - i * 6, 30 - i * 8, 0, t * (2 + i) + i, t * (2 + i) + i + 4);
+    ctx.stroke();
+  }
+  ctx.fillStyle = `rgb(${cor})`;
+  for (let i = 0; i < 6; i++) {                // faíscas subindo
+    const f = (t * 0.7 + i / 6) % 1;
+    ctx.fillRect(x + Math.sin(i * 2.4 + t) * 20, y + 28 - f * 60, 3, 3);
+  }
+  sprite('mercador', b.x - camX, b.y + 80 - camY + Math.round(Math.sin(t * 2)));
+  ctx.font = '13px serif';
+  ctx.fillStyle = '#ffd35a';
+  ctx.fillText('Mercador', b.x - camX - 25, b.y + 80 - camY - 28);
+}
+function desenharMoedas(camX, camY) {
+  const agora = performance.now();
+  moedas = moedas.filter(m => agora - m.inicio < 1100);
+  for (const m of moedas) {
+    const f = (agora - m.inicio) / 1100;
+    for (let i = -2; i <= 2; i++) {            // moedas saltando e caindo
+      const x = m.x - camX + i * 22 * f, y = m.y - camY - Math.sin(Math.min(1, f * 1.4) * Math.PI) * (30 + Math.abs(i) * 6);
+      caixa('#0b0609', x - 4, y - 4, 8, 8);
+      caixa('#ffd35a', x - 3, y - 3, 6, 6);
+    }
+    ctx.fillStyle = '#ffd35a';
+    ctx.font = '15px serif';
+    ctx.fillText(`+${m.valor} ouro`, m.x - camX - 24, m.y - camY - 44 - f * 20);
+  }
+}
 
 function receber(m) {
+  if (m.portal !== undefined) portalAberto = m.portal;
+  if (m.portalAberto) aviso = { texto: 'Missões cumpridas: o portal aceita você (nível 3)', tempo: 5 };
+  if (m.caiuOuro) moedas.push({ ...m.caiuOuro, inicio: performance.now() });
   if (classe && m.mapa !== undefined && m.mapa !== mapa) {
     mapa = m.mapa;
     irParaBase();
@@ -540,11 +632,11 @@ function receber(m) {
   }
   if (!classe) return;
   if (m.eu && m.eu.classe === classe) {          // o servidor manda a sua ficha
-    const { nivel, xp, arma, pocoes, vida } = m.eu;
+    const { nivel, xp, arma, pocoes, vida, ouro, armadura } = m.eu;
     if (status.sinc && pocoes > status.pocoes) aviso = { texto: 'Você pegou uma poção', tempo: 2 };
     if (status.sinc && arma > status.arma) aviso = { texto: `Sua arma melhorou: +${arma}`, tempo: 2 };
     status.sinc = true;
-    Object.assign(status, { nivel, xp, arma, pocoes, vida });
+    Object.assign(status, { nivel, xp, arma, pocoes, vida, ouro, armadura });
     mostrarPocoes();
   }
   if (m.corrigir) { heroi.x = m.corrigir.x; heroi.y = m.corrigir.y; }

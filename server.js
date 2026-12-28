@@ -39,11 +39,11 @@ const naBase = (x, y) => Object.values(BASES).some(b => Math.hypot(x - b.x, y - 
 // mapa 0: campo | mapa 1: Criptas de Vhar. Cada um tem 16 monstros e 1 chefe
 const NIVEL_CRIPTAS = 3;
 const TIPOS = {
-  cinzento:  { vida: 40,  dano: 7,  vel: 70, xp: 25,  missao: 'cinzentos' },
-  chefe:     { vida: 400, dano: 18, vel: 70, xp: 200, missao: 'chefe' },
-  esqueleto: { vida: 80,  dano: 12, vel: 60, xp: 45,  missao: 'esqueletos' },
-  espectro:  { vida: 60,  dano: 10, vel: 95, xp: 45,  missao: 'espectros' },
-  rei:       { vida: 900, dano: 28, vel: 70, xp: 400, missao: 'chefe' }
+  cinzento:  { vida: 40,  dano: 7,  vel: 70, xp: 25,  ouro: 5,   missao: 'cinzentos' },
+  chefe:     { vida: 400, dano: 18, vel: 70, xp: 200, ouro: 100, missao: 'chefe' },
+  esqueleto: { vida: 80,  dano: 12, vel: 60, xp: 45,  ouro: 10,  missao: 'esqueletos' },
+  espectro:  { vida: 60,  dano: 10, vel: 95, xp: 45,  ouro: 12,  missao: 'espectros' },
+  rei:       { vida: 900, dano: 28, vel: 70, xp: 400, ouro: 250, missao: 'chefe' }
 };
 function criar(i) {
   const mapa = Math.floor(i / 17), k = i % 17;
@@ -61,6 +61,23 @@ function criar(i) {
 }
 const monstros = Array.from({ length: 34 }, (_, i) => criar(i));
 const enviar = (ws, dados) => { if (ws.readyState === 1) ws.send(JSON.stringify(dados)); };
+
+// ---------- loja e portal ----------
+const PRECOS = {               // preço do próximo nível de cada item
+  pocao: f => f.pocoes < 5 ? 25 : null,
+  arma: f => f.arma < 10 ? 80 * (f.arma + 1) : null,
+  armadura: f => f.armadura < 5 ? 100 * (f.armadura + 1) : null
+};
+const NOMES = { pocao: 'pocoes', arma: 'arma', armadura: 'armadura' };
+const defesa = (j, dano) => Math.round(dano * (1 - 0.08 * j.ficha.armadura));  // 8% por nível
+const perTo = (j, dy, raio) => Math.hypot(j.x - BASES[j.nacao].x, j.y - (BASES[j.nacao].y + dy)) < raio;
+
+function liberarPortal(ws, j) {  // vale para sempre depois de conquistado
+  if (j.portal || j.missoes.cinzentos < MISSOES.cinzentos.meta || j.missoes.chefe < 1) return;
+  j.portal = true;
+  j.portalMudou = true;
+  enviar(ws, { portalAberto: true });
+}
 
 // ---------- missões diárias ----------
 const MISSOES = {
@@ -90,6 +107,7 @@ function avancar(ws, j, nome) {
     darXP(j, xp);
     enviar(ws, { missaoFeita: xp });
   }
+  liberarPortal(ws, j);
 }
 
 function premiar(m) {            // todos que bateram no monstro ganham
@@ -99,6 +117,8 @@ function premiar(m) {            // todos que bateram no monstro ganham
     const f = j.ficha;
     if (!f) continue;
     darXP(j, TIPOS[m.tipo].xp);
+    f.ouro += TIPOS[m.tipo].ouro;
+    enviar(ws, { caiuOuro: { x: m.x, y: m.y, valor: TIPOS[m.tipo].ouro } });
     avancar(ws, j, TIPOS[m.tipo].missao);
     if (m.chefe) enviar(ws, { chefeCaiu: true });
   }
@@ -169,7 +189,7 @@ function atualizarMonstro(m, i, dt) {
     m.bx = (alvo.x - m.x) / (dist || 1);    // direção do bote, para a animação
     m.by = (alvo.y - m.y) / (dist || 1);
     const j = jogadores.get(ws);
-    j.vida -= m.dano;
+    j.vida -= defesa(j, m.dano);
     if (j.vida <= 0) {          // morreu: perde o XP do nível e volta ao centro
       j.vida = 100;
       j.ficha.xp = 0;
@@ -192,7 +212,7 @@ function duelar(j) {             // devolve true se havia um rival ao alcance
   if (!rival) return false;
   const [ws, o] = rival;
   j.espera = mago ? 0.9 : 0.6;
-  o.vida -= Math.round(((mago ? 10 : 8) + j.ficha.nivel * 2 + j.ficha.arma * 2) / 2);
+  o.vida -= defesa(o, ((mago ? 10 : 8) + j.ficha.nivel * 2 + j.ficha.arma * 2) / 2);
   golpes.push({ x0: j.x, y0: j.y, x: o.x, y: o.y, mago, mapa: j.mapa });
   if (o.vida > 0) return true;
 
@@ -246,7 +266,9 @@ function validar(initData) {     // confere a assinatura enviada pelo Telegram
 // ---------- banco de dados ----------
 const pronto = banco ? banco.query(`CREATE TABLE IF NOT EXISTS fichas (
   telegram_id BIGINT, classe TEXT, nivel INT, xp INT, arma INT, pocoes INT,
-  PRIMARY KEY (telegram_id, classe))`) : Promise.resolve();
+  PRIMARY KEY (telegram_id, classe))`)
+  .then(() => banco.query('ALTER TABLE fichas ADD COLUMN IF NOT EXISTS ouro INT NOT NULL DEFAULT 0'))
+  .then(() => banco.query('ALTER TABLE fichas ADD COLUMN IF NOT EXISTS armadura INT NOT NULL DEFAULT 0')) : Promise.resolve();
 const prontoNacao = banco ? pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS nacoes (telegram_id BIGINT PRIMARY KEY, nacao TEXT)')) : Promise.resolve();
 prontoNacao.catch(e => console.error('Tabela de nações:', e.message));
 async function carregarNacao(telegramId) {
@@ -256,13 +278,13 @@ async function carregarNacao(telegramId) {
   return r.rows[0] ? r.rows[0].nacao : null;
 }
 pronto.catch(e => console.error('Não consegui abrir o banco:', e.message));
-const nova = () => ({ nivel: 1, xp: 0, arma: 0, pocoes: 0 });
+const nova = () => ({ nivel: 1, xp: 0, arma: 0, pocoes: 0, ouro: 0, armadura: 0 });
 
 async function carregar(telegramId) {
   const fichas = { guerreiro: nova(), mago: nova() };
   if (!banco || !telegramId) return fichas;
   await pronto;
-  const r = await banco.query('SELECT classe, nivel, xp, arma, pocoes FROM fichas WHERE telegram_id = $1', [telegramId]);
+  const r = await banco.query('SELECT classe, nivel, xp, arma, pocoes, ouro, armadura FROM fichas WHERE telegram_id = $1', [telegramId]);
   for (const { classe, ...f } of r.rows) fichas[classe] = f;
   return fichas;
 }
@@ -277,8 +299,26 @@ async function carregarMissoes(telegramId) {
   return m && m.dia === hoje() ? { ...missoesNovas(), ...m } : missoesNovas();
 }
 
+const tabelaPortais = banco ? pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS portais (telegram_id BIGINT PRIMARY KEY)')) : Promise.resolve();
+tabelaPortais.catch(e => console.error('Tabela de portais:', e.message));
+async function carregarPortal(telegramId) {
+  if (!banco || !telegramId) return false;
+  await tabelaPortais;
+  const r = await banco.query('SELECT 1 FROM portais WHERE telegram_id = $1', [telegramId]);
+  return r.rows.length > 0;
+}
+
 async function salvar(j) {
   if (!banco || !j.telegramId) return;
+  if (j.portalMudou) {
+    j.portalMudou = false;
+    try {
+      await banco.query('INSERT INTO portais VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING', [j.telegramId]);
+    } catch (e) {
+      j.portalMudou = true;
+      console.error('Erro ao salvar portal:', e.message);
+    }
+  }
   if (j.missoesMudou) {
     j.missoesMudou = false;
     try {
@@ -293,9 +333,10 @@ async function salvar(j) {
     j.mudou.delete(classe);
     const f = j.fichas[classe];
     try {
-      await banco.query(`INSERT INTO fichas VALUES ($1, $2, $3, $4, $5, $6)
-        ON CONFLICT (telegram_id, classe) DO UPDATE SET nivel = $3, xp = $4, arma = $5, pocoes = $6`,
-        [j.telegramId, classe, f.nivel, f.xp, f.arma, f.pocoes]);
+      await banco.query(`INSERT INTO fichas (telegram_id, classe, nivel, xp, arma, pocoes, ouro, armadura)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        ON CONFLICT (telegram_id, classe) DO UPDATE SET nivel = $3, xp = $4, arma = $5, pocoes = $6, ouro = $7, armadura = $8`,
+        [j.telegramId, classe, f.nivel, f.xp, f.arma, f.pocoes, f.ouro, f.armadura]);
     } catch (e) {
       j.mudou.add(classe);        // tenta de novo depois
       console.error('Erro ao salvar:', e.message);
@@ -331,11 +372,13 @@ wss.on('connection', ws => {
         const fichas = await carregar(telegramId);
         const nacao = await carregarNacao(telegramId);
         const missoes = await carregarMissoes(telegramId);
+        const portal = await carregarPortal(telegramId);
         if (ws.readyState !== 1) return;
-        jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, mapa: 0, mudou: new Set(), x: 720, y: 720, vida: 100,
+        jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, portal, mapa: 0, mudou: new Set(), x: 720, y: 720, vida: 100,
           espera: 0, ignorar: 0, classe: null, ficha: null,
           nome: String((user && user.first_name) || 'Viajante').slice(0, 16) });
         enviar(ws, { entrou: { nacao } });
+        liberarPortal(ws, jogadores.get(ws));
         if (!telegramId || !banco) enviar(ws, { convidado: true });
         return;
       }
@@ -357,10 +400,20 @@ wss.on('connection', ws => {
         for (const c of jogadores.keys()) enviar(c, { fala: { nome: j.nome, nacao: j.nacao, texto } });
         return;
       }
-      if (m.viajar !== undefined) {              // só se viaja de dentro da base
+      if (m.comprar !== undefined) {             // só perto do mercador
+        const item = String(m.comprar);
+        if (!j.ficha || !Object.hasOwn(PRECOS, item) || !perTo(j, 80, 90)) return;
+        const preco = PRECOS[item](j.ficha);
+        if (preco === null || j.ficha.ouro < preco) return;
+        j.ficha.ouro -= preco;
+        j.ficha[NOMES[item]]++;
+        j.mudou.add(j.classe);
+        return;
+      }
+      if (m.viajar !== undefined) {              // só atravessando o portal
         const destino = m.viajar === 1 ? 1 : 0;
-        if (!j.classe || destino === j.mapa || !naBase(j.x, j.y)) return;
-        if (destino === 1 && j.ficha.nivel < NIVEL_CRIPTAS) return;
+        if (!j.classe || destino === j.mapa || !perTo(j, -80, 70)) return;
+        if (destino === 1 && (j.ficha.nivel < NIVEL_CRIPTAS || !j.portal)) return;
         j.mapa = destino;
         Object.assign(j, BASES[j.nacao]);
         j.ignorar = Date.now() + 500;
@@ -414,7 +467,7 @@ setInterval(() => {
     if (!eu) continue;
     const outros = todos.filter(j => j !== eu && j.mapa === eu.mapa).map(({ id, x, y, classe, nome, nacao, vida }) => ({ id, x, y, classe, nome, nacao, vida }));
     const ficha = eu.ficha && { ...eu.ficha, vida: eu.vida, classe: eu.classe };
-    enviar(c, { mapa: eu.mapa, monstros: listas[eu.mapa], jogadores: outros, placar, eu: ficha,
+    enviar(c, { portal: eu.portal, mapa: eu.mapa, monstros: listas[eu.mapa], jogadores: outros, placar, eu: ficha,
       itens: itens.filter(i => i.mapa === eu.mapa), golpes: golpes.filter(g => g.mapa === eu.mapa),
       missoes: eu.missoes.dia === hoje() ? eu.missoes : missoesNovas() });
   }
