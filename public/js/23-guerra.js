@@ -29,7 +29,9 @@ receber = m => {
   receberSemGuerra(m);
   if (m.premioGuerra) {
     const p = m.premioGuerra;
-    aviso = { texto: `Prêmio da guerra: +${p.ouro} ouro, +${p.xp} XP${p.pocoes ? `, +${p.pocoes} poções` : ''}`, tempo: 8 };
+    const pocoes = p.pocoes ? `, +${p.pocoes} ${p.pocoes === 1 ? 'poção' : 'poções'}` : '';
+    const motivo = p.semRival ? 'Sem adversários: prêmio de empate\n' : '';
+    aviso = { texto: `${motivo}Prêmio da guerra: +${p.ouro} ouro, +${p.xp} XP${pocoes}`, tempo: 8 };
     status.sinc = false;               // não deixa o aviso de "pegou poção" cobrir o prêmio
   }
   if (m.guerra === undefined) return;

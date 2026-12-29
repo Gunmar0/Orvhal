@@ -103,12 +103,14 @@ function terminar() {
     const p = quem.get(chaveDe(j));
     if (!p || !j.ficha || (p.tempo < PARTICIPAR && !p.abates && !p.entregas)) continue;
     let resultado = !vencedor ? 'empate' : j.nacao === vencedor ? 'vitoria' : 'derrota';
-    if (resultado === 'vitoria' && !houveRival) resultado = 'empate';   // sem adversário, prêmio menor
+    const semRival = resultado === 'vitoria' && !houveRival;
+    if (semRival) resultado = 'empate';   // sem adversário, prêmio menor
     const premio = PREMIOS[resultado];
     j.ficha.ouro += premio.ouro;
-    j.ficha.pocoes = Math.max(j.ficha.pocoes, Math.min(5, j.ficha.pocoes + premio.pocoes));
+    const antes = j.ficha.pocoes;
+    j.ficha.pocoes = Math.max(antes, Math.min(5, antes + premio.pocoes));   // no máximo 5
     darXP(j, premio.xp);
-    enviar(ws, { premioGuerra: premio });
+    enviar(ws, { premioGuerra: { ...premio, pocoes: j.ficha.pocoes - antes, semRival } });
   }
   ultima = { fase: 'fim', vencedor, brasa: a, pacto: b, ate: Date.now() + 60000 };
   guerra = null;
