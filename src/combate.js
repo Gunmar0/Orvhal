@@ -1,17 +1,16 @@
 // ataques, duelos entre nações e habilidades
 const { BASES, naBase, dist } = require('./mapa');
-const { HABILIDADES, EVOLUCOES } = require('./regras');
+const { HABILIDADES, EVOLUCOES, BONUS } = require('./regras');
 const { jogadores, mundo, enviar, vidaMax } = require('./estado');
 const { darXP, avancar } = require('./progresso');
 const { monstros, criar, premiar } = require('./monstros');
 const { defesa } = require('./itens');
 const { companheiros } = require('./grupo');
 const guerra = require('./guerra');
-const { BONUS_ARMA } = require('./raros');
 
 const abates = new Map();                       // evita ganhar XP do mesmo rival em sequência
 
-const poder = j => ((j.classe === 'mago' ? 10 : 8) + j.ficha.nivel * 2 + j.ficha.arma * 2) * BONUS_ARMA[j.ficha.arma_rara || 0];
+const poder = j => ((j.classe === 'mago' ? 10 : 8) + j.ficha.nivel * 2 + j.ficha.arma * 2) * BONUS.arma[j.ficha.arma_rara || 0] * BONUS.amuleto[j.ficha.amuleto_rara || 0];
 const forca = j => Math.round(poder(j) * (Date.now() < (j.furia || 0) ? (j.furiaForte ? 1.9 : 1.6) : 1));   // Fúria: +60% (evoluída: +90%)
 const rivaisDe = j => [...jogadores].filter(([, o]) => o.classe && o.mapa === j.mapa && o.nacao !== j.nacao && !naBase(o.x, o.y));
 

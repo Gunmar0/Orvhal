@@ -1,6 +1,6 @@
 // experiência, missões e portal
-const { MAPAS, MISSOES, NIVEL_MAX, xpPara, vidaMaxima, hoje, missoesNovas } = require('./regras');
-const { enviar } = require('./estado');
+const { MAPAS, MISSOES, NIVEL_MAX, xpPara, hoje, missoesNovas } = require('./regras');
+const { enviar, vidaMax } = require('./estado');
 
 // abre o portal de cada mapa cujas missões foram feitas; vale para sempre
 function liberarPortal(ws, j) {
@@ -16,7 +16,7 @@ function darXP(j, xp) {
   const f = j.ficha;
   if (f.nivel >= NIVEL_MAX) return;
   f.xp += xp;
-  if (f.xp >= xpPara(f.nivel)) { f.xp = 0; f.nivel++; j.vida = vidaMaxima(f.nivel); }
+  if (f.xp >= xpPara(f.nivel)) { f.xp = 0; f.nivel++; j.vida = vidaMax(j); }
   j.mudou.add(j.classe);
 }
 

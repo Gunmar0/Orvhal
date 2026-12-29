@@ -7,9 +7,10 @@ const grupos = require('./grupo');
 const guerra = require('./guerra');
 const aviso = require('./aviso');
 const raros = require('./raros');
+const inventario = require('./inventario');
 const { POR_MAPA, BASES, BLOCO, TAMANHO, livre } = require('./mapa');
 const { monstros, criar } = require('./monstros');
-const { MAPAS, NIVEL_MAX } = require('./regras');
+const { MAPAS, NIVEL_MAX, PECAS, MOCHILA, nomeItem } = require('./regras');
 const REGIOES = MAPAS.map(m => m.chave);
 const LISTA = REGIOES.join('|');
 const chefeDe = mapa => mapa * POR_MAPA + POR_MAPA - 1;
@@ -111,6 +112,21 @@ const comandoItem = (coluna, nome, max) => ({ uso: `nick classe valor (0 a ${max
     return `${j.nome} (${c}): ${nome} = ${n}.${nota(await mudarFicha(j.id, c, coluna, n))}`;
   } });
 
+function pecaDe(texto) {
+  const p = String(texto || '').toLowerCase();
+  if (!PECAS.includes(p)) throw new Uso(`A peça é ${PECAS.join(', ')}.`);
+  return p;
+}
+// altera os itens de uma classe com o jogador fora do jogo
+async function mudarMochila(id, classe, mudar) {
+  const caiu = await derrubar(id, 'Seus itens foram ajustados. Abra o jogo de novo.');
+  const fichas = await banco.carregar(id), f = fichas[classe];
+  const resultado = mudar(f);
+  inventario.sincronizar(f);
+  await banco.salvar({ telegramId: id, fichas, mudou: new Set([classe]) });
+  return { caiu, resultado };
+}
+
 // ---------- os comandos ----------
 const COMANDOS = {
   ajuda: { grupo: 'Consultar', uso: '', texto: 'mostra esta lista', fazer: async (args, ctx) => ajuda(ctx.mod) },
@@ -131,7 +147,7 @@ const COMANDOS = {
     const j = await jogadorDe(quem, ctx);
     for (const [, o] of online(j.id)) await banco.salvar(o);
     const nacao = await banco.carregarNacao(j.id), abertos = await banco.carregarLiberados(j.id), fichas = await banco.carregar(j.id);
-    const linhas = CLASSES.map(c => { const f = fichas[c]; return `${c}: nv ${f.nivel} (${f.xp} XP) · ouro ${f.ouro} · arma +${f.arma} · armadura +${f.armadura} · poções ${f.pocoes} · fragmentos ${f.fragmentos} · raros: arma ${f.arma_rara}, armadura ${f.armadura_rara}`; });
+    const linhas = CLASSES.map(c => { const f = fichas[c]; return `${c}: nv ${f.nivel} (${f.xp} XP) · ouro ${f.ouro} · arma +${f.arma} · armadura +${f.armadura} · poções ${f.pocoes} · fragmentos ${f.fragmentos} · itens: ${f.mochila.length} (veja /inventario)`; });
     const mudo = moderacao.minutosSilenciado(j.id);
     return `${j.nome} · ${j.id}\n${NACOES[nacao] || 'sem nação'} · ${online(j.id).length ? 'online' : 'offline'} · portais: ${MAPAS.filter((_, i) => abertos.has(i)).map(m => m.chave).join(', ') || 'nenhum'}${mudo ? ` · silenciado ${mudo} min` : ''}${await banido(j.id) ? ' · BANIDO' : ''}\n${linhas.join('\n')}`;
   } },
@@ -179,12 +195,39 @@ const COMANDOS = {
     await mudarFicha(j.id, c, 'fragmentos', novo);
     return `${j.nome} (${c}): fragmentos ${atual} → ${novo}.${nota(caiu)}`;
   } },
-  raro: { grupo: 'Personagem', uso: 'nick classe arma|armadura 0-3', texto: 'item raro (0 nenhum, 1 raro, 2 épico, 3 lendário)', async fazer([quem, classe, peca, valor], ctx) {
-    const j = await jogadorDe(quem, ctx), c = classeDe(classe);
-    if (!['arma', 'armadura'].includes(peca)) throw new Uso('A peça é arma ou armadura.');
-    const n = inteiro(valor, 0, 3);
-    const caiu = await mudarFicha(j.id, c, peca + '_rara', n);
-    return `${j.nome} (${c}): ${n ? raros.nomeDe(c, peca, n) : 'sem ' + peca + ' rara'}.${nota(caiu)}`;
+  raro: { grupo: 'Itens', uso: 'nick classe peça 0-3', texto: 'define o item equipado (0 nenhum, 1 raro, 2 épico, 3 lendário)', async fazer([quem, classe, peca, valor], ctx) {
+    const j = await jogadorDe(quem, ctx), c = classeDe(classe), p = pecaDe(peca), n = inteiro(valor, 0, 3);
+    const { caiu } = await mudarMochila(j.id, c, f => {
+      const item = inventario.equipado(f, p);
+      if (!n) f.mochila = f.mochila.filter(i => i !== item);
+      else if (item) item.grau = n;
+      else inventario.adicionar(f, p, n);
+    });
+    return `${j.nome} (${c}): ${n ? nomeItem(c, p, n) + ' equipado' : 'sem ' + p + ' equipado'}.${nota(caiu)}`;
+  } },
+  inventario: { grupo: 'Itens', uso: 'nick', texto: 'mostra os itens do jogador', async fazer([quem], ctx) {
+    const j = await jogadorDe(quem, ctx);
+    for (const [, o] of online(j.id)) await banco.salvar(o);
+    const fichas = await banco.carregar(j.id);
+    return `Itens de ${j.nome}\n\n` + CLASSES.map(c => {
+      const f = fichas[c];
+      const linhas = f.mochila.map(i => `nº ${i.id} · ${nomeItem(c, i.peca, i.grau)}${i.eq ? ' (equipado)' : ''}`);
+      return `${c} (mochila ${inventario.guardados(f)}/${MOCHILA}):\n${linhas.join('\n') || 'nenhum item'}`;
+    }).join('\n\n');
+  } },
+  daritem: { grupo: 'Itens', uso: 'nick classe peça 1-3', texto: 'dá um item (1 raro, 2 épico, 3 lendário)', async fazer([quem, classe, peca, valor], ctx) {
+    const j = await jogadorDe(quem, ctx), c = classeDe(classe), p = pecaDe(peca), n = inteiro(valor, 1, 3);
+    const { caiu, resultado } = await mudarMochila(j.id, c, f => inventario.adicionar(f, p, n));
+    return resultado ? `${j.nome} (${c}) recebeu ${nomeItem(c, p, n)}.${nota(caiu)}` : `A mochila de ${j.nome} está cheia.${nota(caiu)}`;
+  } },
+  tiraritem: { grupo: 'Itens', uso: 'nick classe número', texto: 'remove um item (o número aparece em /inventario)', async fazer([quem, classe, valor], ctx) {
+    const j = await jogadorDe(quem, ctx), c = classeDe(classe), n = inteiro(valor, 1, 1000000);
+    const { caiu, resultado } = await mudarMochila(j.id, c, f => {
+      const item = f.mochila.find(i => i.id === n);
+      if (item) f.mochila.splice(f.mochila.indexOf(item), 1);
+      return item;
+    });
+    return resultado ? `${nomeItem(c, resultado.peca, resultado.grau)} removido de ${j.nome}.${nota(caiu)}` : `Não há item nº ${n}. Veja em /inventario.${nota(caiu)}`;
   } },
   zerardiaria: { grupo: 'Personagem', uso: 'nick', texto: 'libera a recompensa diária de novo (volta ao dia 1)', async fazer([quem], ctx) {
     const j = await jogadorDe(quem, ctx);

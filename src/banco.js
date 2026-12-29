@@ -1,6 +1,7 @@
 // tudo que é guardado no banco de dados (Neon)
 const { Pool } = require('pg');
 const { NIVEL_MAX, hoje, missoesNovas } = require('./regras');
+const inventario = require('./inventario');
 
 // a senha vem do Render (Environment), nunca do código
 const banco = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL }) : null;
@@ -13,7 +14,8 @@ const pronto = banco ? banco.query(`CREATE TABLE IF NOT EXISTS fichas (
   .then(() => banco.query('ALTER TABLE fichas ADD COLUMN IF NOT EXISTS armadura INT NOT NULL DEFAULT 0'))
   .then(() => banco.query('ALTER TABLE fichas ADD COLUMN IF NOT EXISTS fragmentos INT NOT NULL DEFAULT 0'))
   .then(() => banco.query('ALTER TABLE fichas ADD COLUMN IF NOT EXISTS arma_rara INT NOT NULL DEFAULT 0'))
-  .then(() => banco.query('ALTER TABLE fichas ADD COLUMN IF NOT EXISTS armadura_rara INT NOT NULL DEFAULT 0')) : Promise.resolve();
+  .then(() => banco.query('ALTER TABLE fichas ADD COLUMN IF NOT EXISTS armadura_rara INT NOT NULL DEFAULT 0'))
+  .then(() => banco.query('ALTER TABLE fichas ADD COLUMN IF NOT EXISTS mochila TEXT')) : Promise.resolve();
 const prontoNacao = banco ? pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS nacoes (telegram_id BIGINT PRIMARY KEY, nacao TEXT)')) : Promise.resolve();
 prontoNacao.catch(e => console.error('Tabela de nações:', e.message));
 async function carregarNacao(telegramId) {
@@ -26,11 +28,11 @@ pronto.catch(e => console.error('Não consegui abrir o banco:', e.message));
 const nova = () => ({ nivel: 1, xp: 0, arma: 0, pocoes: 0, ouro: 0, armadura: 0, fragmentos: 0, arma_rara: 0, armadura_rara: 0 });
 
 async function carregar(telegramId) {
-  const fichas = { guerreiro: nova(), mago: nova() };
+  const fichas = { guerreiro: inventario.preparar(nova()), mago: inventario.preparar(nova()) };
   if (!banco || !telegramId) return fichas;
   await pronto;
-  const r = await banco.query('SELECT classe, nivel, xp, arma, pocoes, ouro, armadura, fragmentos, arma_rara, armadura_rara FROM fichas WHERE telegram_id = $1', [telegramId]);
-  for (const { classe, ...f } of r.rows) fichas[classe] = { ...f, nivel: Math.min(f.nivel, NIVEL_MAX) };
+  const r = await banco.query('SELECT classe, nivel, xp, arma, pocoes, ouro, armadura, fragmentos, arma_rara, armadura_rara, mochila FROM fichas WHERE telegram_id = $1', [telegramId]);
+  for (const { classe, mochila, ...f } of r.rows) fichas[classe] = inventario.preparar({ ...f, nivel: Math.min(f.nivel, NIVEL_MAX) }, mochila);
   return fichas;
 }
 
@@ -100,11 +102,11 @@ async function salvar(j) {
     j.mudou.delete(classe);
     const f = j.fichas[classe];
     try {
-      await banco.query(`INSERT INTO fichas (telegram_id, classe, nivel, xp, arma, pocoes, ouro, armadura, fragmentos, arma_rara, armadura_rara)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+      await banco.query(`INSERT INTO fichas (telegram_id, classe, nivel, xp, arma, pocoes, ouro, armadura, fragmentos, arma_rara, armadura_rara, mochila)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
         ON CONFLICT (telegram_id, classe) DO UPDATE SET nivel = $3, xp = $4, arma = $5, pocoes = $6, ouro = $7, armadura = $8,
-          fragmentos = $9, arma_rara = $10, armadura_rara = $11`,
-        [j.telegramId, classe, f.nivel, f.xp, f.arma, f.pocoes, f.ouro, f.armadura, f.fragmentos, f.arma_rara, f.armadura_rara]);
+          fragmentos = $9, arma_rara = $10, armadura_rara = $11, mochila = $12`,
+        [j.telegramId, classe, f.nivel, f.xp, f.arma, f.pocoes, f.ouro, f.armadura, f.fragmentos, f.arma_rara, f.armadura_rara, JSON.stringify(f.mochila)]);
     } catch (e) {
       j.mudou.add(classe);        // tenta de novo depois
       console.error('Erro ao salvar:', e.message);

@@ -19,6 +19,9 @@
   <button data-item="armadura">Armadura</button>
   <button data-forjar="arma">Forjar</button>
   <button data-forjar="armadura">Forjar</button>
+  <button data-forjar="elmo">Forjar</button>
+  <button data-forjar="amuleto">Forjar</button>
+  <button id="abrirDesmontar">♻️ Desmontar itens</button>
   <button id="fecharLoja">Fechar</button>
 </div>
 <div id="missoes" hidden>Abra o jogo online para ver as missões</div>
@@ -38,7 +41,7 @@
   <button id="abrirGrupo">Grupo</button>
   <button id="abrirMasmorra">Masmorra</button>
   <button id="abrirGuerra">Guerra</button>
-  <button id="abrirItens">Itens</button>
+  <button id="abrirItens">Inventário</button>
   <button id="abrirDiaria">Diária</button>
   <button id="abrirAjuda">Ajuda</button>
   <button id="trocar">Trocar classe</button>
@@ -113,9 +116,13 @@
 <div id="janelaGuerra" hidden>
   <p>Todo dia às <b>21h</b> (Brasília), por 15 minutos, as nações disputam a <b>Chama de Orvhal</b>, ao norte da cripta. A nação com mais heróis perto da Chama ganha 1 ponto a cada 5 segundos, e cada rival derrubado vale 5. Fique 30 segundos vivo na área para <b>pegar a Chama</b> e leve-a até a base da sua nação: vale 10 pontos. Se cair no caminho, ela volta ao altar. Para ganhar prêmio, fique 60 segundos na Chama, derrube 1 rival ou entregue a Chama: vitória 300 ouro, 200 XP e 2 poções; derrota 100 ouro e 50 XP. Esteja no jogo quando a guerra acabar.</p>
 </div>
+<div id="janelaDesmontar" hidden>
+  <div id="listaDesmontar"></div>
+  <p>O Ferreiro cobra ouro e devolve fragmentos. O item é destruído.</p>
+</div>
 <div id="janelaItens" hidden>
   <div id="listaItens"></div>
-  <p>Fragmentos caem dos monstros, dos chefes e do baú da masmorra. Itens raros caem dos chefes. No Ferreiro você forja e melhora os seus.</p>
+  <p>Toque em um item da mochila para equipar, ou em um equipado para guardar. Itens caem dos chefes. Para desmontar, procure o Ferreiro.</p>
 </div>
 <div id="janelaDiaria" hidden>
   <div id="dias"></div>
@@ -184,5 +191,6 @@
 <script src="js/30-floresta-minas.js"></script>
 <script src="js/31-ceu-coracao.js"></script>
 <script src="js/32-evolucao.js"></script>
+<script src="js/33-inventario.js"></script>
 </body>
 </html>

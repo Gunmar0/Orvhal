@@ -78,3 +78,9 @@ Ficam em `src/admin.js` (lista `COMANDOS`). Mande `/ajuda` ao bot. Só funcionam
 ## Habilidades evoluídas
 - Níveis 20, 30 e 40. Nomes e descrições em `public/mapas.js` (EVOLUCOES); os números em `src/combate.js`.
 - `/recarregar nick` zera a recarga das habilidades e enche a vida.
+
+## Inventário
+- Quatro espaços (arma, armadura, elmo, amuleto) e mochila de 30. Cada classe tem os seus itens.
+- Desmontar só no Ferreiro, pagando ouro. Valores em `public/mapas.js` (seção itens).
+- Itens raros que o jogador já tinha viram itens equipados (coluna `mochila` da tabela `fichas`).
+- Admin: `/inventario nick`, `/daritem`, `/tiraritem`, `/raro`.

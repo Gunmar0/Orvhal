@@ -182,10 +182,17 @@
   #janelaGuerra.janela[hidden] { display: none; }
 
   /* itens raros, fragmentos e recompensa diária */
-  #janelaItens.janela, #janelaDiaria.janela { position: fixed; left: 16px; right: 16px; top: 14%; max-width: 320px; max-height: 70%; overflow-y: auto; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; color: #f2efe6; font: 14px/1.45 serif; text-align: center; z-index: 8; }
-  #janelaItens.janela[hidden], #janelaDiaria.janela[hidden] { display: none; }
-  #janelaItens p, #janelaDiaria p { display: block; position: static; margin: 0; padding: 0; background: none; color: #bfb3a6; font: 13px/1.4 serif; }
-  #listaItens { white-space: pre-line; text-align: left; line-height: 1.7; }
+  #janelaItens.janela, #janelaDesmontar.janela, #janelaDiaria.janela { position: fixed; left: 16px; right: 16px; top: 14%; max-width: 320px; max-height: 70%; overflow-y: auto; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; color: #f2efe6; font: 14px/1.45 serif; text-align: center; z-index: 8; }
+  #janelaItens.janela[hidden], #janelaDesmontar.janela[hidden], #janelaDiaria.janela[hidden] { display: none; }
+  #janelaItens p, #janelaDesmontar p, #janelaDiaria p { display: block; position: static; margin: 0; padding: 0; background: none; color: #bfb3a6; font: 13px/1.4 serif; }
+  #listaItens, #listaDesmontar { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+  #listaItens h4, #listaDesmontar h4 { margin: 4px 0 0; font: bold 13px/1.4 serif; color: #ffd9a0; }
+  .janela button.item { flex: none; display: flex; flex-direction: column; gap: 1px; padding: 7px 10px; text-align: left; background: #3a262c; border-radius: 6px; color: #f2efe6; }
+  .janela button.item b { font: bold 14px/1.25 serif; }
+  .janela button.item small { font: 12px/1.25 serif; color: #bfb3a6; }
+  .janela button.item:disabled { opacity: .55; }
+  #loja { max-height: 68%; overflow-y: auto; }
+  #loja button[hidden] { display: none; }
   #dias { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   #dias span { white-space: pre-line; padding: 6px 2px; border: 2px solid #0b0609; border-radius: 5px; background: #3a262c; font: 12px/1.35 serif; }
   #dias span:last-child { grid-column: span 2; }

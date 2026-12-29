@@ -1,0 +1,94 @@
+// inventário (4 espaços e mochila), forja e desmonte no Ferreiro
+let mochila = [];
+const NOME_PECA = { arma: 'Arma', armadura: 'Armadura', elmo: 'Elmo', amuleto: 'Amuleto' };
+const janelaDesmontar = el('janelaDesmontar');
+janelaDesmontar.classList.add('janela');
+cabecalho(janelaDesmontar, 'armadura', 'Desmontar', () => janelaDesmontar.hidden = true);
+JANELAS.push(janelaDesmontar);
+soUma.observe(janelaDesmontar, { attributes: true, attributeFilter: ['hidden'] });
+
+const nomeDoItem = i => DADOS.nomeItem(classe, i.peca, i.grau);
+function botaoItem(titulo, detalhe, grau, aoTocar) {
+  const b = document.createElement('button'), t = document.createElement('b'), d = document.createElement('small');
+  b.className = 'item';
+  t.textContent = titulo;
+  d.textContent = detalhe;
+  t.style.color = CORES_RARAS[grau];
+  b.append(t, d);
+  if (aoTocar) b.onclick = aoTocar; else b.disabled = true;
+  return b;
+}
+function titulo(texto) { const h = document.createElement('h4'); h.textContent = texto; return h; }
+const ordenados = () => mochila.filter(i => !i.eq).sort((a, b) => b.grau - a.grau || DADOS.PECAS.indexOf(a.peca) - DADOS.PECAS.indexOf(b.peca));
+
+function desenharItens() {
+  const lista = el('listaItens'), chave = `${classe}|${JSON.stringify(mochila)}|${status.fragmentos}`;
+  if (lista.dataset.chave === chave) return;
+  lista.dataset.chave = chave;
+  lista.textContent = '';
+  lista.append(titulo('Equipado'));
+  for (const peca of DADOS.PECAS) {
+    const item = mochila.find(i => i.eq && i.peca === peca);
+    lista.append(item
+      ? botaoItem(nomeDoItem(item), DADOS.TEXTO_BONUS[peca][item.grau], item.grau, () => enviarServidor({ desequipar: peca }))
+      : botaoItem(`${NOME_PECA[peca]}: vazio`, 'nenhum bônus', 0));
+  }
+  const guardados = ordenados();
+  lista.append(titulo(`Mochila ${guardados.length}/${DADOS.MOCHILA} · ${status.fragmentos || 0} fragmentos`));
+  for (const item of guardados)
+    lista.append(botaoItem(nomeDoItem(item), `${DADOS.TEXTO_BONUS[item.peca][item.grau]} · equipar`, item.grau, () => enviarServidor({ equipar: item.id })));
+}
+
+let confirmando = null;                 // desmontar pede dois toques, para não destruir sem querer
+function desenharDesmontar() {
+  const lista = el('listaDesmontar'), chave = `${classe}|${JSON.stringify(mochila)}|${status.ouro}|${confirmando}`;
+  if (lista.dataset.chave === chave) return;
+  lista.dataset.chave = chave;
+  lista.textContent = '';
+  lista.append(titulo(`Seu ouro: ${status.ouro || 0}`));
+  const guardados = ordenados();
+  if (!guardados.length) lista.append(titulo('Nada na mochila para desmontar'));
+  for (const item of guardados) {
+    const taxa = DADOS.TAXA_DESMONTE[item.grau], ganho = DADOS.FRAGMENTOS_DESMONTE[item.grau];
+    const certeza = confirmando === item.id, pode = (status.ouro || 0) >= taxa;
+    lista.append(botaoItem(nomeDoItem(item), certeza ? 'Toque de novo para destruir' : `paga ${taxa} ouro, recebe ${ganho} fragmentos`, item.grau,
+      pode ? () => {
+        if (!certeza) confirmando = item.id;
+        else { confirmando = null; enviarServidor({ desmontar: item.id }); }
+        desenharDesmontar();
+      } : null));
+  }
+}
+el('abrirDesmontar').onclick = () => { confirmando = null; janelaDesmontar.hidden = false; desenharDesmontar(); };
+el('abrirItens').onclick = () => { desenharItens(); janelaItens.hidden = false; };
+
+// forja: cada espaço tem um botão, só no Ferreiro
+const botoesForja = [...loja.querySelectorAll('button[data-forjar]')];
+botoesForja.forEach(b => b.onclick = () => enviarServidor({ forjar: b.dataset.forjar }));
+const lojaSemForja = atualizarLoja;
+atualizarLoja = () => {
+  lojaSemForja();
+  el('abrirDesmontar').hidden = atendente === MERCADOR;
+  for (const b of botoesForja) {
+    const peca = b.dataset.forjar, grau = status[peca + '_rara'] || 0, custo = DADOS.FORJA[grau];
+    const texto = custo ? `⚒️ ${DADOS.nomeItem(classe, peca, grau + 1)}\n${custo.fragmentos} fragmentos + ${custo.ouro} ouro` : `${DADOS.nomeItem(classe, peca, 3)}: no máximo`;
+    if (b.textContent !== texto) b.textContent = texto;
+    b.disabled = !custo || (status.ouro || 0) < custo.ouro || (status.fragmentos || 0) < custo.fragmentos;
+  }
+};
+
+const receberSemMochila = receber;
+receber = m => {
+  receberSemMochila(m);
+  if (classe && m.eu && m.eu.classe === classe) {
+    const { elmo_rara, amuleto_rara } = m.eu;
+    Object.assign(status, { elmo_rara, amuleto_rara });
+    if (m.eu.mochila) mochila = m.eu.mochila;
+  }
+};
+setInterval(() => {
+  if (!janelaDesmontar.hidden) {
+    if (atendente !== FERREIRO || !pertoDe(80, 90, FERREIRO.dx)) janelaDesmontar.hidden = true;
+    else desenharDesmontar();
+  }
+}, 300);

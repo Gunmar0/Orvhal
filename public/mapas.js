@@ -120,7 +120,32 @@
       { nivel: 40, nome: 'Meteoro Supremo', texto: 'cratera bem maior e dano devastador' }]
   };
 
-  const dados = { EVOLUCOES, MAPAS, TIPOS, MISSOES, NIVEL_MAX, xpPara, vidaMaxima, limiteArma, limiteArmadura, protecao, PRECOS };
+  // ---------- itens ----------
+  const PECAS = ['arma', 'armadura', 'elmo', 'amuleto'];
+  const BONUS = {      // efeito por raridade: nenhum, raro, épico, lendário
+    arma:     [1, 1.10, 1.20, 1.35],    // multiplica o dano
+    armadura: [1, 0.95, 0.90, 0.82],    // multiplica o dano recebido
+    elmo:     [1, 1.05, 1.10, 1.18],    // multiplica a vida máxima
+    amuleto:  [1, 1.04, 1.08, 1.14]     // multiplica o dano
+  };
+  const TEXTO_BONUS = {
+    arma: ['', '+10% de dano', '+20% de dano', '+35% de dano'],
+    armadura: ['', '-5% de dano recebido', '-10% de dano recebido', '-18% de dano recebido'],
+    elmo: ['', '+5% de vida', '+10% de vida', '+18% de vida'],
+    amuleto: ['', '+4% de dano', '+8% de dano', '+14% de dano']
+  };
+  const MOCHILA = 30;                                   // lugares, sem contar o que está equipado
+  const TAXA_DESMONTE = [0, 500, 1500, 4000];           // ouro cobrado pelo Ferreiro
+  const FRAGMENTOS_DESMONTE = [0, 8, 20, 50];
+  const FORJA = [{ fragmentos: 25, ouro: 300 }, { fragmentos: 50, ouro: 800 }, { fragmentos: 100, ouro: 2000 }];
+  const nomeItem = (classe, peca, grau) => {
+    const mago = classe === 'mago';
+    const [item, fem] = { arma: mago ? ['Cajado', false] : ['Espada', true], armadura: mago ? ['Manto', false] : ['Couraça', true],
+      elmo: mago ? ['Capuz', false] : ['Elmo', false], amuleto: ['Amuleto', false] }[peca];
+    return `${item} ${[fem ? 'Rara' : 'Raro', fem ? 'Épica' : 'Épico', fem ? 'Lendária' : 'Lendário'][grau - 1]}`;
+  };
+
+  const dados = { PECAS, BONUS, TEXTO_BONUS, MOCHILA, TAXA_DESMONTE, FRAGMENTOS_DESMONTE, FORJA, nomeItem, EVOLUCOES, MAPAS, TIPOS, MISSOES, NIVEL_MAX, xpPara, vidaMaxima, limiteArma, limiteArmadura, protecao, PRECOS };
   if (typeof module !== 'undefined') module.exports = dados;
   else global.DADOS = dados;
 })(this);

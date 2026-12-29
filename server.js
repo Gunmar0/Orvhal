@@ -4,7 +4,8 @@ const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
 const { MEIO, POR_MAPA, VISAO, BASES, MERCADOR, FERREIRO, dxDoPortal, livre, perTo } = require('./src/mapa');
-const { MAPAS, PRECOS, NOMES, hoje, missoesNovas } = require('./src/regras');
+const { MAPAS, PRECOS, NOMES, hoje, missoesNovas, nomeItem, FRAGMENTOS_DESMONTE } = require('./src/regras');
+const inventario = require('./src/inventario');
 const { jogadores, mundo, enviar, chaveDe, vidaMax, vidaEmPorcento } = require('./src/estado');
 const { liberarPortal } = require('./src/progresso');
 const { monstros, atualizarMonstro, precisaAtualizar } = require('./src/monstros');
@@ -148,6 +149,21 @@ wss.on('connection', ws => {
         j.ultimo = Date.now();
         return;
       }
+      if (m.equipar !== undefined || m.desequipar !== undefined) {
+        if (j.ficha && (m.equipar !== undefined ? inventario.equipar(j.ficha, m.equipar) : inventario.desequipar(j.ficha, m.desequipar))) {
+          j.vida = Math.min(j.vida, vidaMax(j));          // tirar o elmo reduz a vida máxima
+          j.mudou.add(j.classe);
+        }
+        return;
+      }
+      if (m.desmontar !== undefined) {           // só perto do Ferreiro, pagando a taxa
+        const item = j.ficha && perTo(j, 80, 90, FERREIRO) && inventario.desmontar(j.ficha, m.desmontar);
+        if (item) {
+          j.mudou.add(j.classe);
+          enviar(ws, { recado: `♻️ ${nomeItem(j.classe, item.peca, item.grau)} desmontado: +${FRAGMENTOS_DESMONTE[item.grau]} fragmentos` });
+        }
+        return;
+      }
       if (m.forjar !== undefined) {              // só perto do Ferreiro
         if (j.ficha && perTo(j, 80, 90, FERREIRO)) raros.forjar(ws, j, String(m.forjar));
         return;
@@ -211,7 +227,10 @@ setInterval(() => {
     const ve = (a, b) => Math.abs(a.x - b.x) < VISAO && Math.abs(a.y - b.y) < VISAO;
     const chefe = chefes[eu.mapa] || { morto: 1 };      // na masmorra não há minimapa
     const outros = todos.filter(j => j !== eu && j.mapa === eu.mapa && ve(eu, j)).map(o => ({ id: o.id, x: o.x, y: o.y, classe: o.classe, nome: o.nome, nacao: o.nacao, vida: vidaEmPorcento(o) }));
-    const ficha = eu.ficha && { ...eu.ficha, vida: eu.vida, vidaMax: vidaMax(eu), classe: eu.classe };
+    // a mochila só é enviada quando muda
+    const ficha = eu.ficha && { ...eu.ficha, mochila: undefined, vida: eu.vida, vidaMax: vidaMax(eu), classe: eu.classe };
+    const marca = eu.ficha && `${eu.classe}:${eu.ficha.versao}`;
+    if (marca && eu.mochilaEnviada !== marca) { eu.mochilaEnviada = marca; ficha.mochila = eu.ficha.mochila; }
     enviar(c, { guerra: guerra.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], diaria: raros.situacao(eu), mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
       chefao: { morto: chefe.morto > 0 }, jogadores: outros, eu: ficha,   // o lugar do chefe não é enviado
       itens: mundo.itens.filter(i => i.mapa === eu.mapa && ve(eu, i) && (i.tipo !== 'bau' || i.donos.has(chaveDe(eu))))
