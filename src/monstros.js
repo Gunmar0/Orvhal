@@ -140,6 +140,10 @@ const CHEFES = {
               alvo: { tipo: 'cuspe', aviso: 1, dano: 48, espera: 4 } },                   // Cuspe
   deserto:  { area: { tipo: 'cacos', raio: 95, aviso: 1.2, dano: 58, espera: 6, varios: 4 },   // Chuva de vidro
               alvo: { tipo: 'espelho', aviso: 0.9, dano: 50, espera: 4 } },               // Reflexo do sol
+  floresta: { area: { tipo: 'raizes', raio: 90, aviso: 1.2, dano: 58, espera: 6, varios: 4 },   // Raízes que brotam
+              alvo: { tipo: 'espinho', aviso: 0.9, dano: 52, espera: 4 } },               // Espinho
+  minas:    { area: { tipo: 'desabamento', raio: 100, aviso: 1.3, dano: 62, espera: 6, varios: 4 },  // Desabamento
+              alvo: { tipo: 'rocha', aviso: 1, dano: 54, espera: 4 } },                   // Pedrada
   masmorra: { area: { tipo: 'meteoro', raio: 75, aviso: 1.2, dano: 45, espera: 4 },       // Explosão no chão
               alvo: { tipo: 'lanca', aviso: 1.2, dano: 30, espera: 5 } }
 };

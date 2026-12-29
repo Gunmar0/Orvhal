@@ -67,3 +67,6 @@ Ficam em `src/admin.js` (lista `COMANDOS`). Mande `/ajuda` ao bot. Só funcionam
 - O dono nomeia com `/moderador nick`, remove com `/tirarmoderador nick` e lista com `/moderadores`.
 - O moderador usa: /ajuda, /online, /jogadores, /denuncias, /silenciar, /liberar, /expulsar e /ir (só em si mesmo, fora da guerra).
 - Os comandos aceitam o nick do jogador no lugar do número.
+
+## Mapas 7 e 8
+- Floresta Sangrenta (nível 30) e Minas Abissais (nível 35). Desenhos em `public/js/30-floresta-minas.js`.

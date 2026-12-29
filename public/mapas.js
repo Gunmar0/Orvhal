@@ -20,7 +20,13 @@
       legenda: 'Pântano dos Afogados' },
     { chave: 'deserto', nome: 'Deserto', nomeLongo: 'Deserto de Vidro', nivel: 25, missoes: ['afogados', 'sapos'], monstros: ['escorpiao', 'miragem'], chefe: 'colosso', forca: 2.1, bau: 900,
       chao: ['#7d6a4b', '#776446'], mini: '#7d6a4b', pedra: 'cristal', chaoSolto: 'cacos', arvore: 'cacto_vidro', enfeites: [],
-      legenda: 'Deserto de Vidro' }
+      legenda: 'Deserto de Vidro' },
+    { chave: 'floresta', nome: 'Floresta', nomeLongo: 'Floresta Sangrenta', nivel: 30, missoes: ['escorpioes', 'miragens'], monstros: ['aranha', 'espinheiro'], chefe: 'anciao', forca: 2.4, bau: 1300,
+      chao: ['#2e1a20', '#2a171d'], mini: '#3a1a22', pedra: 'cogumelo', chaoSolto: 'espinhos', arvore: 'arvore_rubra', enfeites: [1],
+      legenda: 'Floresta Sangrenta' },
+    { chave: 'minas', nome: 'Minas', nomeLongo: 'Minas Abissais', nivel: 35, missoes: ['aranhas', 'espinheiros'], monstros: ['mineiro', 'verme'], chefe: 'devorador', forca: 2.7, bau: 1800,
+      chao: ['#22212a', '#1e1d25'], mini: '#22212a', pedra: 'minerio', chaoSolto: 'trilho', arvore: 'estalagmite', enfeites: [],
+      legenda: 'Minas Abissais' }
   ];
 
   // força (dano) de cada mapa multiplica o dano abaixo
@@ -41,7 +47,13 @@
     hidra:     { vida: 10000, dano: 44, vel: 60,  xp: 6000, ouro: 2000, missao: 'chefe' },
     escorpiao: { vida: 850,   dano: 34, vel: 100, xp: 550,  ouro: 80,   missao: 'escorpioes' },
     miragem:   { vida: 700,   dano: 30, vel: 80,  xp: 500,  ouro: 90,   missao: 'miragens' },
-    colosso:   { vida: 16000, dano: 48, vel: 50,  xp: 11000, ouro: 3200, missao: 'chefe' }
+    colosso:   { vida: 16000, dano: 48, vel: 50,  xp: 11000, ouro: 3200, missao: 'chefe' },
+    aranha:     { vida: 1100,  dano: 32, vel: 110, xp: 700,   ouro: 120,  missao: 'aranhas' },
+    espinheiro: { vida: 1500,  dano: 36, vel: 45,  xp: 800,   ouro: 130,  missao: 'espinheiros' },
+    anciao:     { vida: 24000, dano: 50, vel: 55,  xp: 18000, ouro: 4500, missao: 'chefe' },
+    mineiro:    { vida: 2000,  dano: 37, vel: 65,  xp: 1050,  ouro: 170,  missao: 'mineiros' },
+    verme:      { vida: 1600,  dano: 33, vel: 90,  xp: 950,   ouro: 185,  missao: 'vermes' },
+    devorador:  { vida: 35000, dano: 52, vel: 55,  xp: 28000, ouro: 6500, missao: 'chefe' }
   };
 
   // alvo: como a missão aparece no aviso de portal fechado
@@ -58,7 +70,11 @@
     afogados:   { meta: 8,  xp: 1000, texto: 'Derrote Afogados (Pântano)', alvo: 'Afogados' },
     sapos:      { meta: 8,  xp: 1000, texto: 'Derrote Sapos (Pântano)', alvo: 'Sapos' },
     escorpioes: { meta: 8,  xp: 1500, texto: 'Derrote Escorpiões (Deserto)', alvo: 'Escorpiões' },
-    miragens:   { meta: 8,  xp: 1500, texto: 'Derrote Miragens (Deserto)', alvo: 'Miragens' }
+    miragens:   { meta: 8,  xp: 1500, texto: 'Derrote Miragens (Deserto)', alvo: 'Miragens' },
+    aranhas:     { meta: 8, xp: 2200, texto: 'Derrote Aranhas (Floresta)', alvo: 'Aranhas' },
+    espinheiros: { meta: 8, xp: 2200, texto: 'Derrote Espinheiros (Floresta)', alvo: 'Espinheiros' },
+    mineiros:    { meta: 8, xp: 3000, texto: 'Derrote Mineiros (Minas)', alvo: 'Mineiros' },
+    vermes:      { meta: 8, xp: 3000, texto: 'Derrote Vermes (Minas)', alvo: 'Vermes' }
   };
 
   // ---------- nível, vida e equipamentos ----------
