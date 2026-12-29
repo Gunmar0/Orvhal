@@ -1,7 +1,7 @@
 // comandos do dono do jogo (ADMIN_ID) e dos moderadores, na conversa privada com o bot
 // Para criar um novo comando, acrescente um item na lista COMANDOS.
 const banco = require('./banco');
-const { jogadores, enviar, vidaMax } = require('./estado');
+const { jogadores, mundo, enviar, vidaMax } = require('./estado');
 const moderacao = require('./moderacao');
 const grupos = require('./grupo');
 const guerra = require('./guerra');
@@ -126,6 +126,16 @@ async function mudarMochila(id, classe, mudar) {
   inventario.sincronizar(f);
   await banco.salvar({ telegramId: id, fichas, mudou: new Set([classe]) });
   return { caiu, resultado };
+}
+
+let pedido = null, zerando = false;       // confirmação do /resetgeral
+async function enviarBackup(ctx, nome) {
+  for (const [, j] of jogadores) await banco.salvar(j);
+  const copia = { feitoEm: new Date().toISOString() };
+    for (const t of ['nomes', 'nacoes', 'fichas', 'missoes', 'liberados', 'diarias', 'bloqueios', 'denuncias', 'silenciados', 'banidos', 'moderadores', 'ajustes'])
+      copia[t] = await sql(`SELECT * FROM ${t}`).then(r => r.rows, () => []);    // tabela que ainda não existe
+    const texto = JSON.stringify(copia, (k, v) => typeof v === 'bigint' ? String(v) : v, 1);
+  return ctx.enviarArquivo(`${nome}-${copia.feitoEm.slice(0, 10)}.json`, texto);
 }
 
 // ---------- os comandos ----------
@@ -404,13 +414,31 @@ const COMANDOS = {
     return `Guerra de teste iniciada por ${minutos} min.`;
   } },
   backup: { grupo: 'Consultar', uso: '', texto: 'recebe uma cópia do progresso de todos', async fazer(args, ctx) {
-    for (const [, j] of jogadores) await banco.salvar(j);
-    const copia = { feitoEm: new Date().toISOString() };
-    for (const t of ['nomes', 'nacoes', 'fichas', 'missoes', 'liberados', 'diarias', 'bloqueios', 'denuncias', 'silenciados', 'banidos', 'moderadores', 'ajustes'])
-      copia[t] = await sql(`SELECT * FROM ${t}`).then(r => r.rows, () => []);    // tabela que ainda não existe
-    const texto = JSON.stringify(copia, (k, v) => typeof v === 'bigint' ? String(v) : v, 1);
-    const ok = await ctx.enviarArquivo(`backup-orvhal-${copia.feitoEm.slice(0, 10)}.json`, texto);
-    return ok ? 'Guarde o arquivo só com você: ele tem os números do Telegram dos jogadores. Não envie ao GitHub.' : 'Não consegui enviar o arquivo.';
+    return await enviarBackup(ctx, 'backup-orvhal') ? 'Guarde o arquivo só com você: ele tem os números do Telegram dos jogadores. Não envie ao GitHub.' : 'Não consegui enviar o arquivo.';
+  } },
+  resetgeral: { grupo: 'Perigo', uso: '[código]', texto: 'zera o progresso de TODOS os jogadores', async fazer([codigo], ctx) {
+    if (ctx.mod) throw new Uso('Só o dono do jogo pode fazer isso.');
+    if (guerra.emAndamento()) return 'Há uma guerra em andamento. Espere acabar (ou use /guerra parar, se for teste).';
+    if (!codigo || !pedido || codigo !== pedido.codigo || Date.now() > pedido.ate) {
+      const r = await sql('SELECT COUNT(DISTINCT telegram_id) AS n FROM fichas').then(x => x.rows[0].n, () => 0);
+      pedido = { codigo: String(1000 + Math.floor(Math.random() * 9000)), ate: Date.now() + 5 * 60000 };
+      return `⚠️ RESET GERAL (${r} jogador(es) com progresso)\n\nAPAGA de todos: nível, XP, ouro, poções, arma, armadura, itens, materiais, fragmentos, nação, missões, portais e recompensa diária.\nMANTÉM: nicks, moderadores, banidos, silenciados, bloqueios, denúncias e as chances de queda.\n\nNão dá para desfazer pelo bot. Para confirmar em até 5 minutos, envie:\n/resetgeral ${pedido.codigo}`;
+    }
+    pedido = null;
+    zerando = true;                        // ninguém entra enquanto apaga
+    try {
+      for (const id of new Set([...jogadores.values()].map(j => j.telegramId))) if (id) await derrubar(String(id), 'O servidor foi zerado. Abra o jogo de novo.');
+      for (const [ws] of jogadores) { jogadores.delete(ws); ws.close(4000); }      // visitantes
+      if (!await enviarBackup(ctx, 'backup-antes-do-reset')) return 'Não consegui enviar o backup, então NADA foi apagado. Tente de novo.';
+      await banco.zerarTudo();
+      grupos.limpar();
+      mundo.itens = [];
+      for (let mapa = 0; mapa < REGIOES.length; mapa++)
+        for (let k = 0; k < POR_MAPA; k++) monstros[mapa * POR_MAPA + k] = criar(mapa * POR_MAPA + k);
+    } finally {
+      zerando = false;
+    }
+    return '✅ Servidor zerado. Todos começam do nível 1. O backup de antes do reset foi enviado acima: guarde só com você.';
   } },
   chefes: { grupo: 'Eventos', uso: '', texto: 'vida dos chefes de cada região', async fazer() {
     return REGIOES.map((nome, mapa) => {
@@ -471,4 +499,4 @@ function executar(msg, { admin, responder, enviarMensagem, enviarArquivo, menuDe
 }
 const menu = mod => permitidos(mod).map(([command, c]) => ({ command, description: c.texto }));
 
-module.exports = { executar, banido, menu };
+module.exports = { executar, banido, menu, zerando: () => zerando };

@@ -75,11 +75,31 @@ async function carregarDiaria(telegramId) {
   await tabelaDiarias;
   return (await banco.query('SELECT dia, seguidos FROM diarias WHERE telegram_id = $1', [telegramId])).rows[0] || { dia: '', seguidos: 0 };
 }
-async function salvarDiaria(telegramId, { dia, seguidos }) {
+const salvarDiaria = (telegramId, d) => acompanhar(gravarDiaria(telegramId, d));
+async function gravarDiaria(telegramId, { dia, seguidos }) {
   await banco.query('INSERT INTO diarias VALUES ($1, $2, $3) ON CONFLICT (telegram_id) DO UPDATE SET dia = $2, seguidos = $3', [telegramId, dia, seguidos]);
 }
 
-async function salvar(j) {
+// o reset geral precisa esperar os salvamentos já começados, senão eles regravam dados antigos
+const emAndamento = new Set();
+let geracao = 0;                                     // aumenta a cada reset
+function acompanhar(promessa) {
+  emAndamento.add(promessa);
+  return promessa.finally(() => emAndamento.delete(promessa));
+}
+const salvar = j => acompanhar(gravar(j));
+async function zerarTudo() {
+  geracao++;
+  await Promise.allSettled([...emAndamento]);
+  if (!banco) return;
+  await Promise.all([pronto, prontoNacao, tabelaMissoes, tabelaLiberados, tabelaDiarias]);
+  // um comando só: ou apaga tudo, ou não apaga nada
+  const tabelas = ['fichas', 'nacoes', 'missoes', 'liberados', 'diarias', 'portais', 'ermos', 'cidadelas'];
+  await banco.query(`WITH ${tabelas.map(t => `apaga_${t} AS (DELETE FROM ${t})`).join(', ')} SELECT 1`);
+  for (const chave of Object.keys(guardado)) delete guardado[chave];      // ranking
+}
+
+async function gravar(j) {
   if (!banco || !j.telegramId) return;
   if (j.abertosMudou) {
     j.abertosMudou = false;
@@ -148,4 +168,4 @@ async function escolherNacao(telegramId, nacao) {   // vale a primeira escolha
   return carregarNacao(telegramId);
 }
 
-module.exports = { ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarLiberados, carregarDiaria, salvarDiaria, escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking };
+module.exports = { ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarLiberados, carregarDiaria, salvarDiaria, escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking, zerarTudo, geracao: () => geracao };

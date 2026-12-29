@@ -150,4 +150,4 @@ const testar = minutos => { teste = { fim: Date.now() + minutos * 60000 }; };
 const pararTeste = () => { const havia = !!teste; teste = null; return havia; };
 
 const emGuerra = () => agenda()?.fase === 'ativa';
-module.exports = { atualizarGuerra, resumo, abate, testar, pararTeste, emGuerra };
+module.exports = { emAndamento: () => !!guerra, atualizarGuerra, resumo, abate, testar, pararTeste, emGuerra };

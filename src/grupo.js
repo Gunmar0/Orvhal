@@ -14,6 +14,8 @@ function sair(j) {
   if (!grupos.get(codigo).chaves.size) grupos.delete(codigo);
 }
 
+const limpar = () => grupos.clear();
+
 function criarGrupo(j) {
   sair(j);
   let codigo;
@@ -53,4 +55,4 @@ function conectados(j) {
   return codigo ? [...grupos.get(codigo).chaves].filter(c => c !== chaveDe(j)).map(online).filter(Boolean) : [];
 }
 
-module.exports = { online: conectados, sair, criarGrupo, entrarGrupo, companheiros, resumo };
+module.exports = { limpar, online: conectados, sair, criarGrupo, entrarGrupo, companheiros, resumo };
