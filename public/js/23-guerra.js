@@ -90,7 +90,7 @@ desenharMoedas = (camX, camY) => {
   const p = portador();
   if (p) {                                     // o fogo acompanha quem está com a Chama
     const o = guerra.tenho ? heroi : outros.find(o => o.id === p.id);
-    if (o) fogo(Math.round(o.x - camX), Math.round(o.y - camY) - 34, p.nacao === 'pacto', 0.55);
+    if (o) fogo(Math.round(o.x - camX), Math.round(o.y - camY) - 76, p.nacao === 'pacto', 0.55);
   }
   const alvo = alvoDaGuerra(), dx = alvo.x - heroi.x, dy = alvo.y - heroi.y;
   if (Math.hypot(dx, dy) < 260) return;

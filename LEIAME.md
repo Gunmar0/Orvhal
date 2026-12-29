@@ -1,5 +1,8 @@
 # Cinzas de Orvhal
 
+## Heróis animados
+- Os quadros de andar e atacar estão em `public/js/35-herois.js` (cores por nação em `CORES_NACAO`).
+
 ## Onde mexer
 | Quero mudar... | Arquivo |
 |---|---|

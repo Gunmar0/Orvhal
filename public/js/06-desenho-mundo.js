@@ -96,9 +96,9 @@ function desenharMonstros() {
     animado('j' + j.id, j.classe === 'mago' ? 'mago' : 'guerreiro', x, y - 4, j.x, j.y);
     ctx.fillStyle = BASES[j.nacao] ? BASES[j.nacao].cor : '#fff';
     ctx.font = '13px serif';
-    ctx.fillText(j.nome, x - ctx.measureText(j.nome).width / 2, y - 30);
-    caixa('#000', x - 18, y - 46, 36, 4);
-    caixa('#c0392b', x - 18, y - 46, 36 * j.vida / 100, 4);
+    ctx.fillText(j.nome, x - ctx.measureText(j.nome).width / 2, y - 46);
+    caixa('#000', x - 18, y - 64, 36, 4);
+    caixa('#c0392b', x - 18, y - 64, 36 * j.vida / 100, 4);
   }
   for (const g of golpes) {
     if (g.fim < performance.now()) continue;
