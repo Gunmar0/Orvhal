@@ -44,3 +44,4 @@ Os desenhos dos ícones estão em `public/js/22-interface.js` (cada letra é um 
 
 ## Guerra das 21h
 Horário, duração, pontos e prêmios ficam no começo de `src/guerra.js`. Para testar a qualquer hora, mande `/guerra 5` ao bot (só funciona com o seu número em `ADMIN_ID`).
+O bot avisa os jogadores a partir das 20h55; `/avisos` desliga ou liga, e `/testaraviso` manda o aviso só para você. No Render gratuito, o servidor precisa ser acordado antes (por exemplo, com o cron-job.org às 20h40 e 20h50).

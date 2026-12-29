@@ -3,15 +3,17 @@ const { ARENA, BASES, naBase } = require('./mapa');
 const { jogadores, enviar, chaveDe } = require('./estado');
 const { darXP } = require('./progresso');
 const { monstros, criar } = require('./monstros');
+const { avisarGuerra } = require('./aviso');
 
 // ---------- ajuste aqui ----------
 const HORA = 21, MINUTO = 0;       // horário de Brasília
 const DURACAO = 15;                // minutos de guerra
 const AVISO = 5;                   // minutos de aviso antes
 const PONTOS_ABATE = 5;            // derrubar um rival
+const SEGUNDOS_POR_PONTO = 5;      // tempo dominando a área para ganhar 1 ponto
 const PARTICIPAR = 60;             // segundos na Chama para ganhar prêmio (ou 1 rival derrubado ou 1 Chama entregue)
 const PEGAR = 30;                  // segundos vivo dentro da área para pegar a Chama
-const PONTOS_CHAMA = 2;            // levar a Chama até a base da sua nação
+const PONTOS_CHAMA = 10;           // levar a Chama até a base da sua nação
 const PREMIOS = {
   vitoria: { ouro: 300, xp: 200, pocoes: 2 },
   empate:  { ouro: 150, xp: 100, pocoes: 1 },
@@ -120,6 +122,7 @@ function terminar() {
 function atualizarGuerra(dt) {
   const a = agenda();
   if (guerra && (!a || a.id !== guerra.id)) terminar();
+  if (a && a.fase === 'aviso') avisarGuerra(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }));
   if (!a || a.fase !== 'ativa') return;
   if (!guerra) comecar(a.id);
   const dentro = { brasa: 0, pacto: 0 };
@@ -130,8 +133,8 @@ function atualizarGuerra(dt) {
   }
   guerra.dentro = dentro;
   cuidarDaChama(dt);
-  // 1 ponto por segundo para a nação com mais heróis na Chama
-  if (dentro.brasa !== dentro.pacto) guerra.pontos[dentro.brasa > dentro.pacto ? 'brasa' : 'pacto'] += dt;
+  // a nação com mais heróis na Chama ganha 1 ponto a cada 5 segundos
+  if (dentro.brasa !== dentro.pacto) guerra.pontos[dentro.brasa > dentro.pacto ? 'brasa' : 'pacto'] += dt / SEGUNDOS_POR_PONTO;
 }
 
 function resumo(eu) {              // o que vai para a tela de cada jogador
