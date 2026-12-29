@@ -1,6 +1,6 @@
 // masmorra: cada grupo luta numa sala só sua, em 5 fases
 const { MEIO, SALA, PORTAL_MASMORRA } = require('./mapa');
-const { jogadores, mundo, enviar, chaveDe } = require('./estado');
+const { jogadores, mundo, enviar, chaveDe, vidaMax } = require('./estado');
 const { monstros } = require('./monstros');
 const { companheiros } = require('./grupo');
 const { TIPOS, hoje, missoesNovas } = require('./regras');
@@ -48,7 +48,7 @@ function entrar(ws, j) {             // devolve o motivo, se não der
   }
   sala.dentro.add(ws);
   mandar(j, sala.mapa, ENTRADA);
-  j.vida = 100;
+  j.vida = vidaMax(j);
   return null;
 }
 
@@ -57,12 +57,12 @@ function sair(ws, j) {
   if (!sala) return;
   sala.dentro.delete(ws);
   mandar(j, 0, SAIDA);
-  j.vida = 100;
+  j.vida = vidaMax(j);
 }
 
 mundo.caiuNaMasmorra = (ws, j) => {  // chamada quando alguém é derrotado lá dentro
   const sala = salas.get(j.mapa);
-  j.vida = 100;
+  j.vida = vidaMax(j);
   if (sala && sala.vidas > 0) {
     sala.vidas--;
     mandar(j, j.mapa, ENTRADA);
@@ -77,12 +77,13 @@ function criarFase(sala) {
   const n = sala.dentro.size;
   const forca = Math.max(2, n);        // sozinho, os monstros são tão resistentes quanto contra uma dupla
   const media = [...sala.dentro].reduce((s, ws) => s + poder(jogadores.get(ws)), 0) / n;
+  const vidaDoGrupo = [...sala.dentro].reduce((s, ws) => s + vidaMax(jogadores.get(ws)), 0) / n / 100;
   FASES[sala.fase - 1].forEach((tipo, i) => {
     const chefe = tipo === 'rei';
     // em grupo eles ficam mais resistentes, mas menos do que o grupo fica forte
     const vida = Math.round(media * GOLPES[tipo] * (chefe ? 0.4 + 0.6 * forca : 0.5 + 0.5 * forca));
     monstros.push({ x: MEIO - 192 + i * 96, y: (SALA.ini + 3) * 48, chefe, tipo, mapa: sala.mapa, sala: true,
-      vida, max: vida, dano: DANO[tipo], espera: 1.5, morto: 0, atacantes: new Set() });
+      vida, max: vida, dano: Math.round(DANO[tipo] * vidaDoGrupo), espera: 1.5, morto: 0, atacantes: new Set() });
   });
 }
 

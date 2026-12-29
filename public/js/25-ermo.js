@@ -27,7 +27,7 @@ IMAGENS.pinheiro = telaPequena(26, 32, r => {
 const moedasSemNeve = desenharMoedas;
 desenharMoedas = (camX, camY) => {
   moedasSemNeve(camX, camY);
-  if (mapa !== 2 || masmorra) return;                       // neve caindo, presa ao mundo
+  if (masmorra || (DADOS.MAPAS[mapa] || {}).chave !== 'gelo') return;                       // neve caindo, presa ao mundo
   const t = performance.now() / 1000, l = tela.width + 40, a = tela.height + 40;
   ctx.fillStyle = 'rgba(255, 255, 255, .7)';
   for (let i = 0; i < 70; i++) {

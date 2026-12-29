@@ -4,10 +4,10 @@ const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
 const { MEIO, POR_MAPA, VISAO, BASES, MERCADOR, FERREIRO, dxDoPortal, livre, perTo } = require('./src/mapa');
-const { NIVEL_CRIPTAS, NIVEL_ERMO, NIVEL_CIDADELA, PRECOS, NOMES, hoje, missoesNovas } = require('./src/regras');
-const { jogadores, mundo, enviar, chaveDe } = require('./src/estado');
+const { MAPAS, PRECOS, NOMES, hoje, missoesNovas } = require('./src/regras');
+const { jogadores, mundo, enviar, chaveDe, vidaMax, vidaEmPorcento } = require('./src/estado');
 const { liberarPortal } = require('./src/progresso');
-const { monstros, atualizarMonstro } = require('./src/monstros');
+const { monstros, atualizarMonstro, precisaAtualizar } = require('./src/monstros');
 const { pegarItens } = require('./src/itens');
 const { atacar, usarHabilidade } = require('./src/combate');
 const banco = require('./src/banco');
@@ -73,13 +73,11 @@ wss.on('connection', ws => {
         const fichas = await banco.carregar(telegramId);
         const nacao = await banco.carregarNacao(telegramId);
         const missoes = await banco.carregarMissoes(telegramId);
-        const portal = await banco.carregarPortal(telegramId);
-        const ermo = await banco.carregarErmo(telegramId);
-        const cidadela = await banco.carregarCidadela(telegramId);
+        const abertos = await banco.carregarLiberados(telegramId);
         const diaria = await banco.carregarDiaria(telegramId);
         const bloqueados = await moderacao.carregarBloqueios(telegramId);
         if (ws.readyState !== 1) return;
-        jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, portal, ermo, cidadela, diaria, mapa: 0, recargas: {}, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
+        jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, abertos, diaria, mapa: 0, recargas: {}, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
           espera: 0, ignorar: 0, classe: null, ficha: null,
           bloqueados, denunciadas: new Set(),
           nome: moderacao.filtrar(String((user && user.first_name) || 'Viajante').slice(0, 16)) });
@@ -140,12 +138,10 @@ wss.on('connection', ws => {
       }
       if (m.viajar !== undefined) {              // só atravessando um portal
         const destino = m.viajar;
-        if (!j.classe || j.mapa >= 10 || ![0, 1, 2, 3].includes(destino) || Math.abs(destino - j.mapa) !== 1) return;
+        if (!j.classe || j.mapa >= 10 || !Number.isInteger(destino) || !MAPAS[destino] || Math.abs(destino - j.mapa) !== 1) return;
         const subindo = destino > j.mapa;
         if (!perTo(j, -80, 70, dxDoPortal(j.mapa, subindo))) return;
-        if (subindo && destino === 1 && (j.ficha.nivel < NIVEL_CRIPTAS || !j.portal)) return;
-        if (subindo && destino === 2 && (j.ficha.nivel < NIVEL_ERMO || !j.ermo)) return;
-        if (subindo && destino === 3 && (j.ficha.nivel < NIVEL_CIDADELA || !j.cidadela)) return;
+        if (subindo && (j.ficha.nivel < MAPAS[destino].nivel || !j.abertos.has(destino))) return;
         j.mapa = destino;
         Object.assign(j, BASES[j.nacao]);
         j.ignorar = Date.now() + 500;
@@ -161,16 +157,16 @@ wss.on('connection', ws => {
         return;
       }
       if (m.pocao) {
-        if (j.ficha && j.ficha.pocoes > 0 && j.vida < 100) {
+        if (j.ficha && j.ficha.pocoes > 0 && j.vida < vidaMax(j)) {
           j.ficha.pocoes--;
-          j.vida = Math.min(100, j.vida + 40);
+          j.vida = Math.min(vidaMax(j), j.vida + Math.round(vidaMax(j) * 0.4));
           j.mudou.add(j.classe);
         }
         return;
       }
       if (!Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
       const classe = j.nacao && ['mago', 'guerreiro'].includes(m.classe) ? m.classe : null;
-      if (classe !== j.classe) { j.caiu = true; j.classe = classe; j.ficha = classe && j.fichas[classe]; j.vida = 100; j.mapa = 0; if (classe) Object.assign(j, BASES[j.nacao]); j.ignorar = Date.now() + 500; j.ultimo = Date.now(); }
+      if (classe !== j.classe) { j.caiu = true; j.classe = classe; j.ficha = classe && j.fichas[classe]; j.vida = vidaMax(j); j.mapa = 0; if (classe) Object.assign(j, BASES[j.nacao]); j.ignorar = Date.now() + 500; j.ultimo = Date.now(); }
       const agora = Date.now();
       if (classe && agora > j.ignorar) {
         // ninguém anda mais rápido que o herói (160 por segundo, com folga para atrasos)
@@ -196,24 +192,27 @@ setInterval(() => {
   const agora = Date.now(), dt = Math.min((agora - antes) / 1000, 0.1);
   antes = agora;
   for (const [ws, j] of jogadores) atacar(ws, j, dt);
-  monstros.forEach((m, i) => atualizarMonstro(m, i, dt));
+  const porMapa = new Map();                  // quem está jogando em cada mapa
+  for (const j of jogadores.values()) if (j.classe) porMapa.set(j.mapa, [...porMapa.get(j.mapa) || [], j]);
+  monstros.forEach((m, i) => { if (precisaAtualizar(m, porMapa)) atualizarMonstro(m, i, dt); });
   masmorra.atualizarSalas(dt);
   pegarItens(dt);
   guerra.atualizarGuerra(dt);
-  const chefes = [0, 1, 2, 3].map(mapa => monstros[mapa * POR_MAPA + POR_MAPA - 1]);
-  const lista = monstros.map(({ x, y, chefe, tipo, mapa, vida, max, morto, espera, bx, by, gelado, perigos, mira }, id) => ({ id, x, y, chefe, tipo, mapa,
+  const chefes = MAPAS.map((_, mapa) => monstros[mapa * POR_MAPA + POR_MAPA - 1]);
+  const lista = [];                                            // só os vivos de mapas com gente
+  monstros.forEach(({ x, y, chefe, tipo, mapa, vida, max, morto, espera, bx, by, gelado, perigos, mira }, id) => { if (!morto && porMapa.has(mapa)) lista.push({ id, x, y, chefe, tipo, mapa,
     perigos, mira: mira && { x: mira.x, y: mira.y },          // ataques de chefe sendo preparados
     gelado: gelado > 0,
-    vida: Math.max(0, vida), max, morto, bote: espera > 0.75 && bx !== undefined ? { x: bx, y: by } : null }));
+    vida: Math.max(0, vida), max, morto, bote: espera > 0.75 && bx !== undefined ? { x: bx, y: by } : null }); });
   const todos = [...jogadores.values()].filter(j => j.classe);
   for (const c of wss.clients) {
     const eu = jogadores.get(c);
     if (!eu) continue;
     const ve = (a, b) => Math.abs(a.x - b.x) < VISAO && Math.abs(a.y - b.y) < VISAO;
     const chefe = chefes[eu.mapa] || { morto: 1 };      // na masmorra não há minimapa
-    const outros = todos.filter(j => j !== eu && j.mapa === eu.mapa && ve(eu, j)).map(({ id, x, y, classe, nome, nacao, vida }) => ({ id, x, y, classe, nome, nacao, vida }));
-    const ficha = eu.ficha && { ...eu.ficha, vida: eu.vida, classe: eu.classe };
-    enviar(c, { guerra: guerra.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), portal: eu.portal, ermo: eu.ermo, cidadela: eu.cidadela, diaria: raros.situacao(eu), mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
+    const outros = todos.filter(j => j !== eu && j.mapa === eu.mapa && ve(eu, j)).map(o => ({ id: o.id, x: o.x, y: o.y, classe: o.classe, nome: o.nome, nacao: o.nacao, vida: vidaEmPorcento(o) }));
+    const ficha = eu.ficha && { ...eu.ficha, vida: eu.vida, vidaMax: vidaMax(eu), classe: eu.classe };
+    enviar(c, { guerra: guerra.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], diaria: raros.situacao(eu), mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
       chefao: { morto: chefe.morto > 0 }, jogadores: outros, eu: ficha,   // o lugar do chefe não é enviado
       itens: mundo.itens.filter(i => i.mapa === eu.mapa && ve(eu, i) && (i.tipo !== 'bau' || i.donos.has(chaveDe(eu))))
         .map(({ x, y, tipo }) => ({ x, y, tipo })),

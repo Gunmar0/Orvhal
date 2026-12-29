@@ -21,7 +21,7 @@ function mostrarGrupo() {
 }
 function mostrarMembros() {                    // nomes e vida dos companheiros, na tela
   const linhas = (grupo && classe ? grupo.membros : []).map(o =>
-    `${o.nome} ${o.mapa !== mapa ? '(outro mapa)' : '❤' + Math.max(0, Math.round(o.vida))}`);
+    `${o.nome} ${o.mapa !== mapa ? '(outro mapa)' : '❤' + Math.max(0, Math.round(o.vida)) + '%'}`);
   texto('membros', linhas.join('\n'));
 }
 

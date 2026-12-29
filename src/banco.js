@@ -1,6 +1,6 @@
 // tudo que é guardado no banco de dados (Neon)
 const { Pool } = require('pg');
-const { hoje, missoesNovas } = require('./regras');
+const { NIVEL_MAX, hoje, missoesNovas } = require('./regras');
 
 // a senha vem do Render (Environment), nunca do código
 const banco = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL }) : null;
@@ -30,7 +30,7 @@ async function carregar(telegramId) {
   if (!banco || !telegramId) return fichas;
   await pronto;
   const r = await banco.query('SELECT classe, nivel, xp, arma, pocoes, ouro, armadura, fragmentos, arma_rara, armadura_rara FROM fichas WHERE telegram_id = $1', [telegramId]);
-  for (const { classe, ...f } of r.rows) fichas[classe] = { ...f, nivel: Math.min(f.nivel, 50) };
+  for (const { classe, ...f } of r.rows) fichas[classe] = { ...f, nivel: Math.min(f.nivel, NIVEL_MAX) };
   return fichas;
 }
 
@@ -44,21 +44,22 @@ async function carregarMissoes(telegramId) {
   return m && m.dia === hoje() ? { ...missoesNovas(), ...m } : missoesNovas();
 }
 
-const tabelaPortais = banco ? pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS portais (telegram_id BIGINT PRIMARY KEY)')) : Promise.resolve();
-tabelaPortais.catch(e => console.error('Tabela de portais:', e.message));
-async function carregarPortal(telegramId) {
-  if (!banco || !telegramId) return false;
-  await tabelaPortais;
-  const r = await banco.query('SELECT 1 FROM portais WHERE telegram_id = $1', [telegramId]);
-  return r.rows.length > 0;
-}
-
-const tabelaErmos = banco ? pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS ermos (telegram_id BIGINT PRIMARY KEY)')) : Promise.resolve();
-tabelaErmos.catch(e => console.error('Tabela do Ermo:', e.message));
-async function carregarErmo(telegramId) {
-  if (!banco || !telegramId) return false;
-  await tabelaErmos;
-  return (await banco.query('SELECT 1 FROM ermos WHERE telegram_id = $1', [telegramId])).rows.length > 0;
+// portais liberados: uma linha por mapa. Na primeira vez, copia as três tabelas antigas.
+const tabelaLiberados = banco ? pronto.then(async () => {
+  for (const t of ['portais', 'ermos', 'cidadelas']) await banco.query(`CREATE TABLE IF NOT EXISTS ${t} (telegram_id BIGINT PRIMARY KEY)`);
+  await banco.query('CREATE TABLE IF NOT EXISTS liberados (telegram_id BIGINT, mapa INT, PRIMARY KEY (telegram_id, mapa))');
+  await banco.query('CREATE TABLE IF NOT EXISTS migracoes (nome TEXT PRIMARY KEY)');
+  await banco.query(`WITH primeira AS (INSERT INTO migracoes VALUES ('liberados') ON CONFLICT DO NOTHING RETURNING nome)
+    INSERT INTO liberados SELECT antigos.telegram_id, antigos.mapa FROM (
+      SELECT telegram_id, 1 AS mapa FROM portais UNION ALL SELECT telegram_id, 2 FROM ermos UNION ALL SELECT telegram_id, 3 FROM cidadelas) antigos
+    WHERE EXISTS (SELECT 1 FROM primeira) ON CONFLICT DO NOTHING`);
+}) : Promise.resolve();
+tabelaLiberados.catch(e => console.error('Tabela de portais:', e.message));
+async function carregarLiberados(telegramId) {
+  if (!banco || !telegramId) return new Set();
+  await tabelaLiberados;
+  const r = await banco.query('SELECT mapa FROM liberados WHERE telegram_id = $1', [telegramId]);
+  return new Set(r.rows.map(l => l.mapa));
 }
 
 const tabelaDiarias = banco ? pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS diarias (telegram_id BIGINT PRIMARY KEY, dia TEXT, seguidos INT)')) : Promise.resolve();
@@ -72,41 +73,17 @@ async function salvarDiaria(telegramId, { dia, seguidos }) {
   await banco.query('INSERT INTO diarias VALUES ($1, $2, $3) ON CONFLICT (telegram_id) DO UPDATE SET dia = $2, seguidos = $3', [telegramId, dia, seguidos]);
 }
 
-const tabelaCidadelas = banco ? pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS cidadelas (telegram_id BIGINT PRIMARY KEY)')) : Promise.resolve();
-tabelaCidadelas.catch(e => console.error('Tabela da Cidadela:', e.message));
-async function carregarCidadela(telegramId) {
-  if (!banco || !telegramId) return false;
-  await tabelaCidadelas;
-  return (await banco.query('SELECT 1 FROM cidadelas WHERE telegram_id = $1', [telegramId])).rows.length > 0;
-}
-
 async function salvar(j) {
   if (!banco || !j.telegramId) return;
-  if (j.cidadelaMudou) {
-    j.cidadelaMudou = false;
+  if (j.abertosMudou) {
+    j.abertosMudou = false;
     try {
-      await banco.query('INSERT INTO cidadelas VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING', [j.telegramId]);
+      await tabelaLiberados;
+      for (const mapa of j.abertos)
+        await banco.query('INSERT INTO liberados VALUES ($1, $2) ON CONFLICT DO NOTHING', [j.telegramId, mapa]);
     } catch (e) {
-      j.cidadelaMudou = true;
-      console.error('Erro ao salvar a Cidadela:', e.message);
-    }
-  }
-  if (j.ermoMudou) {
-    j.ermoMudou = false;
-    try {
-      await banco.query('INSERT INTO ermos VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING', [j.telegramId]);
-    } catch (e) {
-      j.ermoMudou = true;
-      console.error('Erro ao salvar o Ermo:', e.message);
-    }
-  }
-  if (j.portalMudou) {
-    j.portalMudou = false;
-    try {
-      await banco.query('INSERT INTO portais VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING', [j.telegramId]);
-    } catch (e) {
-      j.portalMudou = true;
-      console.error('Erro ao salvar portal:', e.message);
+      j.abertosMudou = true;
+      console.error('Erro ao salvar portais:', e.message);
     }
   }
   if (j.missoesMudou) {
@@ -165,4 +142,4 @@ async function escolherNacao(telegramId, nacao) {   // vale a primeira escolha
   return carregarNacao(telegramId);
 }
 
-module.exports = { ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarPortal, carregarErmo, carregarCidadela, carregarDiaria, salvarDiaria, escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking };
+module.exports = { ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarLiberados, carregarDiaria, salvarDiaria, escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking };

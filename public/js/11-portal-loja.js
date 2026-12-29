@@ -2,28 +2,24 @@
 // ---------- viagem entre os mapas ----------
 let mapa = 0;
 // ---------- portal e loja ----------
-let ermoAberto = false, cidadelaAberta = false;
-let portalAberto = false, ultimaViagem = 0, moedas = [];
+let abertos = new Set(), ultimaViagem = 0, moedas = [];
 const loja = document.getElementById('loja');
 const abrirLoja = document.getElementById('abrirLoja');
 const enviarServidor = dados => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(dados)); };
-const portalLiberado = () => portalAberto && status.nivel >= 3;
-const ermoLiberado = () => ermoAberto && status.nivel >= 8;
-const cidadelaLiberada = () => cidadelaAberta && status.nivel >= 15;
 // quem atende na base (mesmos lugares do servidor, src/mapa.js)
 const MERCADOR = { dx: -90, nome: 'Mercador' }, FERREIRO = { dx: 90, nome: 'Ferreiro' };
 function portaisDaBase() {          // azul = próximo mapa, amarelo = mapa anterior, cinza = fechado
   const lista = [];
-  if (mapa > 0) lista.push({ dx: -80, destino: mapa - 1, aberto: true, cor: '255, 211, 90', nome: ['Campo', 'Criptas', 'Ermo Gelado'][mapa - 1] });
-  const falta = (...itens) => itens.filter(Boolean).join(' e ');
-  const proximo = mapa === 0 ? { destino: 1, nome: 'Criptas', aberto: portalLiberado(),
-      falta: `Falta: ${falta(status.nivel < 3 && 'nível 3', !portalAberto && '10 Cinzentos e o chefe (missões)')}` }
-    : mapa === 1 ? { destino: 2, nome: 'Ermo Gelado', aberto: ermoLiberado(),
-      falta: `Falta: ${falta(status.nivel < 8 && 'nível 8', !ermoAberto && '8 Esqueletos e 8 Espectros (missões)')}` }
-    : mapa === 2 ? { destino: 3, nome: 'Cidadela', aberto: cidadelaLiberada(),
-      falta: `Falta: ${falta(status.nivel < 15 && 'nível 15', !cidadelaAberta && '8 Lobos e 6 Golems (missões)')}` }
-    : { destino: null, nome: 'Em breve', aberto: false, falta: 'O próximo mapa ainda não existe' };
-  lista.push({ ...proximo, dx: mapa ? 80 : 0, cor: proximo.aberto ? '111, 211, 255' : '130, 120, 130' });
+  if (!DADOS.MAPAS[mapa]) return lista;          // dentro da masmorra
+  if (mapa > 0) lista.push({ dx: -80, destino: mapa - 1, aberto: true, cor: '255, 211, 90', nome: DADOS.MAPAS[mapa - 1].nome });
+  const destino = mapa + 1, proximo = DADOS.MAPAS[destino];
+  let portal = { destino: null, nome: 'Em breve', aberto: false, falta: 'O próximo mapa ainda não existe' };
+  if (proximo) {
+    const tarefas = proximo.missoes.map(m => DADOS.MISSOES[m].alvo ? `${DADOS.MISSOES[m].meta} ${DADOS.MISSOES[m].alvo}` : 'o chefe').join(' e ');
+    const falta = [status.nivel < proximo.nivel && `nível ${proximo.nivel}`, !abertos.has(destino) && `${tarefas} (missões)`].filter(Boolean).join(' e ');
+    portal = { destino, nome: proximo.nome, aberto: !falta, falta: `Falta: ${falta}` };
+  }
+  lista.push({ ...portal, dx: mapa ? 80 : 0, cor: portal.aberto ? '111, 211, 255' : '130, 120, 130' });
   return lista;
 }
 const pertoDe = (dy, raio, dx = 0) => {
@@ -36,14 +32,18 @@ function atualizarLoja() {
   document.getElementById('saldo').textContent = `${atendente.nome} | Seu ouro: ${ouro}`;
   loja.querySelectorAll('button[data-item], button[data-forjar]').forEach(b =>     // cada um vende o seu
     b.hidden = (b.dataset.item === 'pocao') !== (atendente === MERCADOR));
+  const ficha = { nivel: status.nivel, arma, armadura, pocoes };
   const ofertas = {
-    pocao: ['Poção', pocoes < 5 ? 25 : null],
-    arma: [`Afiar arma (+${arma + 1})`, arma < 10 ? 80 * (arma + 1) : null],
-    armadura: [`Armadura (+${armadura + 1})`, armadura < 5 ? 100 * (armadura + 1) : null]
+    pocao: ['Poção', DADOS.PRECOS.pocao(ficha)],
+    arma: [`Afiar arma (+${arma + 1})`, DADOS.PRECOS.arma(ficha)],
+    armadura: [`Armadura (+${armadura + 1})`, DADOS.PRECOS.armadura(ficha)]
   };
   loja.querySelectorAll('button[data-item]').forEach(b => {
     const [nome, preco] = ofertas[b.dataset.item];
-    const texto = preco === null ? `${nome.split(' (')[0]}: no máximo` : `${nome}: ${preco} ouro`;
+    const item = b.dataset.item, curto = nome.split(' (')[0];
+    const teto = item === 'arma' ? arma >= 25 : item === 'armadura' ? armadura >= 15 : true;
+    const texto = preco !== null ? `${nome}: ${preco} ouro`
+      : teto ? `${curto}: no máximo` : `${curto}: mais no nível ${item === 'arma' ? (arma + 1) * 2 : (armadura + 1) * 3}`;
     if (b.textContent !== texto) b.textContent = texto;
     b.disabled = preco === null || ouro < preco;
   });

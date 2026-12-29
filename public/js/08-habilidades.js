@@ -11,7 +11,7 @@ function usarHabilidade(n) {
   const h = classe && HABILIDADES[classe][n];
   if (!h) { aviso = { texto: 'Habilidade em breve', tempo: 2 }; return; }
   if (status.nivel < h.nivel) { aviso = { texto: `Libera no nível ${h.nivel}`, tempo: 2 }; return; }
-  if (classe === 'mago' && n === 1 && status.vida >= 100 && !(typeof grupo === 'object' && grupo)) { aviso = { texto: 'Sua vida está cheia', tempo: 2 }; return; }
+  if (classe === 'mago' && n === 1 && status.vida >= (status.vidaMax || 100) && !(typeof grupo === 'object' && grupo)) { aviso = { texto: 'Sua vida está cheia', tempo: 2 }; return; }
   if (ws && ws.readyState === 1) ws.send(JSON.stringify({ habilidade: n }));
 }
 botoesHabilidade.forEach((b, n) => b.onclick = () => usarHabilidade(n));

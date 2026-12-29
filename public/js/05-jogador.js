@@ -16,7 +16,7 @@ let aviso = { texto: '', tempo: 0 };
 const botaoPocao = document.getElementById('pocao');
 function mostrarPocoes() { botaoPocao.textContent = `Poção (${status.pocoes})`; }
 botaoPocao.onclick = () => {
-  if (!classe || status.pocoes < 1 || status.vida >= 100) return;
+  if (!classe || status.pocoes < 1 || status.vida >= (status.vidaMax || 100)) return;
   if (online) { if (ws.readyState === 1) ws.send(JSON.stringify({ pocao: true })); return; }
   status.pocoes--;
   status.vida = Math.min(100, status.vida + 40);

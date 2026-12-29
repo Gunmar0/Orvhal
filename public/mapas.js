@@ -1,0 +1,64 @@
+// DADOS DO JOGO — usado pelo servidor e pela tela. Mude aqui e vale para os dois.
+// Para criar um mapa novo: acrescente um item em MAPAS, os monstros em TIPOS, as missões em
+// MISSOES e o desenho dos monstros em public/js (como o 27-cidadela.js).
+(function (global) {
+  const MAPAS = [        // a ordem da lista é a ordem dos portais
+    { chave: 'campo', nome: 'Campo', nivel: 1, missoes: [], monstros: ['cinzento'], chefe: 'chefe', forca: 1, bau: 60,
+      chao: ['#302529', '#2b2226'], mini: '#2b2226', pedra: 'pedra', chaoSolto: 'tufo', arvore: 'arvore', enfeites: [0, 1, 2],
+      legenda: 'Chegue perto dos Cinzentos para atacar' },
+    { chave: 'criptas', nome: 'Criptas', nivel: 3, missoes: ['cinzentos', 'chefe'], monstros: ['esqueleto', 'espectro'], chefe: 'rei', forca: 1, bau: 120,
+      chao: ['#1c2a2c', '#213134'], mini: '#1c2a2c', pedra: 'lapide', chaoSolto: 'ossos', arvore: 'arvore_seca', enfeites: [0, 2],
+      legenda: 'Criptas de Vhar: cuidado' },
+    { chave: 'gelo', nome: 'Ermo Gelado', nivel: 8, missoes: ['esqueletos', 'espectros'], monstros: ['lobo', 'golem'], chefe: 'tita', forca: 1.25, bau: 250,
+      chao: ['#54657e', '#4f607a'], mini: '#54657e', pedra: 'gelo_pedra', chaoSolto: 'neve', arvore: 'pinheiro', enfeites: [],
+      legenda: 'Ermo Gelado: perigo' },
+    { chave: 'cidadela', nome: 'Cidadela', nivel: 15, missoes: ['lobos', 'golems'], monstros: ['cavaleiro', 'sombra'], chefe: 'solmorto', forca: 1.5, bau: 400,
+      chao: ['#3a211f', '#331c1d'], mini: '#3a1f1c', pedra: 'ruina', chaoSolto: 'brasas', arvore: 'arvore_seca', enfeites: [0, 2],
+      legenda: 'Cidadela do Sol Morto' }
+  ];
+
+  // força (dano) de cada mapa multiplica o dano abaixo
+  const TIPOS = {
+    cinzento:  { vida: 40,   dano: 7,  vel: 70,  xp: 25,   ouro: 5,    missao: 'cinzentos' },
+    chefe:     { vida: 400,  dano: 18, vel: 70,  xp: 200,  ouro: 100,  missao: 'chefe' },
+    esqueleto: { vida: 80,   dano: 12, vel: 60,  xp: 45,   ouro: 10,   missao: 'esqueletos' },
+    espectro:  { vida: 60,   dano: 10, vel: 95,  xp: 45,   ouro: 12,   missao: 'espectros' },
+    rei:       { vida: 900,  dano: 28, vel: 70,  xp: 400,  ouro: 250,  missao: 'chefe' },
+    lobo:      { vida: 130,  dano: 18, vel: 105, xp: 80,   ouro: 18,   missao: 'lobos' },
+    golem:     { vida: 220,  dano: 24, vel: 45,  xp: 95,   ouro: 24,   missao: 'golems' },
+    tita:      { vida: 2000, dano: 34, vel: 65,  xp: 800,  ouro: 450,  missao: 'chefe' },
+    cavaleiro: { vida: 450,  dano: 34, vel: 60,  xp: 200,  ouro: 35,   missao: 'cavaleiros' },
+    sombra:    { vida: 300,  dano: 30, vel: 100, xp: 180,  ouro: 40,   missao: 'sombras' },
+    solmorto:  { vida: 6000, dano: 40, vel: 65,  xp: 3000, ouro: 1200, missao: 'chefe' }
+  };
+
+  // alvo: como a missão aparece no aviso de portal fechado
+  const MISSOES = {
+    cinzentos:  { meta: 10, xp: 100, texto: 'Derrote Cinzentos', alvo: 'Cinzentos' },
+    chefe:      { meta: 1,  xp: 150, texto: 'Ajude a vencer um chefe' },
+    rival:      { meta: 1,  xp: 100, texto: 'Derrube um rival' },
+    esqueletos: { meta: 8,  xp: 150, texto: 'Derrote Esqueletos (Criptas)', alvo: 'Esqueletos' },
+    espectros:  { meta: 8,  xp: 150, texto: 'Derrote Espectros (Criptas)', alvo: 'Espectros' },
+    lobos:      { meta: 8,  xp: 250, texto: 'Derrote Lobos (Ermo)', alvo: 'Lobos' },
+    golems:     { meta: 6,  xp: 250, texto: 'Derrote Golems (Ermo)', alvo: 'Golems' },
+    cavaleiros: { meta: 8,  xp: 600, texto: 'Derrote Cavaleiros (Cidadela)', alvo: 'Cavaleiros' },
+    sombras:    { meta: 8,  xp: 600, texto: 'Derrote Sombras (Cidadela)', alvo: 'Sombras' }
+  };
+
+  // ---------- nível, vida e equipamentos ----------
+  const NIVEL_MAX = 50;
+  const xpPara = n => 100 * n + 40 * n * n;                    // XP para passar do nível n
+  const vidaMaxima = n => 100 + 6 * (n - 1);                   // nível 1: 100 | nível 50: 394
+  const limiteArma = n => Math.min(25, Math.max(10, Math.floor(n / 2)));       // +10 até +25
+  const limiteArmadura = n => Math.min(15, Math.max(5, Math.floor(n / 3)));    // +5 até +15
+  const protecao = a => a <= 5 ? 0.08 * a : 0.4 + 0.02 * (a - 5);              // armadura: até 60%
+  const PRECOS = {       // preço do próximo nível de cada item (null = no máximo)
+    pocao: f => f.pocoes < 5 ? 25 : null,
+    arma: f => f.arma < limiteArma(f.nivel) ? 80 * (f.arma + 1) : null,
+    armadura: f => f.armadura < limiteArmadura(f.nivel) ? 100 * (f.armadura + 1) : null
+  };
+
+  const dados = { MAPAS, TIPOS, MISSOES, NIVEL_MAX, xpPara, vidaMaxima, limiteArma, limiteArmadura, protecao, PRECOS };
+  if (typeof module !== 'undefined') module.exports = dados;
+  else global.DADOS = dados;
+})(this);

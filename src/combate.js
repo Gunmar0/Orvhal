@@ -1,7 +1,7 @@
 // ataques, duelos entre nações e habilidades
 const { BASES, naBase, dist } = require('./mapa');
 const { HABILIDADES } = require('./regras');
-const { jogadores, mundo, enviar } = require('./estado');
+const { jogadores, mundo, enviar, vidaMax } = require('./estado');
 const { darXP, avancar } = require('./progresso');
 const { monstros, criar, premiar } = require('./monstros');
 const { defesa } = require('./itens');
@@ -26,7 +26,7 @@ function ferirRival(j, ws, o, dano) {   // entre jogadores o dano é metade
     for (const [c, p] of jogadores) if (p === j) avancar(c, j, 'rival');
   }
   o.caiu = true;                   // perde a Chama, se estiver com ela
-  o.vida = 100;                    // na guerra, quem cai não perde XP
+  o.vida = vidaMax(o);             // na guerra, quem cai não perde XP
   Object.assign(o, BASES[o.nacao]);
   o.ignorar = Date.now() + 500;
   for (const [c, p] of jogadores) if (p === j) enviar(c, { abateu: o.nome });
@@ -117,10 +117,10 @@ function usarHabilidade(ws, j, n) {
     explodir(ws, j, { x: alvo.x, y: alvo.y }, 90, Math.round(forca(j) * 2));
   } else {                                            // Cura
     // cura você e os companheiros de grupo feridos que estão perto
-    const feridos = [j, ...companheiros(j).map(([, o]) => o).filter(o => o.mapa === j.mapa && dist(j, o) < 160)].filter(o => o.vida < 100);
+    const feridos = [j, ...companheiros(j).map(([, o]) => o).filter(o => o.mapa === j.mapa && dist(j, o) < 160)].filter(o => o.vida < vidaMax(o));
     if (!feridos.length) return;
     for (const o of feridos) {
-      o.vida = Math.min(100, o.vida + 45);
+      o.vida = Math.min(vidaMax(o), o.vida + Math.round(vidaMax(o) * 0.45));
       if (o !== j) mundo.efeitos.push({ x: o.x, y: o.y, mapa: o.mapa, tipo: 'cura' });
     }
     efeito.tipo = 'cura';

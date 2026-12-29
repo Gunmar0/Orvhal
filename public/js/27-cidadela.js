@@ -15,7 +15,7 @@ IMAGENS.brasas = telaPequena(10, 7, r => { r('#1d0f0e', 1, 4, 8, 2); r('r', 2, 4
 const moedasSemBrasas = desenharMoedas;
 desenharMoedas = (camX, camY) => {
   moedasSemBrasas(camX, camY);
-  if (mapa !== 3 || masmorra) return;                       // brasas subindo, presas ao mundo
+  if (masmorra || (DADOS.MAPAS[mapa] || {}).chave !== 'cidadela') return;                       // brasas subindo, presas ao mundo
   const t = performance.now() / 1000, l = tela.width + 40, a = tela.height + 40;
   for (let i = 0; i < 45; i++) {
     const x = (((i * 137 + Math.sin(t + i) * 16 - camX) % l) + l) % l - 20;
