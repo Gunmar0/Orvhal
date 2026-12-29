@@ -152,7 +152,7 @@
   #painelMenu[hidden] { display: none; }
   #painelMenu header { grid-column: 1 / -1; }
   #painelMenu > button { min-height: 66px; padding: 40px 2px 4px; font: 12px/1.15 serif; background: var(--icone) center 5px / 40px 34px no-repeat, #5a2628; image-rendering: pixelated; }
-  #painelMenu #som { grid-column: 2 / 3; }
+  #painelMenu #som { grid-column: auto; }
   #loja.janela { top: 22%; z-index: 6; }
   #loja button[data-item] { padding: 10px 10px 10px 52px; min-height: 48px; text-align: left; font-size: 16px; background: var(--icone) 6px center / 40px 34px no-repeat, #4a2a30; image-rendering: pixelated; }
   #missoes.janela { white-space: normal; line-height: 1.3; }
@@ -166,3 +166,10 @@
   #alerta { top: 98px; left: 6px; right: auto; max-width: calc(100% - 132px); padding: 3px 8px; text-align: left; white-space: pre-line; font: 12px/1.35 serif; color: #ffd9a0; background: rgba(27, 17, 22, .72); border-left: 3px solid #c9953f; border-radius: 3px; }
   #alerta:empty { display: none; }
   #mensagens { top: 166px; }
+  /* ---------- guerra das 21h ---------- */
+  #guerraPlacar { position: fixed; top: 166px; right: 6px; min-width: 92px; padding: 5px 8px; text-align: center; white-space: pre-line; font: bold 13px/1.45 serif; color: #ffd9a0; background: rgba(36, 26, 32, .9); border: 2px solid #0b0609; border-radius: 5px; box-shadow: 0 0 0 1px #ff8a2f; pointer-events: none; }
+  #guerraPlacar[hidden], #janelaGuerra[hidden] { display: none; }
+  body.em-guerra #membros { top: 262px; }
+  #janelaGuerra.janela { position: fixed; left: 16px; right: 16px; top: 18%; max-width: 320px; max-height: 70%; overflow-y: auto; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; color: #f2efe6; font: 14px/1.45 serif; text-align: center; z-index: 8; }
+  #janelaGuerra p { display: block; position: static; margin: 0; padding: 0; background: none; color: inherit; font: inherit; }
+  #janelaGuerra.janela[hidden] { display: none; }

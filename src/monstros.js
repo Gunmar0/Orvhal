@@ -95,8 +95,8 @@ function atualizarMonstro(m, i, dt) {
   }
   let mx = m.x + vx * dt, my = m.y + vy * dt;
   if (!alvo) { mx = limitar(mx, m.qx); my = limitar(my, m.qy); }
-  if (!zonaDaBase(mx, m.y) && (m.chefe || livre(mx, m.y, m.mapa))) m.x = mx; else m.troca = 0;
-  if (!zonaDaBase(m.x, my) && (m.chefe || livre(m.x, my, m.mapa))) m.y = my; else m.troca = 0;
+  if (!zonaDaBase(mx, m.y, m.mapa) && (m.chefe || livre(mx, m.y, m.mapa))) m.x = mx; else m.troca = 0;
+  if (!zonaDaBase(m.x, my, m.mapa) && (m.chefe || livre(m.x, my, m.mapa))) m.y = my; else m.troca = 0;
   if (alvo && dist < 36) morder(m, alvo, ws, dist);
 }
 
@@ -189,6 +189,7 @@ function ferir(ws, j, dano) {
   j.vida -= defesa(j, dano);
   if (j.vida > 0) return;
   if (j.mapa >= 10) return mundo.caiuNaMasmorra(ws, j);
+  j.caiu = true;
   j.vida = 100;                 // morreu: perde o XP do nível e volta à base
   j.ficha.xp = 0;
   Object.assign(j, BASES[j.nacao]);

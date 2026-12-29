@@ -6,6 +6,7 @@ const { darXP, avancar } = require('./progresso');
 const { monstros, criar, premiar } = require('./monstros');
 const { defesa } = require('./itens');
 const { companheiros } = require('./grupo');
+const guerra = require('./guerra');
 
 const placar = { brasa: 0, pacto: 0 };          // zera quando o servidor reinicia
 const abates = new Map();                       // evita ganhar XP do mesmo rival em sequência
@@ -22,8 +23,10 @@ function ferirRival(j, ws, o, dano) {   // entre jogadores o dano é metade
   if (o.telegramId && Date.now() - (abates.get(chave) || 0) > 60000) {
     abates.set(chave, Date.now());
     darXP(j, 50);
+    guerra.abate(j);
     for (const [c, p] of jogadores) if (p === j) avancar(c, j, 'rival');
   }
+  o.caiu = true;                   // perde a Chama, se estiver com ela
   o.vida = 100;                    // na guerra, quem cai não perde XP
   Object.assign(o, BASES[o.nacao]);
   o.ignorar = Date.now() + 500;

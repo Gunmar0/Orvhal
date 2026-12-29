@@ -41,3 +41,6 @@ Tabela `CHEFES` em `src/monstros.js`: dano, tamanho, tempo de aviso e intervalo 
 
 ## Ícones e janelas
 Os desenhos dos ícones estão em `public/js/22-interface.js` (cada letra é um ponto colorido). O visual das janelas está no fim de `public/estilo.css`.
+
+## Guerra das 21h
+Horário, duração, pontos e prêmios ficam no começo de `src/guerra.js`. Para testar a qualquer hora, mande `/guerra 5` ao bot (só funciona com o seu número em `ADMIN_ID`).

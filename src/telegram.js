@@ -25,6 +25,12 @@ function comandoAdmin(msg) {               // /meuid para todos; os outros só p
   const [comando, numero, horas] = String(msg.text || '').trim().split(/\s+/);
   const responder = text => bot('sendMessage', { chat_id: msg.chat.id, text });
   if (comando === '/meuid') return responder(`Seu número do Telegram: ${msg.from.id}`), true;
+  if (comando === '/guerra') {             // começa uma guerra de teste, só para você
+    if (String(msg.from.id) !== String(ADMIN)) return true;
+    const minutos = Math.min(Math.max(Number(numero) || 5, 1), 15);
+    require('./guerra').testar(minutos);
+    return responder(`Guerra de teste iniciada por ${minutos} min.`), true;
+  }
   if (comando !== '/silenciar' && comando !== '/liberar') return false;
   if (String(msg.from.id) !== String(ADMIN)) return true;
   if (!/^\d{1,15}$/.test(numero || '')) return responder(`Use assim: ${comando} número`), true;

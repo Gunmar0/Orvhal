@@ -26,8 +26,11 @@ let masmorra = false;                 // dentro da sala da masmorra
 let noCampo = true;                   // no primeiro mapa, onde fica a cripta
 const naCripta = (c, l) => c >= 44 && c <= 55 && l >= 44 && l <= 53;
 const SALA = { ini: 44, fim: 55 };
-const temArvore = (c, l) => (c * 31 + l * 17) % 29 === 0 && c > 6 && c < TAMANHO - 7 && l > 0 && l < TAMANHO - 1 && !naCripta(c, l);
+const temArvore = (c, l) => !naArena(c, l) && (c * 31 + l * 17) % 29 === 0 && c > 6 && c < TAMANHO - 7 && l > 0 && l < TAMANHO - 1 && !naCripta(c, l);
+const CHAMA = { x: CENTRO, y: CENTRO - 600, raio: 170 };   // mesmo lugar do servidor (src/mapa.js)
+const naArena = (c, l) => noCampo && !masmorra && Math.hypot(c * BLOCO + 24 - CHAMA.x, l * BLOCO + 24 - CHAMA.y) < 200;
 function temPedra(c, l) {
+  if (naArena(c, l)) return false;
   if (!masmorra && naCripta(c, l)) return noCampo && c >= 48 && c <= 51 && l >= 46 && l <= 49;   // o prédio bloqueia
   if (masmorra) return c <= SALA.ini || l <= SALA.ini || c >= SALA.fim || l >= SALA.fim ||
     ((c === SALA.ini + 1 || c === SALA.fim - 1) && (l === SALA.ini + 1 || l === SALA.fim - 1));   // braseiros nos cantos
