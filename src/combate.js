@@ -1,6 +1,6 @@
 // ataques, duelos entre nações e habilidades
 const { BASES, naBase, dist } = require('./mapa');
-const { HABILIDADES } = require('./regras');
+const { HABILIDADES, EVOLUCOES } = require('./regras');
 const { jogadores, mundo, enviar, vidaMax } = require('./estado');
 const { darXP, avancar } = require('./progresso');
 const { monstros, criar, premiar } = require('./monstros');
@@ -12,7 +12,7 @@ const { BONUS_ARMA } = require('./raros');
 const abates = new Map();                       // evita ganhar XP do mesmo rival em sequência
 
 const poder = j => ((j.classe === 'mago' ? 10 : 8) + j.ficha.nivel * 2 + j.ficha.arma * 2) * BONUS_ARMA[j.ficha.arma_rara || 0];
-const forca = j => Math.round(poder(j) * (Date.now() < (j.furia || 0) ? 1.6 : 1));   // Fúria: +60%
+const forca = j => Math.round(poder(j) * (Date.now() < (j.furia || 0) ? (j.furiaForte ? 1.9 : 1.6) : 1));   // Fúria: +60% (evoluída: +90%)
 const rivaisDe = j => [...jogadores].filter(([, o]) => o.classe && o.mapa === j.mapa && o.nacao !== j.nacao && !naBase(o.x, o.y));
 
 function ferirRival(j, ws, o, dano) {   // entre jogadores o dano é metade
@@ -84,44 +84,52 @@ function usarHabilidade(ws, j, n) {
   if (!h || j.ficha.nivel < h.nivel) return;
   const chave = j.classe + n;
   if (Date.now() < (j.recargas[chave] || 0)) return;
-  const efeito = { x: j.x, y: j.y, mapa: j.mapa };
+  const evo = j.ficha.nivel >= EVOLUCOES[j.classe][n].nivel;        // habilidade evoluída
+  const efeito = { x: j.x, y: j.y, mapa: j.mapa, evo };
 
   if (n === 2) {                                      // Tremor e Gelo: ferem e paralisam em volta
     if (naBase(j.x, j.y)) return enviar(ws, { protegido: true });
-    const gelo = j.classe === 'mago', raio = gelo ? 140 : 110;
+    const gelo = j.classe === 'mago', raio = gelo ? (evo ? 190 : 140) : (evo ? 160 : 110);
     efeito.tipo = gelo ? 'gelo' : 'tremor';
     for (const m of monstros) if (m.mapa === j.mapa && !m.morto && !m.voltando && dist(j, m) < raio)
-      m.gelado = (gelo ? 3 : 2) * (m.chefe ? 0.5 : 1);   // chefes resistem: metade do tempo
-    explodir(ws, j, j, raio, forca(j));
+      m.gelado = ((gelo ? 3 : 2) + (evo ? 1 : 0)) * (m.chefe ? 0.5 : 1);   // chefes resistem: metade do tempo
+    explodir(ws, j, j, raio, Math.round(forca(j) * (evo ? (gelo ? 1.5 : 1.6) : 1)));
   } else if (j.classe === 'guerreiro' && n === 3) {   // Fúria: mais dano por 8 s
-    j.furia = Date.now() + 8000;
+    j.furia = Date.now() + (evo ? 10000 : 8000);
+    j.furiaForte = evo;
+    if (evo) j.vida = Math.min(vidaMax(j), j.vida + Math.round(vidaMax(j) * 0.3));
     efeito.tipo = 'furia';
   } else if (n === 3) {                               // Meteoro no inimigo mais próximo
     if (naBase(j.x, j.y)) return enviar(ws, { protegido: true });
-    const alvo = maisProximo(j, 240);
+    const alvo = maisProximo(j, evo ? 280 : 240);
     if (!alvo) return enviar(ws, { semAlvo: true });
     Object.assign(efeito, { tipo: 'meteoro', x: alvo.x, y: alvo.y });
-    explodir(ws, j, { x: alvo.x, y: alvo.y }, 130, forca(j) * 4);
+    explodir(ws, j, { x: alvo.x, y: alvo.y }, evo ? 180 : 130, forca(j) * (evo ? 6 : 4));
   } else if (j.classe === 'guerreiro' && n === 0) {          // Giro: dano em volta
     if (naBase(j.x, j.y)) return enviar(ws, { protegido: true });
     efeito.tipo = 'giro';
-    explodir(ws, j, j, 100, Math.round(forca(j) * 1.8));
+    explodir(ws, j, j, evo ? 140 : 100, Math.round(forca(j) * (evo ? 2.6 : 1.8)));
   } else if (j.classe === 'guerreiro') {              // Escudo: metade do dano por 5 s
-    j.escudo = Date.now() + 5000;
+    const protegidos = [j, ...(evo ? companheiros(j).map(([, o]) => o).filter(o => o.mapa === j.mapa && dist(j, o) < 160) : [])];
+    for (const o of protegidos) {
+      o.escudo = Date.now() + (evo ? 7000 : 5000);
+      o.escudoForte = evo;
+      if (o !== j) mundo.efeitos.push({ x: o.x, y: o.y, mapa: o.mapa, tipo: 'escudo', evo });
+    }
     efeito.tipo = 'escudo';
   } else if (n === 0) {                               // Bola de fogo no inimigo mais próximo
     if (naBase(j.x, j.y)) return enviar(ws, { protegido: true });
     const alvo = maisProximo(j, 220);
     if (!alvo) return enviar(ws, { semAlvo: true });
     Object.assign(efeito, { tipo: 'fogo', x0: j.x, y0: j.y, x: alvo.x, y: alvo.y });
-    explodir(ws, j, { x: alvo.x, y: alvo.y }, 90, Math.round(forca(j) * 2));
+    explodir(ws, j, { x: alvo.x, y: alvo.y }, evo ? 140 : 90, Math.round(forca(j) * (evo ? 2.8 : 2)));
   } else {                                            // Cura
     // cura você e os companheiros de grupo feridos que estão perto
-    const feridos = [j, ...companheiros(j).map(([, o]) => o).filter(o => o.mapa === j.mapa && dist(j, o) < 160)].filter(o => o.vida < vidaMax(o));
+    const feridos = [j, ...companheiros(j).map(([, o]) => o).filter(o => o.mapa === j.mapa && dist(j, o) < (evo ? 220 : 160))].filter(o => o.vida < vidaMax(o));
     if (!feridos.length) return;
     for (const o of feridos) {
-      o.vida = Math.min(vidaMax(o), o.vida + Math.round(vidaMax(o) * 0.45));
-      if (o !== j) mundo.efeitos.push({ x: o.x, y: o.y, mapa: o.mapa, tipo: 'cura' });
+      o.vida = Math.min(vidaMax(o), o.vida + Math.round(vidaMax(o) * (evo ? 0.7 : 0.45)));
+      if (o !== j) mundo.efeitos.push({ x: o.x, y: o.y, mapa: o.mapa, tipo: 'cura', evo });
     }
     efeito.tipo = 'cura';
   }

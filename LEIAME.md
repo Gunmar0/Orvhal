@@ -74,3 +74,7 @@ Ficam em `src/admin.js` (lista `COMANDOS`). Mande `/ajuda` ao bot. Só funcionam
 ## Mapas 9 e 10
 - Ilhas do Céu Partido (nível 40) e O Coração do Sol (nível 45). Desenhos em `public/js/31-ceu-coracao.js`.
 - A lista de missões mostra só as regiões já alcançadas.
+
+## Habilidades evoluídas
+- Níveis 20, 30 e 40. Nomes e descrições em `public/mapas.js` (EVOLUCOES); os números em `src/combate.js`.
+- `/recarregar nick` zera a recarga das habilidades e enche a vida.

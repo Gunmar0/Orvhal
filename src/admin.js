@@ -1,7 +1,7 @@
 // comandos do dono do jogo (ADMIN_ID) e dos moderadores, na conversa privada com o bot
 // Para criar um novo comando, acrescente um item na lista COMANDOS.
 const banco = require('./banco');
-const { jogadores, enviar } = require('./estado');
+const { jogadores, enviar, vidaMax } = require('./estado');
 const moderacao = require('./moderacao');
 const grupos = require('./grupo');
 const guerra = require('./guerra');
@@ -273,6 +273,16 @@ const COMANDOS = {
     await tabelaModeradores;
     const r = await sql('SELECT n.nome FROM moderadores m JOIN nomes n ON n.telegram_id = m.telegram_id ORDER BY 1');
     return r.rows.length ? `Moderadores:\n${r.rows.map(l => l.nome).join('\n')}` : 'Nenhum moderador.';
+  } },
+  recarregar: { grupo: 'Personagem', uso: 'nick', texto: 'zera a recarga das habilidades e enche a vida', async fazer([quem], ctx) {
+    const j = await jogadorDe(quem, ctx), alvos = online(j.id).filter(([, o]) => o.classe);
+    if (!alvos.length) return `${j.nome} não está no jogo agora.`;
+    for (const [ws, o] of alvos) {
+      o.recargas = {};
+      o.vida = vidaMax(o);
+      enviar(ws, { recarregou: true });
+    }
+    return `${j.nome}: habilidades prontas e vida cheia.`;
   } },
   banir: { grupo: 'Moderação', uso: 'nick', texto: 'impede de entrar no jogo', async fazer([quem], ctx) {
     const j = await jogadorDe(quem, ctx);

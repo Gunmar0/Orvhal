@@ -2,7 +2,7 @@
 const { mundo, jogadores, enviar, chaveDe } = require('./estado');
 const { MAPAS, protecao, limiteArma } = require('./regras');
 
-const defesa = (j, dano) => Math.round(dano * (1 - protecao(j.ficha.armadura)) * require('./raros').PROTECAO[j.ficha.armadura_rara || 0] * (Date.now() < (j.escudo || 0) ? 0.5 : 1));  // armadura: 8% por nível; escudo: metade
+const defesa = (j, dano) => Math.round(dano * (1 - protecao(j.ficha.armadura)) * require('./raros').PROTECAO[j.ficha.armadura_rara || 0] * (Date.now() < (j.escudo || 0) ? (j.escudoForte ? 0.35 : 0.5) : 1));  // armadura: 8% por nível; escudo: metade (Baluarte: 65%)
 
 function abrirBau(ws, j, mapa) {
   const f = j.ficha;

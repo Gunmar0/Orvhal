@@ -106,7 +106,21 @@
     armadura: f => f.armadura < limiteArmadura(f.nivel) ? 100 * (f.armadura + 1) : null
   };
 
-  const dados = { MAPAS, TIPOS, MISSOES, NIVEL_MAX, xpPara, vidaMaxima, limiteArma, limiteArmadura, protecao, PRECOS };
+  // habilidades evoluídas, na ordem dos botões: nível em que evolui, novo nome e o que muda
+  const EVOLUCOES = {
+    guerreiro: [
+      { nivel: 20, nome: 'Giro de Aço', texto: 'alcance maior e muito mais dano' },
+      { nivel: 30, nome: 'Baluarte', texto: 'bloqueia 65% por 7 s e protege o grupo perto' },
+      { nivel: 30, nome: 'Terremoto', texto: 'área maior, mais dano e paralisa por 3 s' },
+      { nivel: 40, nome: 'Fúria Sangrenta', texto: '+90% de dano por 10 s e recupera 30% da vida' }],
+    mago: [
+      { nivel: 20, nome: 'Explosão Ígnea', texto: 'explosão maior e muito mais dano' },
+      { nivel: 30, nome: 'Cura Maior', texto: 'cura 70% e alcança o grupo mais longe' },
+      { nivel: 30, nome: 'Nevasca Eterna', texto: 'área maior, mais dano e paralisa por 4 s' },
+      { nivel: 40, nome: 'Meteoro Supremo', texto: 'cratera bem maior e dano devastador' }]
+  };
+
+  const dados = { EVOLUCOES, MAPAS, TIPOS, MISSOES, NIVEL_MAX, xpPara, vidaMaxima, limiteArma, limiteArmadura, protecao, PRECOS };
   if (typeof module !== 'undefined') module.exports = dados;
   else global.DADOS = dados;
 })(this);
