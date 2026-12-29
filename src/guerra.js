@@ -149,4 +149,5 @@ function resumo(eu) {              // o que vai para a tela de cada jogador
 const testar = minutos => { teste = { fim: Date.now() + minutos * 60000 }; };
 const pararTeste = () => { const havia = !!teste; teste = null; return havia; };
 
-module.exports = { atualizarGuerra, resumo, abate, testar, pararTeste };
+const emGuerra = () => agenda()?.fase === 'ativa';
+module.exports = { atualizarGuerra, resumo, abate, testar, pararTeste, emGuerra };

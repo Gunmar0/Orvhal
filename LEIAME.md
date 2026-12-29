@@ -62,3 +62,8 @@ Ficam em `src/admin.js` (lista `COMANDOS`). Mande `/ajuda` ao bot. Só funcionam
 - Pântano dos Afogados (nível 20) e Deserto de Vidro (nível 25). Desenhos em `public/js/28-pantano-deserto.js`.
 - O minimapa mostra as coordenadas x,y e o nome do mapa (`public/js/29-localizacao.js`).
 - `/ir número x y` leva quem está jogando a um ponto do mapa; `/online` mostra onde cada um está.
+
+## Moderadores
+- O dono nomeia com `/moderador nick`, remove com `/tirarmoderador nick` e lista com `/moderadores`.
+- O moderador usa: /ajuda, /online, /jogadores, /denuncias, /silenciar, /liberar, /expulsar e /ir (só em si mesmo, fora da guerra).
+- Os comandos aceitam o nick do jogador no lugar do número.

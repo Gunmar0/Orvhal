@@ -33,11 +33,16 @@ async function enviarArquivo(chat, nome, conteudo) {
 function avisarAdmin(texto) {
   if (TOKEN && ADMIN) bot('sendMessage', { chat_id: ADMIN, text: texto });
 }
-function comandoAdmin(msg) {               // /meuid para todos; os outros (em admin.js) só para você
+function comandoAdmin(msg) {               // /meuid para todos; os outros (em admin.js) para você e os moderadores
   const responder = text => bot('sendMessage', { chat_id: msg.chat.id, text });
   if (/^\/meuid/.test(msg.text || '')) return responder(`Seu número do Telegram: ${msg.from.id}`), true;
   return require('./admin').executar(msg, { admin: ADMIN, responder,
     enviarMensagem: (id, text) => bot('sendMessage', { chat_id: id, text }),
+    menuDe: (id, comandos) => {                  // lista de comandos na conversa do moderador (null = tirar)
+      const scope = { type: 'chat', chat_id: Number(id) };
+      if (!comandos) return bot('deleteMyCommands', { scope });
+      return bot('setMyCommands', { scope, commands: [{ command: 'start', description: 'abrir o jogo' }, ...comandos] });
+    },
     enviarArquivo: (nome, conteudo) => enviarArquivo(msg.chat.id, nome, conteudo) });
 }
 function receberDoBot(req, res) {
