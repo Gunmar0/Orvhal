@@ -7,7 +7,7 @@ function desenharMinimapa() {          // só a sua base, o portal da masmorra e
   if (mini.hidden) return;
   const c = mini.getContext('2d'), k = 96 / (TAMANHO * BLOCO);
   const ponto = (x, y, cor, t) => { c.fillStyle = cor; c.fillRect(x * k - t / 2, y * k - t / 2, t, t); };
-  c.fillStyle = mapa ? '#1c2a2c' : '#2b2226';
+  c.fillStyle = mapa === 2 ? '#54657e' : mapa ? '#1c2a2c' : '#2b2226';
   c.fillRect(0, 0, 96, 96);
   if (BASES[nacao]) ponto(BASES[nacao].x, BASES[nacao].y, BASES[nacao].cor, 7);
   if (!mapa) { ponto(CENTRO, CENTRO, '#000', 8); ponto(CENTRO, CENTRO, '#2fd07a', 4); }

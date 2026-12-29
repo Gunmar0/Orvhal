@@ -2,7 +2,15 @@
 const { MISSOES, hoje, missoesNovas } = require('./regras');
 const { enviar } = require('./estado');
 
+function liberarErmo(ws, j) {
+  if (j.ermo || !(j.missoes.esqueletos >= MISSOES.esqueletos.meta) || !(j.missoes.espectros >= MISSOES.espectros.meta)) return;
+  j.ermo = true;
+  j.ermoMudou = true;
+  enviar(ws, { ermoAberto: true });
+}
+
 function liberarPortal(ws, j) {  // vale para sempre depois de conquistado
+  liberarErmo(ws, j);
   if (j.portal || j.missoes.cinzentos < MISSOES.cinzentos.meta || j.missoes.chefe < 1) return;
   j.portal = true;
   j.portalMudou = true;

@@ -3,8 +3,8 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
-const { MEIO, POR_MAPA, VISAO, BASES, livre, perTo } = require('./src/mapa');
-const { NIVEL_CRIPTAS, PRECOS, NOMES, hoje, missoesNovas } = require('./src/regras');
+const { MEIO, POR_MAPA, VISAO, BASES, PORTAL_GELO, livre, perTo } = require('./src/mapa');
+const { NIVEL_CRIPTAS, NIVEL_ERMO, PRECOS, NOMES, hoje, missoesNovas } = require('./src/regras');
 const { jogadores, mundo, enviar, chaveDe } = require('./src/estado');
 const { liberarPortal } = require('./src/progresso');
 const { monstros, atualizarMonstro } = require('./src/monstros');
@@ -73,9 +73,10 @@ wss.on('connection', ws => {
         const nacao = await banco.carregarNacao(telegramId);
         const missoes = await banco.carregarMissoes(telegramId);
         const portal = await banco.carregarPortal(telegramId);
+        const ermo = await banco.carregarErmo(telegramId);
         const bloqueados = await moderacao.carregarBloqueios(telegramId);
         if (ws.readyState !== 1) return;
-        jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, portal, mapa: 0, recargas: {}, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
+        jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, portal, ermo, mapa: 0, recargas: {}, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
           espera: 0, ignorar: 0, classe: null, ficha: null,
           bloqueados, denunciadas: new Set(),
           nome: moderacao.filtrar(String((user && user.first_name) || 'Viajante').slice(0, 16)) });
@@ -134,10 +135,15 @@ wss.on('connection', ws => {
         j.mudou.add(j.classe);
         return;
       }
-      if (m.viajar !== undefined) {              // só atravessando o portal
-        const destino = m.viajar === 1 ? 1 : 0;
-        if (!j.classe || destino === j.mapa || !perTo(j, -80, 70)) return;
-        if (destino === 1 && (j.ficha.nivel < NIVEL_CRIPTAS || !j.portal)) return;
+      if (m.viajar !== undefined) {              // só atravessando um portal
+        const destino = [1, 2].includes(m.viajar) ? m.viajar : 0;
+        if (!j.classe || destino === j.mapa || j.mapa >= 10) return;
+        if (destino === 2) {                       // portal do gelo, ao lado da base das Criptas
+          if (j.mapa !== 1 || !perTo(j, 0, 70, PORTAL_GELO[j.nacao]) || j.ficha.nivel < NIVEL_ERMO || !j.ermo) return;
+        } else {                                   // portal da portaria
+          if (!perTo(j, -80, 70) || (j.mapa === 2 && destino !== 1)) return;
+          if (j.mapa === 0 && (j.ficha.nivel < NIVEL_CRIPTAS || !j.portal)) return;
+        }
         j.mapa = destino;
         Object.assign(j, BASES[j.nacao]);
         j.ignorar = Date.now() + 500;
@@ -184,7 +190,7 @@ setInterval(() => {
   masmorra.atualizarSalas(dt);
   pegarItens(dt);
   guerra.atualizarGuerra(dt);
-  const chefes = [0, 1].map(mapa => monstros[mapa * POR_MAPA + POR_MAPA - 1]);
+  const chefes = [0, 1, 2].map(mapa => monstros[mapa * POR_MAPA + POR_MAPA - 1]);
   const lista = monstros.map(({ x, y, chefe, tipo, mapa, vida, max, morto, espera, bx, by, gelado, perigos, mira }, id) => ({ id, x, y, chefe, tipo, mapa,
     perigos, mira: mira && { x: mira.x, y: mira.y },          // ataques de chefe sendo preparados
     gelado: gelado > 0,
@@ -197,7 +203,7 @@ setInterval(() => {
     const chefe = chefes[eu.mapa] || { morto: 1 };      // na masmorra não há minimapa
     const outros = todos.filter(j => j !== eu && j.mapa === eu.mapa && ve(eu, j)).map(({ id, x, y, classe, nome, nacao, vida }) => ({ id, x, y, classe, nome, nacao, vida }));
     const ficha = eu.ficha && { ...eu.ficha, vida: eu.vida, classe: eu.classe };
-    enviar(c, { guerra: guerra.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), portal: eu.portal, mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
+    enviar(c, { guerra: guerra.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), portal: eu.portal, ermo: eu.ermo, mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
       chefao: { morto: chefe.morto > 0 }, jogadores: outros, eu: ficha,   // o lugar do chefe não é enviado
       itens: mundo.itens.filter(i => i.mapa === eu.mapa && ve(eu, i) && (i.tipo !== 'bau' || i.donos.has(chaveDe(eu))))
         .map(({ x, y, tipo }) => ({ x, y, tipo })),

@@ -11,7 +11,10 @@ const perto = (mapa, x, y, d) => [...jogadores.values()].some(j => j.classe && j
 function criar(i) {
   const mapa = Math.floor(i / POR_MAPA), k = i % POR_MAPA;
   const chefe = k === POR_MAPA - 1;
-  const tipo = mapa === 0 ? (chefe ? 'chefe' : 'cinzento') : (chefe ? 'rei' : Math.floor(k / 4) % 2 ? 'espectro' : 'esqueleto');
+  const par = Math.floor(k / 4) % 2;
+  const tipo = mapa === 0 ? (chefe ? 'chefe' : 'cinzento')
+    : mapa === 1 ? (chefe ? 'rei' : par ? 'espectro' : 'esqueleto')
+    : (chefe ? 'tita' : par ? 'golem' : 'lobo');
   const q = chefe ? Math.floor(Math.random() * 4) : k % 4;
   const qx = q % 2 * MEIO, qy = Math.floor(q / 2) * MEIO;
   let x, y;
@@ -22,7 +25,7 @@ function criar(i) {
   const { vida, dano } = TIPOS[tipo];
   return { x, y, q, qx, qy, chefe, tipo, mapa, vida, max: vida, dano, espera: 0, rumo: 0, troca: 0, morto: 0, atacantes: new Set() };
 }
-const monstros = Array.from({ length: POR_MAPA * 2 }, (_, i) => criar(i));
+const monstros = Array.from({ length: POR_MAPA * 3 }, (_, i) => criar(i));
 
 function premiar(m) {            // todos que bateram no monstro ganham
   const ganhos = new Map();      // conexão -> parte do prêmio
@@ -129,6 +132,8 @@ const CHEFES = {
               alvo: { tipo: 'fogo', aviso: 1.1, dano: 25, espera: 5 } },                  // Bola de fogo
   criptas:  { area: { tipo: 'ossos', raio: 75, aviso: 1.3, dano: 35, espera: 7, varios: 3 },  // Chuva de ossos
               alvo: { tipo: 'lanca', aviso: 1, dano: 35, espera: 5 } },                   // Lança sombria
+  ermo:     { area: { tipo: 'nevasca', raio: 85, aviso: 1.3, dano: 45, espera: 7, varios: 4 },  // Nevasca
+              alvo: { tipo: 'estaca', aviso: 1, dano: 40, espera: 5 } },                  // Estaca de gelo
   masmorra: { area: { tipo: 'meteoro', raio: 75, aviso: 1.2, dano: 45, espera: 4 },       // Explosão no chão
               alvo: { tipo: 'lanca', aviso: 1.2, dano: 30, espera: 5 } }
 };
@@ -136,7 +141,7 @@ const ALCANCE_ALVO = 330;      // quem se afastar mais que isso escapa do ataque
 const sortear = lista => lista[Math.floor(Math.random() * lista.length)];
 
 function habilidadesDoChefe(m, perto, dt) {
-  const poderes = CHEFES[m.sala ? 'masmorra' : m.mapa ? 'criptas' : 'campo'];
+  const poderes = CHEFES[m.sala ? 'masmorra' : ['campo', 'criptas', 'ermo'][m.mapa]];
   const pressa = m.vida < m.max * 0.4 ? 0.65 : 1;          // ferido, usa mais vezes
   m.conjurando = Math.max(0, (m.conjurando || 0) - dt);
 
@@ -164,7 +169,7 @@ function habilidadesDoChefe(m, perto, dt) {
       if ((m.mira.tempo -= dt) <= 0) {
         const { dano, tipo } = poderes.alvo;
         if (Math.hypot(j.x - m.x, j.y - m.y) < ALCANCE_ALVO && (m.sala || !naBase(j.x, j.y))) {
-          mundo.efeitos.push({ x0: m.x, y0: m.y, x: j.x, y: j.y, mapa: m.mapa, tipo: tipo === 'fogo' ? 'fogo' : 'lanca' });
+          mundo.efeitos.push({ x0: m.x, y0: m.y, x: j.x, y: j.y, mapa: m.mapa, tipo });
           ferir(m.mira.ws, j, dano);
         }
         m.mira = null;

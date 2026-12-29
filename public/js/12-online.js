@@ -4,6 +4,8 @@ function receber(m) {
     ws.onclose = () => { classe = null; outros = []; aviso = { texto: m.expulso, tempo: 999 }; };
   }
   if (m.portal !== undefined) portalAberto = m.portal;
+  if (m.ermo !== undefined) ermoAberto = m.ermo;
+  if (m.ermoAberto) aviso = { texto: 'O portal do gelo, nas Criptas, aceita você (nível 8)', tempo: 6 };
   if (m.bau) aviso = { texto: `Baú aberto! +${m.bau.ouro} ouro, +${m.bau.pocoes} poções${m.bau.arma ? ', arma melhorada' : ''}`, tempo: 6 };
   if (m.efeitos) efeitos.push(...m.efeitos.map(e => ({ ...e, inicio: performance.now() })));
   if (m.usou) recargas[m.usou.classe + m.usou.n] = performance.now() + m.usou.recarga * 1000;
@@ -15,7 +17,7 @@ function receber(m) {
     mapa = m.mapa;
     irParaBase();
     passos.clear();
-    document.querySelector('p').textContent = mapa ? 'Criptas de Vhar: cuidado' : 'Chegue perto dos Cinzentos para atacar';
+    document.querySelector('p').textContent = ['Chegue perto dos Cinzentos para atacar', 'Criptas de Vhar: cuidado', 'Ermo Gelado: perigo'][mapa] || '';
   }
   if (m.missoes) mostrarMissoes(m.missoes);
   if (m.missaoFeita) aviso = { texto: `Missão cumprida! +${m.missaoFeita} XP`, tempo: 4 };

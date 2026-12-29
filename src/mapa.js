@@ -25,6 +25,7 @@ const BASES = { brasa: { x: 168, y: MEIO }, pacto: { x: TAMANHO * BLOCO - 168, y
 const zonaDaBase = (x, y, mapa = 0) => Object.values(BASES).some(b => Math.hypot(x - b.x, y - b.y) < 150) ||
   (ARENA.fechada && mapa === 0 && Math.hypot(x - ARENA.x, y - ARENA.y) < ARENA.semMonstros);  // monstros não entram
 const naBase = (x, y) => Object.values(BASES).some(b => Math.hypot(x - b.x, y - b.y) < 120);
-const perTo = (j, dy, raio) => Math.hypot(j.x - BASES[j.nacao].x, j.y - (BASES[j.nacao].y + dy)) < raio;
+const perTo = (j, dy, raio, dx = 0) => Math.hypot(j.x - (BASES[j.nacao].x + dx), j.y - (BASES[j.nacao].y + dy)) < raio;
+const PORTAL_GELO = { brasa: 120, pacto: -120 };   // portal do Ermo: ao lado da base das Criptas
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-module.exports = { ARENA, PORTAL_MASMORRA, SALA, BLOCO, TAMANHO, MEIO, POR_MAPA, VISAO, temPedra, livre, limitar, BASES, zonaDaBase, naBase, perTo, dist };
+module.exports = { PORTAL_GELO, ARENA, PORTAL_MASMORRA, SALA, BLOCO, TAMANHO, MEIO, POR_MAPA, VISAO, temPedra, livre, limitar, BASES, zonaDaBase, naBase, perTo, dist };

@@ -73,12 +73,12 @@ desenharArvores = (camX, camY) => {
   for (let l = l0; l <= l1; l++) for (let c = c0; c <= c1; c++) {
     if (l < 1 || c < 1 || l >= TAMANHO - 1 || c >= TAMANHO - 1 || naCripta(c, l) || temPedra(c, l)) continue;
     const sorte = ((Math.imul(c, 73856093) ^ Math.imul(l, 19349663)) >>> 3) % 19;   // espalha sem formar fileiras
-    if (sorte < ENFEITES.length && !(mapa && sorte === 1) && !Object.values(BASES).some(b => Math.hypot(c * BLOCO + 24 - b.x, l * BLOCO + 24 - b.y) < 140)) {
+    if (sorte < ENFEITES.length && !(mapa && sorte === 1) && mapa !== 2 && !Object.values(BASES).some(b => Math.hypot(c * BLOCO + 24 - b.x, l * BLOCO + 24 - b.y) < 140)) {
       const e = ENFEITES[sorte];
       ctx.drawImage(e, c * BLOCO + 6 + (c * 7) % 14 - camX, l * BLOCO + 8 + (l * 5) % 16 - camY, e.width * 3, e.height * 3);
     }
   }
-  const arvore = mapa ? arvoreSeca : arvoreViva;
+  const arvore = mapa === 2 ? IMAGENS.pinheiro : mapa ? arvoreSeca : arvoreViva;
   for (let l = l0; l <= l1; l++) for (let c = c0; c <= c1; c++)        // de cima para baixo, para se sobreporem certo
     if (temArvore(c, l)) ctx.drawImage(arvore, c * BLOCO - 15 - camX, l * BLOCO - 50 - camY, 78, 96);
 };

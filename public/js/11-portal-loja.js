@@ -2,11 +2,14 @@
 // ---------- viagem entre os mapas ----------
 let mapa = 0;
 // ---------- portal e loja ----------
+let ermoAberto = false;
 let portalAberto = false, ultimaViagem = 0, moedas = [];
 const loja = document.getElementById('loja');
 const abrirLoja = document.getElementById('abrirLoja');
 const enviarServidor = dados => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(dados)); };
-const portalLiberado = () => mapa === 1 || (portalAberto && status.nivel >= 3);
+const portalLiberado = () => mapa > 0 || (portalAberto && status.nivel >= 3);
+const ermoLiberado = () => ermoAberto && status.nivel >= 8;
+const geloDx = () => nacao === 'pacto' ? -120 : 120;       // mesmo lugar do servidor (src/mapa.js)
 const pertoDe = (dy, raio) => {
   const b = BASES[nacao];
   return !!(online && classe && b && Math.hypot(heroi.x - b.x, heroi.y - (b.y + dy)) < raio);
@@ -36,10 +39,20 @@ setInterval(() => {
   else atualizarLoja();
   if (pertoDe(-80, 28) && Date.now() - ultimaViagem > 2000) {   // entrou no portal
     ultimaViagem = Date.now();
-    if (portalLiberado()) enviarServidor({ viajar: mapa ? 0 : 1 });
+    if (portalLiberado()) enviarServidor({ viajar: mapa === 0 || mapa === 2 ? 1 : 0 });
     else {
       const falta = [status.nivel < 3 && 'nível 3', !portalAberto && '10 Cinzentos e o chefe (missões)'].filter(Boolean).join(' e ');
       aviso = { texto: `Portal fechado. Falta: ${falta}`, tempo: 4 };
+    }
+  }
+  const b = BASES[nacao];
+  if (mapa === 1 && b && online && classe &&
+      Math.hypot(heroi.x - b.x - geloDx(), heroi.y - b.y) < 28 && Date.now() - ultimaViagem > 2000) {   // portal do gelo
+    ultimaViagem = Date.now();
+    if (ermoLiberado()) enviarServidor({ viajar: 2 });
+    else {
+      const falta = [status.nivel < 8 && 'nível 8', !ermoAberto && '8 Esqueletos e 8 Espectros (missões)'].filter(Boolean).join(' e ');
+      aviso = { texto: `Portal do gelo fechado. Falta: ${falta}`, tempo: 4 };
     }
   }
 }, 100);

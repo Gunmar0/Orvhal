@@ -13,6 +13,8 @@ function mostrarMissoes(p) {
     linha('Ajude a vencer um chefe', p.chefe, 1, 150),
     linha('Derrube um rival', p.rival, 1, 100),
     linha('Derrote Esqueletos (Criptas)', p.esqueletos, 8, 150),
-    linha('Derrote Espectros (Criptas)', p.espectros, 8, 150)].join('\n');
+    linha('Derrote Espectros (Criptas)', p.espectros, 8, 150),
+    linha('Derrote Lobos (Ermo)', p.lobos, 8, 250),
+    linha('Derrote Golems (Ermo)', p.golems, 6, 250)].join('\n');
   if (painel.textContent !== novo) painel.textContent = novo;
 }

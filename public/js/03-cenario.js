@@ -69,7 +69,7 @@ function desenhar() {
   for (let l = l0; l < l1; l++) {
     for (let c = c0; c < c1; c++) {
       const x = c * BLOCO - camX, y = l * BLOCO - camY;
-      caixa((mapa ? ['#1c2a2c', '#213134'] : ['#302529', '#2b2226'])[(c + l) % 2], x, y, BLOCO, BLOCO);
+      caixa([['#302529', '#2b2226'], ['#1c2a2c', '#213134'], ['#54657e', '#4f607a']][mapa === 1 || mapa === 2 ? mapa : 0][(c + l) % 2], x, y, BLOCO, BLOCO);
       const nacaoDoPiso = Object.keys(BASES).find(k =>       // praça calçada da base
         Math.hypot(c * BLOCO + 24 - BASES[k].x, l * BLOCO + 24 - BASES[k].y) < 125);
       if (masmorra) {                                // sala de pedra com paredes
@@ -82,12 +82,12 @@ function desenhar() {
         // a árvore é desenhada depois, por cima do chão
       } else if (temPedra(c, l)) {
         const borda = c <= 0 || l <= 0 || c >= TAMANHO - 1 || l >= TAMANHO - 1;
-        sprite(borda ? 'muro' : mapa ? 'lapide' : 'pedra', x + 24, y + 24);
+        sprite(borda ? 'muro' : mapa === 2 ? 'gelo_pedra' : mapa ? 'lapide' : 'pedra', x + 24, y + 24);
       } else if (nacaoDoPiso) {
         caixa(nacaoDoPiso === 'brasa' ? '#4a3028' : '#352c4a', x + 2, y + 2, 44, 44);
         caixa(nacaoDoPiso === 'brasa' ? '#553a30' : '#403658', x + 6, y + 6, 36, 36);
       } else if ((c * 11 + l * 5) % 17 === 0) {
-        sprite(mapa ? 'ossos' : 'tufo', x + 24, y + 26);
+        sprite(mapa === 2 ? 'neve' : mapa ? 'ossos' : 'tufo', x + 24, y + 26);
       }
     }
   }

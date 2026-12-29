@@ -78,6 +78,17 @@ function desenharEfeitos(camX, camY) {
       ctx.strokeStyle = '#ffd35a';
       ctx.beginPath(); ctx.arc(x, y, e.raio * f, 0, 7); ctx.stroke();
       for (let i = 0; i < 14; i++) caixa('#ff7a2f', x + Math.cos(i * 0.45) * e.raio * 0.8, y + Math.sin(i * 0.45) * e.raio * 0.8 - f * 30, 7, 10);
+    } else if (e.tipo === 'nevasca') {           // gelo caindo do alto
+      const t = (performance.now() - e.inicio) / 600;
+      ctx.fillStyle = `rgba(143, 216, 255, ${Math.max(0, .35 * (1 - t))})`;
+      ctx.beginPath(); ctx.arc(e.x - camX, e.y - camY, e.raio, 0, 7); ctx.fill();
+      for (let i = 0; i < 14; i++) caixa(i % 3 ? '#8fd8ff' : '#ffffff', e.x - camX + Math.cos(i * 2.4) * e.raio * ((i % 5) / 5), e.y - camY + Math.sin(i * 2.4) * e.raio * ((i % 5) / 5) - 50 * Math.max(0, 1 - t * 2), 4, 9);
+    } else if (e.tipo === 'estaca') {            // estaca de gelo voando até o alvo
+      const f = Math.min(1, (performance.now() - e.inicio) / 220);
+      const x = e.x0 + (e.x - e.x0) * f - camX, y = e.y0 + (e.y - e.y0) * f - camY;
+      ctx.strokeStyle = '#8fd8ff'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(x - (e.x - e.x0) * .12, y - (e.y - e.y0) * .12); ctx.lineTo(x, y); ctx.stroke();
+      caixa('#ffffff', x - 4, y - 4, 8, 8);
     } else if (e.tipo === 'ossos') {             // ossos caindo do alto
       for (let i = -2; i <= 2; i++) sprite('ossos', x + i * 24, y - (1 - Math.min(1, f * 2.5)) * 160 + Math.abs(i) * 14 - 12);
       ctx.strokeStyle = '#e8e0d0';

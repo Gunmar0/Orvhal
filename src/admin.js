@@ -6,6 +6,10 @@ const moderacao = require('./moderacao');
 const grupos = require('./grupo');
 const guerra = require('./guerra');
 const aviso = require('./aviso');
+const { POR_MAPA } = require('./mapa');
+const { monstros, criar } = require('./monstros');
+const REGIOES = ['campo', 'criptas', 'gelo'];
+const chefeDe = mapa => mapa * POR_MAPA + POR_MAPA - 1;
 
 const sql = banco.consultar;
 const CLASSES = ['guerreiro', 'mago'];
@@ -81,7 +85,7 @@ const COMANDOS = {
     return `${r.rows.length} jogador(es):\n${linhas.join('\n')}${r.rows.length > 40 ? '\n… use /jogadores nome para procurar' : ''}`;
   } },
   online: { grupo: 'Consultar', uso: '', texto: 'quem está jogando agora', async fazer() {
-    const lista = [...jogadores.values()].map(j => `${j.telegramId || 'visitante'} · ${j.nome} · ${NACOES[j.nacao] || '-'} · ${j.classe ? `${j.classe} nv ${j.ficha.nivel}` : 'no menu'}${j.mapa >= 10 ? ' · masmorra' : j.mapa ? ' · Criptas' : ''}`);
+    const lista = [...jogadores.values()].map(j => `${j.telegramId || 'visitante'} · ${j.nome} · ${NACOES[j.nacao] || '-'} · ${j.classe ? `${j.classe} nv ${j.ficha.nivel}` : 'no menu'}${j.mapa >= 10 ? ' · masmorra' : j.mapa === 2 ? ' · Ermo' : j.mapa ? ' · Criptas' : ''}`);
     return lista.length ? `${lista.length} online:\n${lista.join('\n')}` : 'Ninguém online.';
   } },
   jogador: { grupo: 'Consultar', uso: 'número', texto: 'mostra a ficha completa', async fazer([quem], ctx) {
@@ -90,7 +94,7 @@ const COMANDOS = {
     const nacao = await banco.carregarNacao(j.id), portal = await banco.carregarPortal(j.id), fichas = await banco.carregar(j.id);
     const linhas = CLASSES.map(c => { const f = fichas[c]; return `${c}: nv ${f.nivel} (${f.xp} XP) · ouro ${f.ouro} · arma +${f.arma} · armadura +${f.armadura} · poções ${f.pocoes}`; });
     const mudo = moderacao.minutosSilenciado(j.id);
-    return `${j.nome} · ${j.id}\n${NACOES[nacao] || 'sem nação'} · ${online(j.id).length ? 'online' : 'offline'} · portal ${portal ? 'aberto' : 'fechado'}${mudo ? ` · silenciado ${mudo} min` : ''}${await banido(j.id) ? ' · BANIDO' : ''}\n${linhas.join('\n')}`;
+    return `${j.nome} · ${j.id}\n${NACOES[nacao] || 'sem nação'} · ${online(j.id).length ? 'online' : 'offline'} · portal ${portal ? 'aberto' : 'fechado'} · gelo ${await banco.carregarErmo(j.id) ? 'aberto' : 'fechado'}${mudo ? ` · silenciado ${mudo} min` : ''}${await banido(j.id) ? ' · BANIDO' : ''}\n${linhas.join('\n')}`;
   } },
   denuncias: { grupo: 'Consultar', uso: '', texto: 'últimas 10 denúncias do chat', async fazer() {
     const r = await sql('SELECT denunciado, nome, texto FROM denuncias ORDER BY quando DESC LIMIT 10');
@@ -127,6 +131,14 @@ const COMANDOS = {
     await sql(acao === 'abrir' ? 'INSERT INTO portais VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING' : 'DELETE FROM portais WHERE telegram_id = $1', [j.id]);
     return `${j.nome}: portal ${acao === 'abrir' ? 'aberto' : 'fechado'}.${nota(caiu)}`;
   } },
+  portalgelo: { grupo: 'Personagem', uso: 'número abrir|fechar', texto: 'portal do Ermo Gelado', async fazer([quem, acao], ctx) {
+    const j = await jogadorDe(quem, ctx);
+    if (!['abrir', 'fechar'].includes(acao)) throw new Uso('Use abrir ou fechar.');
+    const caiu = await derrubar(j.id, 'Sua ficha foi ajustada. Abra o jogo de novo.');
+    await banco.carregarErmo(j.id);              // garante que a tabela existe
+    await sql(acao === 'abrir' ? 'INSERT INTO ermos VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING' : 'DELETE FROM ermos WHERE telegram_id = $1', [j.id]);
+    return `${j.nome}: portal do gelo ${acao === 'abrir' ? 'aberto' : 'fechado'}.${nota(caiu)}`;
+  } },
   zerarmissoes: { grupo: 'Personagem', uso: 'número', texto: 'libera as missões de hoje de novo', async fazer([quem], ctx) {
     const j = await jogadorDe(quem, ctx);
     const caiu = await derrubar(j.id, 'Suas missões foram reiniciadas. Abra o jogo de novo.');
@@ -137,7 +149,7 @@ const COMANDOS = {
     const j = await jogadorDe(quem, ctx);
     if (certeza !== 'confirmar') return `Isso apaga nível, ouro, itens, nação e missões de ${j.nome}, sem volta.\nPara confirmar: /apagar ${j.id} confirmar`;
     const caiu = await derrubar(j.id, 'Seu personagem foi reiniciado. Abra o jogo de novo.');
-    for (const t of ['fichas', 'missoes', 'portais', 'nacoes']) await sql(`DELETE FROM ${t} WHERE telegram_id = $1`, [j.id]);
+    for (const t of ['fichas', 'missoes', 'portais', 'ermos', 'nacoes']) await sql(`DELETE FROM ${t} WHERE telegram_id = $1`, [j.id]);
     return `Personagem de ${j.nome} apagado.${nota(caiu)}`;
   } },
 
@@ -189,6 +201,18 @@ const COMANDOS = {
     guerra.testar(minutos);
     return `Guerra de teste iniciada por ${minutos} min.`;
   } },
+  chefes: { grupo: 'Eventos', uso: '', texto: 'vida dos chefes de cada região', async fazer() {
+    return REGIOES.map((nome, mapa) => {
+      const m = monstros[chefeDe(mapa)];
+      return `${nome}: ${m.morto > 0 ? `derrotado, volta em ${Math.ceil(m.morto)} s` : `vivo, ${Math.ceil(m.vida)}/${m.max} de vida`}`;
+    }).join('\n');
+  } },
+  renascer: { grupo: 'Eventos', uso: 'campo|criptas|gelo', texto: 'faz o chefe voltar agora', async fazer([regiao]) {
+    const mapa = REGIOES.indexOf(regiao);
+    if (mapa < 0) throw new Uso('A região é campo, criptas ou gelo.');
+    monstros[chefeDe(mapa)] = criar(chefeDe(mapa));
+    return `Chefe de ${regiao} voltou com a vida cheia.`;
+  } },
   testaraviso: { grupo: 'Eventos', uso: '', texto: 'manda o aviso da guerra só para você', async fazer(args, ctx) {
     await aviso.enviarPara(ctx.chat);
     return null;
@@ -210,7 +234,7 @@ function executar(msg, { admin, responder, enviarMensagem }) {
   if (!nome || !Object.hasOwn(COMANDOS, nome)) return false;
   if (!admin || String(msg.from.id) !== String(admin)) return true;      // ignora quem não é o dono
   const resto = (achado[2] || '').trim();
-  const semBanco = !banco.ativo && !['ajuda', 'online', 'anunciar', 'guerra'].includes(nome);
+  const semBanco = !banco.ativo && !['ajuda', 'online', 'anunciar', 'guerra', 'chefes', 'renascer'].includes(nome);
   if (semBanco) { responder('Sem banco de dados.'); return true; }
   console.log('Comando de admin:', nome);
   COMANDOS[nome].fazer(resto ? resto.split(/\s+/) : [], { admin, responder, enviarMensagem, resto, chat: msg.chat.id })

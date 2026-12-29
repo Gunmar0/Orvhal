@@ -50,8 +50,25 @@ async function carregarPortal(telegramId) {
   return r.rows.length > 0;
 }
 
+const tabelaErmos = banco ? pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS ermos (telegram_id BIGINT PRIMARY KEY)')) : Promise.resolve();
+tabelaErmos.catch(e => console.error('Tabela do Ermo:', e.message));
+async function carregarErmo(telegramId) {
+  if (!banco || !telegramId) return false;
+  await tabelaErmos;
+  return (await banco.query('SELECT 1 FROM ermos WHERE telegram_id = $1', [telegramId])).rows.length > 0;
+}
+
 async function salvar(j) {
   if (!banco || !j.telegramId) return;
+  if (j.ermoMudou) {
+    j.ermoMudou = false;
+    try {
+      await banco.query('INSERT INTO ermos VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING', [j.telegramId]);
+    } catch (e) {
+      j.ermoMudou = true;
+      console.error('Erro ao salvar o Ermo:', e.message);
+    }
+  }
   if (j.portalMudou) {
     j.portalMudou = false;
     try {
@@ -116,4 +133,4 @@ async function escolherNacao(telegramId, nacao) {   // vale a primeira escolha
   return carregarNacao(telegramId);
 }
 
-module.exports = { ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarPortal, escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking };
+module.exports = { ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarPortal, carregarErmo, escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking };
