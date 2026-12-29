@@ -51,9 +51,13 @@ function quadrosDe(nome, lado) {
 const FOLHA_MAGO = { brasa: new Image(), pacto: new Image() };
 FOLHA_MAGO.brasa.src = 'mago-brasa.png';
 FOLHA_MAGO.pacto.src = 'mago-pacto.png';
+const PASSOS_MAGO = { brasa: new Image(), pacto: new Image() };   // tira de passos (o jogo conta os quadros sozinho)
+PASSOS_MAGO.brasa.src = 'mago-brasa-andar.png';
+PASSOS_MAGO.pacto.src = 'mago-pacto-andar.png';
 const MAGO_LARGURA = 131, MAGO_ALTURA = 115, MAGO_PE_X = 54, MAGO_PE_Y = 113;   // pés dentro do quadro
 const MAGO_ESCALA = 0.65;                       // aumente para o mago ficar maior
 const TEMPO_ATAQUE_MAGO = 700;                  // o mago ataca a cada 900 ms
+const TEMPO_PASSO_MAGO = 200;                   // ms por passo: maior = mais devagar
 
 const herois = new Map();                       // onde cada herói estava e quando atacou
 const animadoAntigo = animado;
@@ -91,10 +95,12 @@ animado = (chave, nome, x, y, mx, my, escala = 3, bote = null) => {
   ctx.translate(Math.round(x), Math.round(y + 21));     // os pés ficam no mesmo lugar de antes
   if (folha && folha.complete && folha.naturalWidth) {
     const q = fase < 1 ? Math.floor(fase * 16) : 0;     // quadro 0 = parado
-    const balanco = fase >= 1 && agora < p.ate ? Math.floor(agora / 130) % 2 * 2 : 0;   // andando
+    const passos = PASSOS_MAGO[nacaoDele] || PASSOS_MAGO.brasa;
+    const andando = fase >= 1 && agora < p.ate && passos.complete && passos.naturalWidth;
     ctx.imageSmoothingEnabled = true;
     ctx.scale(p.lado * MAGO_ESCALA, MAGO_ESCALA);
-    ctx.drawImage(folha, q * MAGO_LARGURA, 0, MAGO_LARGURA, MAGO_ALTURA, -MAGO_PE_X, -MAGO_PE_Y - balanco, MAGO_LARGURA, MAGO_ALTURA);
+    const coluna = andando ? Math.floor(agora / TEMPO_PASSO_MAGO) % (passos.naturalWidth / MAGO_LARGURA) : q;
+    ctx.drawImage(andando ? passos : folha, coluna * MAGO_LARGURA, 0, MAGO_LARGURA, MAGO_ALTURA, -MAGO_PE_X, -MAGO_PE_Y, MAGO_LARGURA, MAGO_ALTURA);
     ctx.restore();
     return;
   }
