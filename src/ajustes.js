@@ -1,6 +1,7 @@
 // ajustes que o dono muda pelo bot, sem publicar de novo (ficam guardados no banco)
 const banco = require('./banco');
-const valores = { chanceConjunto: 2 };          // % de cair peça de conjunto ao vencer uma masmorra
+const valores = { chanceConjunto: 2,           // % de cair peça de conjunto ao vencer uma masmorra
+  chanceMaterial: 40 };                        // % de um monstro comum deixar cair o seu material
 const tabela = banco.ativo ? banco.consultar('CREATE TABLE IF NOT EXISTS ajustes (chave TEXT PRIMARY KEY, valor REAL)')
   .then(() => banco.consultar('SELECT chave, valor FROM ajustes'))
   .then(r => { for (const l of r.rows) valores[l.chave] = Number(l.valor); }) : Promise.resolve();

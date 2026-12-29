@@ -182,11 +182,11 @@
   #janelaGuerra.janela[hidden] { display: none; }
 
   /* itens raros, fragmentos e recompensa diária */
-  #janelaMochila.janela, #janelaItens.janela, #janelaDesmontar.janela, #janelaDiaria.janela { position: fixed; left: 16px; right: 16px; top: 14%; max-width: 320px; max-height: 70%; overflow-y: auto; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; color: #f2efe6; font: 14px/1.45 serif; text-align: center; z-index: 8; }
-  #janelaMochila.janela[hidden], #janelaItens.janela[hidden], #janelaDesmontar.janela[hidden], #janelaDiaria.janela[hidden] { display: none; }
-  #janelaMochila p, #janelaItens p, #janelaDesmontar p, #janelaDiaria p { display: block; position: static; margin: 0; padding: 0; background: none; color: #bfb3a6; font: 13px/1.4 serif; }
-  #listaMochila, #listaItens, #listaDesmontar { display: flex; flex-direction: column; gap: 6px; text-align: left; }
-  #listaMochila h4, #listaItens h4, #listaDesmontar h4 { margin: 4px 0 0; font: bold 13px/1.4 serif; color: #ffd9a0; }
+  #janelaVender.janela, #janelaMochila.janela, #janelaItens.janela, #janelaDesmontar.janela, #janelaDiaria.janela { position: fixed; left: 16px; right: 16px; top: 14%; max-width: 320px; max-height: 70%; overflow-y: auto; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; color: #f2efe6; font: 14px/1.45 serif; text-align: center; z-index: 8; }
+  #janelaVender.janela[hidden], #janelaMochila.janela[hidden], #janelaItens.janela[hidden], #janelaDesmontar.janela[hidden], #janelaDiaria.janela[hidden] { display: none; }
+  #janelaVender p, #janelaMochila p, #janelaItens p, #janelaDesmontar p, #janelaDiaria p { display: block; position: static; margin: 0; padding: 0; background: none; color: #bfb3a6; font: 13px/1.4 serif; }
+  #listaVender, #listaMochila, #listaItens, #listaDesmontar { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+  #listaVender h4, #listaMochila h4, #listaItens h4, #listaDesmontar h4 { margin: 4px 0 0; font: bold 13px/1.4 serif; color: #ffd9a0; }
   .janela button.item { flex: none; display: flex; flex-direction: column; gap: 1px; padding: 7px 10px; text-align: left; background: #3a262c; border-radius: 6px; color: #f2efe6; }
   .janela button.item b { font: bold 14px/1.25 serif; }
   .janela button.item small { font: 12px/1.25 serif; color: #bfb3a6; }

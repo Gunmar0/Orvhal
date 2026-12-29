@@ -6,6 +6,9 @@ const { darXP, avancar } = require('./progresso');
 const { defesa } = require('./itens');
 const { companheiros } = require('./grupo');
 const { largar } = require('./raros');
+const inventario = require('./inventario');
+const ajustes = require('./ajustes');
+const { MATERIAIS } = require('./regras');
 
 const perto = (mapa, x, y, d) => [...jogadores.values()].some(j => j.classe && j.mapa === mapa && Math.hypot(x - j.x, y - j.y) < d);
 
@@ -41,6 +44,11 @@ function premiar(m) {            // todos que bateram no monstro ganham
     enviar(ws, { caiuOuro: { x: m.x, y: m.y, valor: ouro } });
     avancar(ws, j, premio.missao);
     largar(ws, j, m, parte);
+    if (MATERIAIS[m.tipo] && Math.random() * 100 < ajustes.valores.chanceMaterial * parte) {
+      inventario.ganharMaterial(j.ficha, m.tipo);
+      j.mudou.add(j.classe);
+      enviar(ws, { material: m.tipo });
+    }
     if (m.chefe) enviar(ws, { chefeCaiu: true });
   }
   if (m.sala) return;            // na masmorra o prêmio é o baú do final

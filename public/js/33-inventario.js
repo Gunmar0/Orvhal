@@ -1,5 +1,5 @@
 // janelas Equipamentos (o que está em uso) e Mochila (o que está guardado), forja e desmonte no Ferreiro
-let mochila = [];
+let mochila = [], materiais = {};
 const NOME_PECA = { arma: 'Arma', armadura: 'Armadura', elmo: 'Elmo', amuleto: 'Amuleto' };
 const janelaDesmontar = el('janelaDesmontar');
 janelaDesmontar.classList.add('janela');
@@ -46,7 +46,7 @@ function desenharItens() {
 }
 
 function desenharMochila() {
-  const lista = el('listaMochila'), chave = `${classe}|${JSON.stringify(mochila)}|${status.fragmentos}|${status.pocoes}`;
+  const lista = el('listaMochila'), chave = `${classe}|${JSON.stringify(mochila)}|${status.fragmentos}|${status.pocoes}|${JSON.stringify(materiais)}`;
   if (lista.dataset.chave === chave) return;
   lista.dataset.chave = chave;
   lista.textContent = '';
@@ -55,6 +55,10 @@ function desenharMochila() {
   if (!guardados.length) lista.append(botaoItem('Nenhum item guardado', 'o que você não estiver usando aparece aqui', 0));
   for (const item of guardados)
     lista.append(botaoItem(nomeDoItem(item), `${DADOS.TEXTO_BONUS[item.peca][item.grau]} · equipar`, item.grau, () => enviarServidor({ equipar: item.id }), item.conj));
+  lista.append(titulo('Materiais de monstros'));
+  if (!pilhas().length) lista.append(botaoItem('Nenhum material ainda', 'derrote monstros para juntar', 0));
+  for (const [tipo, n] of pilhas())
+    lista.append(botaoItem(`${DADOS.MATERIAIS[tipo]} × ${n}`, `material ${DADOS.FAIXAS[DADOS.faixaDe(tipo)].nome} · forja`, 0));
   lista.append(titulo('Recursos'));
   lista.append(botaoItem(`Fragmentos: ${status.fragmentos || 0}`, 'usados na forja do Ferreiro', 0));
   lista.append(botaoItem(`Poções: ${status.pocoes || 0}`, 'usadas pelo botão Poção', 0));
@@ -89,6 +93,32 @@ function desenharDesmontar() {
 el('abrirDesmontar').onclick = () => { confirmando = null; janelaDesmontar.hidden = false; desenharDesmontar(); };
 el('abrirItens').onclick = () => { desenharItens(); janelaItens.hidden = false; };
 
+const pilhas = () => Object.entries(materiais).filter(([t]) => DADOS.MATERIAIS[t]).sort((a, b) => DADOS.faixaDe(a[0]) - DADOS.faixaDe(b[0]) || b[1] - a[1]);
+
+// venda de materiais no Mercador (também pede dois toques)
+const janelaVender = el('janelaVender');
+cabecalho(janelaVender, 'moeda', 'Vender materiais', () => janelaVender.hidden = true);
+JANELAS.push(janelaVender);
+soUma.observe(janelaVender, { attributes: true, attributeFilter: ['hidden'] });
+let vendendo = null;
+function desenharVender() {
+  const lista = el('listaVender'), chave = `${classe}|${JSON.stringify(materiais)}|${status.ouro}|${vendendo}`;
+  if (lista.dataset.chave === chave) return;
+  lista.dataset.chave = chave;
+  lista.textContent = '';
+  lista.append(titulo(`Seu ouro: ${status.ouro || 0}`));
+  if (!pilhas().length) lista.append(titulo('Nenhum material para vender'));
+  for (const [tipo, n] of pilhas()) {
+    const certeza = vendendo === tipo;
+    lista.append(botaoItem(`${DADOS.MATERIAIS[tipo]} × ${n}`, certeza ? 'Toque de novo para vender tudo' : `vender por ${n * DADOS.FAIXAS[DADOS.faixaDe(tipo)].preco} ouro`, 0, () => {
+      if (!certeza) vendendo = tipo;
+      else { vendendo = null; enviarServidor({ vender: tipo }); }
+      desenharVender();
+    }));
+  }
+}
+el('abrirVender').onclick = () => { vendendo = null; janelaVender.hidden = false; desenharVender(); };
+
 // forja: cada espaço tem um botão, só no Ferreiro
 const botoesForja = [...loja.querySelectorAll('button[data-forjar]')];
 botoesForja.forEach(b => b.onclick = () => enviarServidor({ forjar: b.dataset.forjar }));
@@ -96,12 +126,14 @@ const lojaSemForja = atualizarLoja;
 atualizarLoja = () => {
   lojaSemForja();
   el('abrirDesmontar').hidden = atendente === MERCADOR;
+  el('abrirVender').hidden = atendente !== MERCADOR;
   for (const b of botoesForja) {
     const peca = b.dataset.forjar, grau = status[peca + '_rara'] || 0, custo = DADOS.FORJA[grau];
     const conj = mochila.find(i => i.eq && i.peca === peca)?.conj;
-    const texto = custo ? `⚒️ ${conj ? `Melhorar ${DADOS.nomeItem(classe, peca, grau, conj)}` : DADOS.nomeItem(classe, peca, grau + 1)}\n${custo.fragmentos} fragmentos + ${custo.ouro} ouro` : `${DADOS.nomeItem(classe, peca, 3, conj)}: no máximo`;
+    const tem = custo && DADOS.totalDaFaixa(materiais, custo.faixa), faixa = custo && DADOS.FAIXAS[custo.faixa];
+    const texto = custo ? `⚒️ ${conj ? `Melhorar ${DADOS.nomeItem(classe, peca, grau, conj)}` : DADOS.nomeItem(classe, peca, grau + 1)}\n${custo.fragmentos} fragmentos + ${custo.ouro} ouro\n${custo.materiais} materiais ${faixa.plural} (você tem ${tem})` : `${DADOS.nomeItem(classe, peca, 3, conj)}: no máximo`;
     if (b.textContent !== texto) b.textContent = texto;
-    b.disabled = !custo || (status.ouro || 0) < custo.ouro || (status.fragmentos || 0) < custo.fragmentos;
+    b.disabled = !custo || (status.ouro || 0) < custo.ouro || (status.fragmentos || 0) < custo.fragmentos || tem < custo.materiais;
   }
 };
 
@@ -112,10 +144,17 @@ receber = m => {
     const { elmo_rara, amuleto_rara } = m.eu;
     Object.assign(status, { elmo_rara, amuleto_rara });
     if (m.eu.mochila) mochila = m.eu.mochila;
+    if (m.eu.materiais) materiais = m.eu.materiais;
   }
+  // o aviso do material não passa por cima de um aviso mais importante
+  if (m.material && (aviso.tempo <= 0 || aviso.texto.startsWith('+1 '))) aviso = { texto: `+1 ${DADOS.MATERIAIS[m.material]}`, tempo: 1.5 };
 };
 setInterval(() => {
   if (!janelaMochila.hidden) desenharMochila();
+  if (!janelaVender.hidden) {
+    if (atendente !== MERCADOR || !pertoDe(80, 90, MERCADOR.dx)) janelaVender.hidden = true;
+    else desenharVender();
+  }
   if (!janelaDesmontar.hidden) {
     if (atendente !== FERREIRO || !pertoDe(80, 90, FERREIRO.dx)) janelaDesmontar.hidden = true;
     else desenharDesmontar();

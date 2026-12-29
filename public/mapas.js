@@ -137,7 +137,20 @@
   const MOCHILA = 30;                                   // lugares, sem contar o que está equipado
   const TAXA_DESMONTE = [0, 500, 1500, 4000];           // ouro cobrado pelo Ferreiro
   const FRAGMENTOS_DESMONTE = [0, 8, 20, 50];
-  const FORJA = [{ fragmentos: 25, ouro: 300 }, { fragmentos: 50, ouro: 800 }, { fragmentos: 100, ouro: 2000 }];
+  // cada melhoria pede fragmentos, ouro e materiais de uma faixa (qualquer material dela serve)
+  const FORJA = [{ fragmentos: 25, ouro: 300, materiais: 15, faixa: 0 }, { fragmentos: 50, ouro: 800, materiais: 25, faixa: 1 }, { fragmentos: 100, ouro: 2000, materiais: 40, faixa: 2 }];
+  // ---------- materiais que os monstros deixam cair (um por tipo de monstro; chefes não deixam) ----------
+  const FAIXAS = [{ nome: 'comum', plural: 'comuns', preco: 2, onde: 'Campo, Criptas e Ermo Gelado' },
+    { nome: 'incomum', plural: 'incomuns', preco: 5, onde: 'da Cidadela à Floresta' },
+    { nome: 'precioso', plural: 'preciosos', preco: 10, onde: 'das Minas ao Coração do Sol' }];
+  const MATERIAIS = {
+    cinzento: 'Pó de Cinza', esqueleto: 'Osso Antigo', espectro: 'Névoa Espectral', lobo: 'Presa de Lobo', golem: 'Lasca de Golem',
+    cavaleiro: 'Aço Queimado', sombra: 'Essência Sombria', afogado: 'Trapo Encharcado', sapo: 'Glândula de Sapo', escorpiao: 'Ferrão de Vidro',
+    miragem: 'Areia Espelhada', aranha: 'Seda Rubra', espinheiro: 'Espinho de Sangue', mineiro: 'Minério Abissal', verme: 'Carapaça de Verme',
+    harpia: 'Pena Tempestuosa', sentinela: 'Núcleo Celeste', guardiao: 'Fragmento Solar', arauto: 'Cinza do Eclipse'
+  };
+  const faixaDe = tipo => { const m = MAPAS.findIndex(r => r.monstros.includes(tipo)); return m < 3 ? 0 : m < 7 ? 1 : 2; };
+  const totalDaFaixa = (bolsa, faixa) => Object.entries(bolsa || {}).reduce((s, [t, n]) => s + (MATERIAIS[t] && faixaDe(t) === faixa ? n : 0), 0);
   // ---------- conjuntos (caem só nas masmorras). dano e vida multiplicam para mais; sofre, para menos ----------
   const CONJUNTOS = {
     sol:     { nome: 'do Sol Morto', grau: 2, dois: { vida: 1.08 }, quatro: { dano: 1.12 },
@@ -166,7 +179,7 @@
     return `${item} ${[fem ? 'Rara' : 'Raro', fem ? 'Épica' : 'Épico', fem ? 'Lendária' : 'Lendário'][grau - 1]}`;
   };
 
-  const dados = { CONJUNTOS, MASMORRAS, PECAS, BONUS, TEXTO_BONUS, MOCHILA, TAXA_DESMONTE, FRAGMENTOS_DESMONTE, FORJA, nomeItem, EVOLUCOES, MAPAS, TIPOS, MISSOES, NIVEL_MAX, xpPara, vidaMaxima, limiteArma, limiteArmadura, protecao, PRECOS };
+  const dados = { FAIXAS, MATERIAIS, faixaDe, totalDaFaixa, CONJUNTOS, MASMORRAS, PECAS, BONUS, TEXTO_BONUS, MOCHILA, TAXA_DESMONTE, FRAGMENTOS_DESMONTE, FORJA, nomeItem, EVOLUCOES, MAPAS, TIPOS, MISSOES, NIVEL_MAX, xpPara, vidaMaxima, limiteArma, limiteArmadura, protecao, PRECOS };
   if (typeof module !== 'undefined') module.exports = dados;
   else global.DADOS = dados;
 })(this);

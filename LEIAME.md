@@ -79,6 +79,10 @@ Ficam em `src/admin.js` (lista `COMANDOS`). Mande `/ajuda` ao bot. Só funcionam
 - Níveis 20, 30 e 40. Nomes e descrições em `public/mapas.js` (EVOLUCOES); os números em `src/combate.js`.
 - `/recarregar nick` zera a recarga das habilidades e enche a vida.
 
+## Materiais e forja
+- Monstros comuns deixam cair um material próprio (40%, `/chancematerial`). Nomes, faixas, preços e custos da forja ficam em `public/mapas.js`.
+- A forja pede fragmentos, ouro e materiais; o Mercador compra o que sobrar. `/darmaterial` dá materiais.
+
 ## Equipamentos e Mochila
 - Menu → Equipamentos mostra o que está em uso; Menu → Mochila mostra o que está guardado e os recursos.
 - Quatro espaços (arma, armadura, elmo, amuleto) e mochila de 30. Cada classe tem os seus itens.

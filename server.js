@@ -165,6 +165,14 @@ wss.on('connection', ws => {
         }
         return;
       }
+      if (m.vender !== undefined) {              // materiais, só perto do Mercador
+        const venda = j.ficha && perTo(j, 80, 90, MERCADOR) && inventario.vender(j.ficha, String(m.vender));
+        if (venda) {
+          j.mudou.add(j.classe);
+          enviar(ws, { recado: `💰 ${venda.n}x ${venda.nome}: +${venda.ouro} ouro` });
+        }
+        return;
+      }
       if (m.forjar !== undefined) {              // só perto do Ferreiro
         if (j.ficha && perTo(j, 80, 90, FERREIRO)) raros.forjar(ws, j, String(m.forjar));
         return;
@@ -229,9 +237,9 @@ setInterval(() => {
     const chefe = chefes[eu.mapa] || { morto: 1 };      // na masmorra não há minimapa
     const outros = todos.filter(j => j !== eu && j.mapa === eu.mapa && ve(eu, j)).map(o => ({ id: o.id, x: o.x, y: o.y, classe: o.classe, nome: o.nome, nacao: o.nacao, vida: vidaEmPorcento(o) }));
     // a mochila só é enviada quando muda
-    const ficha = eu.ficha && { ...eu.ficha, mochila: undefined, vida: eu.vida, vidaMax: vidaMax(eu), classe: eu.classe };
+    const ficha = eu.ficha && { ...eu.ficha, mochila: undefined, materiais: undefined, vida: eu.vida, vidaMax: vidaMax(eu), classe: eu.classe };
     const marca = eu.ficha && `${eu.classe}:${eu.ficha.versao}`;
-    if (marca && eu.mochilaEnviada !== marca) { eu.mochilaEnviada = marca; ficha.mochila = eu.ficha.mochila; }
+    if (marca && eu.mochilaEnviada !== marca) { eu.mochilaEnviada = marca; ficha.mochila = eu.ficha.mochila; ficha.materiais = eu.ficha.materiais; }
     enviar(c, { guerra: guerra.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], chanceConjunto: ajustes.valores.chanceConjunto, diaria: raros.situacao(eu), mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
       chefao: { morto: chefe.morto > 0 }, jogadores: outros, eu: ficha,   // o lugar do chefe não é enviado
       itens: mundo.itens.filter(i => i.mapa === eu.mapa && ve(eu, i) && (i.tipo !== 'bau' || i.donos.has(chaveDe(eu))))

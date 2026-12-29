@@ -1,6 +1,6 @@
 // inventário: quatro espaços equipados e a mochila. Os números estão em public/mapas.js
 // cada item: { id, peca, grau (1 raro, 2 épico, 3 lendário), eq (equipado), conj (conjunto, se tiver) }
-const { PECAS, BONUS, MOCHILA, TAXA_DESMONTE, FRAGMENTOS_DESMONTE, FORJA, nomeItem, vidaMaxima, CONJUNTOS } = require('./regras');
+const { PECAS, BONUS, MOCHILA, TAXA_DESMONTE, FRAGMENTOS_DESMONTE, FORJA, nomeItem, vidaMaxima, CONJUNTOS, FAIXAS, MATERIAIS, faixaDe, totalDaFaixa } = require('./regras');
 
 const equipado = (f, peca) => f.mochila.find(i => i.peca === peca && i.eq);
 const guardados = f => f.mochila.filter(i => !i.eq).length;
@@ -25,8 +25,29 @@ function preparar(f, texto) {
   if (texto) try { lista = JSON.parse(texto); } catch (e) { console.error('Mochila com defeito'); }
   if (!Array.isArray(lista)) lista = PECAS.filter(p => f[p + '_rara'] > 0).map((peca, n) => ({ id: n + 1, peca, grau: f[peca + '_rara'], eq: true }));
   f.mochila = lista.filter(i => PECAS.includes(i.peca) && i.grau >= 1 && i.grau <= 3 && (!i.conj || CONJUNTOS[i.conj]));
+  f.materiais = f.materiais || {};
   sincronizar(f);
   return f;
+}
+// materiais dos monstros: ficam em pilhas e não ocupam lugar na mochila
+function ganharMaterial(f, tipo, n = 1) {
+  f.materiais[tipo] = (f.materiais[tipo] || 0) + n;
+  f.versao++;
+}
+function vender(f, tipo) {       // vende a pilha inteira e devolve { nome, n, ouro }
+  if (!Object.hasOwn(MATERIAIS, tipo) || !f.materiais[tipo]) return null;
+  const n = f.materiais[tipo], ouro = n * FAIXAS[faixaDe(tipo)].preco;
+  delete f.materiais[tipo];
+  f.ouro += ouro;
+  f.versao++;
+  return { nome: MATERIAIS[tipo], n, ouro };
+}
+function gastarMateriais(f, faixa, n) {       // tira primeiro das pilhas maiores
+  for (const [t, q] of Object.entries(f.materiais).filter(([t]) => faixaDe(t) === faixa).sort((a, b) => b[1] - a[1])) {
+    const usa = Math.min(q, n);
+    if (usa === q) delete f.materiais[t]; else f.materiais[t] -= usa;
+    if (!(n -= usa)) return;
+  }
 }
 // guarda um item novo; se o espaço está vazio, já equipa. Devolve false com a mochila cheia
 // peça de conjunto é rara demais para se perder: entra mesmo com a mochila cheia
@@ -65,7 +86,8 @@ function desmontar(f, id) {      // só o que está na mochila, pagando a taxa
 function forjar(f, peca) {       // melhora o que está equipado, ou cria um raro
   if (!PECAS.includes(peca)) return 0;
   const item = equipado(f, peca), grau = item?.grau || 0, custo = FORJA[grau];
-  if (!custo || f.ouro < custo.ouro || f.fragmentos < custo.fragmentos) return 0;
+  if (!custo || f.ouro < custo.ouro || f.fragmentos < custo.fragmentos || totalDaFaixa(f.materiais, custo.faixa) < custo.materiais) return 0;
+  gastarMateriais(f, custo.faixa, custo.materiais);
   f.ouro -= custo.ouro;
   f.fragmentos -= custo.fragmentos;
   if (item) item.grau++; else f.mochila.push({ id: proximoId(f), peca, grau: 1, eq: true });
@@ -74,4 +96,4 @@ function forjar(f, peca) {       // melhora o que está equipado, ou cria um rar
 }
 const vidaDaFicha = f => Math.round(vidaMaxima(f.nivel) * BONUS.elmo[f.elmo_rara || 0] * (f.conj_vida || 1));
 
-module.exports = { equipado, guardados, sincronizar, preparar, adicionar, equipar, desequipar, desmontar, forjar, vidaDaFicha, nomeItem };
+module.exports = { equipado, guardados, sincronizar, preparar, adicionar, equipar, desequipar, desmontar, forjar, vidaDaFicha, nomeItem, ganharMaterial, vender };

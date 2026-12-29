@@ -11,7 +11,7 @@ const inventario = require('./inventario');
 const ajustes = require('./ajustes');
 const { POR_MAPA, BASES, BLOCO, TAMANHO, livre } = require('./mapa');
 const { monstros, criar } = require('./monstros');
-const { MAPAS, NIVEL_MAX, PECAS, MOCHILA, CONJUNTOS, nomeItem } = require('./regras');
+const { MAPAS, NIVEL_MAX, PECAS, MOCHILA, FAIXAS, MATERIAIS, faixaDe, totalDaFaixa, CONJUNTOS, nomeItem } = require('./regras');
 const REGIOES = MAPAS.map(m => m.chave);
 const LISTA = REGIOES.join('|');
 const chefeDe = mapa => mapa * POR_MAPA + POR_MAPA - 1;
@@ -213,7 +213,8 @@ const COMANDOS = {
     return `Itens de ${j.nome}\n\n` + CLASSES.map(c => {
       const f = fichas[c];
       const linhas = f.mochila.map(i => `nº ${i.id} · ${nomeItem(c, i.peca, i.grau, i.conj)}${i.eq ? ' (equipado)' : ''}`);
-      return `${c} (mochila ${inventario.guardados(f)}/${MOCHILA}):\n${linhas.join('\n') || 'nenhum item'}`;
+      const mats = Object.entries(f.materiais).map(([t, n]) => `${MATERIAIS[t]} × ${n}`).join(', ');
+      return `${c} (mochila ${inventario.guardados(f)}/${MOCHILA}):\n${linhas.join('\n') || 'nenhum item'}${mats ? `\nmateriais: ${mats}` : ''}`;
     }).join('\n\n');
   } },
   daritem: { grupo: 'Itens', uso: 'nick classe peça 1-3', texto: 'dá um item (1 raro, 2 épico, 3 lendário)', async fazer([quem, classe, peca, valor], ctx) {
@@ -336,6 +337,29 @@ const COMANDOS = {
     }
     const n = ajustes.valores.chanceConjunto;
     return `Chance de peça de conjunto por masmorra vencida: ${n}%${n ? ` (em média 1 a cada ${Math.round(100 / n)} vitórias)` : ''}.`;
+  } },
+  chancematerial: { grupo: 'Itens', uso: '[porcentagem]', texto: 'mostra ou muda a chance de cair material', async fazer([valor]) {
+    if (valor !== undefined) {
+      const n = Number(valor.replace(',', '.').replace('%', ''));
+      if (!(n >= 0 && n <= 100)) throw new Uso('A chance vai de 0 a 100.');
+      await ajustes.guardar('chanceMaterial', n);
+    }
+    return `Chance de um monstro comum deixar cair material: ${ajustes.valores.chanceMaterial}%.`;
+  } },
+  darmaterial: { grupo: 'Itens', uso: 'nick classe comum|incomum|precioso quantidade', texto: 'dá materiais de forja (use -10 para tirar)', async fazer([quem, classe, nome, valor], ctx) {
+    const j = await jogadorDe(quem, ctx), c = classeDe(classe), faixa = FAIXAS.findIndex(x => x.nome === String(nome || '').toLowerCase());
+    if (faixa < 0) throw new Uso(`A faixa é ${FAIXAS.map(x => x.nome).join(', ')}.`);
+    const n = inteiro(valor, -100000, 100000), tipos = Object.keys(MATERIAIS).filter(t => faixaDe(t) === faixa);
+    const { caiu, resultado } = await mudarMochila(j.id, c, f => {
+      if (n > 0) f.materiais[tipos[0]] = (f.materiais[tipos[0]] || 0) + n;
+      else for (let falta = -n, k = 0; falta && k < tipos.length; k++) {
+        const usa = Math.min(f.materiais[tipos[k]] || 0, falta);
+        falta -= usa;
+        if (usa) if (!(f.materiais[tipos[k]] -= usa)) delete f.materiais[tipos[k]];
+      }
+      return totalDaFaixa(f.materiais, faixa);
+    });
+    return `${j.nome} (${c}): agora tem ${resultado} materiais ${FAIXAS[faixa].plural}.${nota(caiu)}`;
   } },
   darconjunto: { grupo: 'Itens', uso: `nick classe ${Object.keys(CONJUNTOS).join('|')} peça|todas`, texto: 'dá peças de um conjunto', async fazer([quem, classe, conj, peca], ctx) {
     const j = await jogadorDe(quem, ctx), c = classeDe(classe);
