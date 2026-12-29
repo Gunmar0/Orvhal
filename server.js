@@ -17,6 +17,7 @@ const chat = require('./src/chat');
 const grupos = require('./src/grupo');
 const masmorra = require('./src/masmorra');
 const guerra = require('./src/guerra');
+const admin = require('./src/admin');
 
 // só os arquivos da pasta public podem ser baixados
 const TIPOS_ARQUIVO = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png' };
@@ -58,6 +59,10 @@ wss.on('connection', ws => {
         entrando = true;
         const user = telegram.validar(m.auth);
         const telegramId = user ? user.id : null;
+        if (await admin.banido(telegramId)) {
+          enviar(ws, { expulso: 'Sua conta foi bloqueada neste jogo.' });
+          return ws.close(4000);
+        }
         for (const [outra, o] of jogadores) {     // mesma conta em outro aparelho
           if (!telegramId || o.telegramId !== telegramId) continue;
           jogadores.delete(outra);

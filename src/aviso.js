@@ -18,7 +18,8 @@ async function avisarGuerra(dia) {          // uma única vez por dia, mesmo se 
     await tabelas;
     const novo = await banco.consultar('INSERT INTO avisos_enviados VALUES ($1) ON CONFLICT (dia) DO NOTHING RETURNING dia', [dia]);
     if (!novo.rows.length) return;
-    const r = await banco.consultar('SELECT telegram_id FROM nomes');
+    await banco.consultar('CREATE TABLE IF NOT EXISTS banidos (telegram_id BIGINT PRIMARY KEY)');
+    const r = await banco.consultar('SELECT telegram_id FROM nomes WHERE telegram_id NOT IN (SELECT telegram_id FROM banidos)');
     for (const { telegram_id } of r.rows) {
       await enviarPara(telegram_id);
       await new Promise(ok => setTimeout(ok, 60));     // o Telegram limita mensagens por segundo

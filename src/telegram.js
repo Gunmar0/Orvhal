@@ -21,28 +21,11 @@ async function bot(metodo, dados) {
 function avisarAdmin(texto) {
   if (TOKEN && ADMIN) bot('sendMessage', { chat_id: ADMIN, text: texto });
 }
-function comandoAdmin(msg) {               // /meuid para todos; os outros só para você
-  const [comando, numero, horas] = String(msg.text || '').trim().split(/\s+/);
+function comandoAdmin(msg) {               // /meuid para todos; os outros (em admin.js) só para você
   const responder = text => bot('sendMessage', { chat_id: msg.chat.id, text });
-  if (comando === '/meuid') return responder(`Seu número do Telegram: ${msg.from.id}`), true;
-  if (comando === '/testaraviso') {       // manda o aviso só para você
-    if (String(msg.from.id) === String(ADMIN)) require('./aviso').enviarPara(msg.chat.id);
-    return true;
-  }
-  if (comando === '/guerra') {             // começa uma guerra de teste, só para você
-    if (String(msg.from.id) !== String(ADMIN)) return true;
-    const minutos = Math.min(Math.max(Number(numero) || 5, 1), 15);
-    require('./guerra').testar(minutos);
-    return responder(`Guerra de teste iniciada por ${minutos} min.`), true;
-  }
-  if (comando !== '/silenciar' && comando !== '/liberar') return false;
-  if (String(msg.from.id) !== String(ADMIN)) return true;
-  if (!/^\d{1,15}$/.test(numero || '')) return responder(`Use assim: ${comando} número`), true;
-  const tempo = comando === '/liberar' ? 0 : Math.min(Number(horas) || 24, 8760);
-  moderacao.silenciar(numero, tempo)
-    .then(() => responder(tempo ? `Silenciado por ${tempo} h.` : 'Liberado.'))
-    .catch(e => { console.error('Silenciar:', e.message); responder('Não consegui salvar. Tente de novo.'); });
-  return true;
+  if (/^\/meuid/.test(msg.text || '')) return responder(`Seu número do Telegram: ${msg.from.id}`), true;
+  return require('./admin').executar(msg, { admin: ADMIN, responder,
+    enviarMensagem: (id, text) => bot('sendMessage', { chat_id: id, text }) });
 }
 function receberDoBot(req, res) {
   if (req.headers['x-telegram-bot-api-secret-token'] !== SEGREDO) { res.writeHead(403); return res.end(); }
@@ -66,6 +49,9 @@ function receberDoBot(req, res) {
     }
   });
 }
+// lista de comandos que aparece no Telegram, só na sua conversa com o bot
+if (TOKEN && ADMIN) setImmediate(() => bot('setMyCommands', { scope: { type: 'chat', chat_id: Number(ADMIN) },
+  commands: [{ command: 'start', description: 'abrir o jogo' }, { command: 'meuid', description: 'meu número' }, ...require('./admin').menu()] }));
 if (TOKEN && SITE) bot('setWebhook', { url: SITE + '/telegram', secret_token: SEGREDO, allowed_updates: ['message'] });
 
 function validar(initData) {     // confere a assinatura enviada pelo Telegram

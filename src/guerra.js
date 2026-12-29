@@ -147,5 +147,6 @@ function resumo(eu) {              // o que vai para a tela de cada jogador
   return ultima && Date.now() < ultima.ate ? ultima : null;
 }
 const testar = minutos => { teste = { fim: Date.now() + minutos * 60000 }; };
+const pararTeste = () => { const havia = !!teste; teste = null; return havia; };
 
-module.exports = { atualizarGuerra, resumo, abate, testar };
+module.exports = { atualizarGuerra, resumo, abate, testar, pararTeste };

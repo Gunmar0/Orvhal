@@ -1,5 +1,8 @@
 // mensagens do servidor
 function receber(m) {
+  if (m.expulso && ws) {                         // o administrador desconectou: mostra o motivo
+    ws.onclose = () => { classe = null; outros = []; aviso = { texto: m.expulso, tempo: 999 }; };
+  }
   if (m.portal !== undefined) portalAberto = m.portal;
   if (m.bau) aviso = { texto: `Baú aberto! +${m.bau.ouro} ouro, +${m.bau.pocoes} poções${m.bau.arma ? ', arma melhorada' : ''}`, tempo: 6 };
   if (m.efeitos) efeitos.push(...m.efeitos.map(e => ({ ...e, inicio: performance.now() })));

@@ -1,0 +1,227 @@
+// comandos que só o dono do jogo (ADMIN_ID) pode usar, na conversa privada com o bot
+// Para criar um novo comando, acrescente um item na lista COMANDOS.
+const banco = require('./banco');
+const { jogadores, enviar } = require('./estado');
+const moderacao = require('./moderacao');
+const grupos = require('./grupo');
+const guerra = require('./guerra');
+const aviso = require('./aviso');
+
+const sql = banco.consultar;
+const CLASSES = ['guerreiro', 'mago'];
+const NACOES = { brasa: 'Brasa', pacto: 'Cinzas', cinzas: 'Cinzas' };
+const pausa = ms => new Promise(ok => setTimeout(ok, ms));
+
+const tabela = banco.ativo ? sql('CREATE TABLE IF NOT EXISTS banidos (telegram_id BIGINT PRIMARY KEY)') : Promise.resolve();
+tabela.catch(e => console.error('Tabela de banidos:', e.message));
+async function banido(id) {
+  if (!banco.ativo || !id) return false;
+  await tabela;
+  return (await sql('SELECT 1 FROM banidos WHERE telegram_id = $1', [id])).rows.length > 0;
+}
+
+// ---------- ajudantes ----------
+const online = id => [...jogadores].filter(([, j]) => String(j.telegramId) === String(id));
+// tira o jogador do jogo antes de mexer nos dados, para o salvamento automático não desfazer a mudança
+async function derrubar(id, motivo) {
+  let caiu = false;
+  for (const [ws, j] of online(id)) {
+    jogadores.delete(ws);
+    grupos.sair(j);
+    await banco.salvar(j);
+    enviar(ws, { expulso: motivo });
+    ws.close(4000);
+    caiu = true;
+  }
+  return caiu;
+}
+const nota = caiu => caiu ? ' Quem estava jogando precisa reabrir o jogo.' : '';
+class Uso extends Error {}                                  // comando escrito errado
+function inteiro(texto, min, max) {
+  const n = Number(texto);
+  if (texto === undefined || !Number.isInteger(n) || n < min || n > max) throw new Uso(`O número deve ser de ${min} a ${max}.`);
+  return n;
+}
+function classeDe(texto) {
+  const c = String(texto || '').toLowerCase();
+  if (!CLASSES.includes(c)) throw new Uso('A classe é guerreiro ou mago.');
+  return c;
+}
+async function jogadorDe(texto, ctx) {                     // aceita o número ou "eu"
+  const id = texto === 'eu' ? String(ctx.admin) : texto;
+  if (!/^\d{1,15}$/.test(id || '')) throw new Uso('Informe o número do jogador (veja em /jogadores) ou "eu".');
+  const r = await sql('SELECT nome FROM nomes WHERE telegram_id = $1', [id]);
+  if (!r.rows.length) throw new Uso('Não achei esse número entre os jogadores.');
+  return { id, nome: r.rows[0].nome };
+}
+// altera um campo da ficha de uma classe (o nome da coluna vem sempre do código, nunca do que foi digitado)
+async function mudarFicha(id, classe, coluna, valor) {
+  const caiu = await derrubar(id, 'Sua ficha foi ajustada. Abra o jogo de novo.');
+  await sql(`INSERT INTO fichas (telegram_id, classe, nivel, xp, arma, pocoes, ouro, armadura)
+    VALUES ($1, $2, 1, 0, 0, 0, 0, 0) ON CONFLICT (telegram_id, classe) DO NOTHING`, [id, classe]);
+  await sql(`UPDATE fichas SET ${coluna} = $3 WHERE telegram_id = $1 AND classe = $2`, [id, classe, valor]);
+  return caiu;
+}
+const comandoItem = (coluna, nome, max) => ({ uso: `número classe valor (0 a ${max})`, texto: `define ${nome}`,
+  async fazer([quem, classe, valor], ctx) {
+    const j = await jogadorDe(quem, ctx), c = classeDe(classe), n = inteiro(valor, 0, max);
+    return `${j.nome} (${c}): ${nome} = ${n}.${nota(await mudarFicha(j.id, c, coluna, n))}`;
+  } });
+
+// ---------- os comandos ----------
+const COMANDOS = {
+  ajuda: { grupo: 'Consultar', uso: '', texto: 'mostra esta lista', fazer: async () => ajuda() },
+  jogadores: { grupo: 'Consultar', uso: '[nome]', texto: 'lista jogadores e números', async fazer(args) {
+    const busca = args.join(' ');
+    const r = await sql(`SELECT m.telegram_id AS id, m.nome, n.nacao, (SELECT MAX(nivel) FROM fichas f WHERE f.telegram_id = m.telegram_id) AS nivel
+      FROM nomes m LEFT JOIN nacoes n ON n.telegram_id = m.telegram_id
+      WHERE $1 = '' OR POSITION(LOWER($1) IN LOWER(m.nome)) > 0 ORDER BY 4 DESC NULLS LAST, 2`, [busca]);
+    if (!r.rows.length) return 'Ninguém encontrado.';
+    const linhas = r.rows.slice(0, 40).map(l => `${l.id} · ${l.nome} · ${NACOES[l.nacao] || 'sem nação'} · nv ${l.nivel || 1}${online(l.id).length ? ' · 🟢' : ''}`);
+    return `${r.rows.length} jogador(es):\n${linhas.join('\n')}${r.rows.length > 40 ? '\n… use /jogadores nome para procurar' : ''}`;
+  } },
+  online: { grupo: 'Consultar', uso: '', texto: 'quem está jogando agora', async fazer() {
+    const lista = [...jogadores.values()].map(j => `${j.telegramId || 'visitante'} · ${j.nome} · ${NACOES[j.nacao] || '-'} · ${j.classe ? `${j.classe} nv ${j.ficha.nivel}` : 'no menu'}${j.mapa >= 10 ? ' · masmorra' : j.mapa ? ' · Criptas' : ''}`);
+    return lista.length ? `${lista.length} online:\n${lista.join('\n')}` : 'Ninguém online.';
+  } },
+  jogador: { grupo: 'Consultar', uso: 'número', texto: 'mostra a ficha completa', async fazer([quem], ctx) {
+    const j = await jogadorDe(quem, ctx);
+    for (const [, o] of online(j.id)) await banco.salvar(o);
+    const nacao = await banco.carregarNacao(j.id), portal = await banco.carregarPortal(j.id), fichas = await banco.carregar(j.id);
+    const linhas = CLASSES.map(c => { const f = fichas[c]; return `${c}: nv ${f.nivel} (${f.xp} XP) · ouro ${f.ouro} · arma +${f.arma} · armadura +${f.armadura} · poções ${f.pocoes}`; });
+    const mudo = moderacao.minutosSilenciado(j.id);
+    return `${j.nome} · ${j.id}\n${NACOES[nacao] || 'sem nação'} · ${online(j.id).length ? 'online' : 'offline'} · portal ${portal ? 'aberto' : 'fechado'}${mudo ? ` · silenciado ${mudo} min` : ''}${await banido(j.id) ? ' · BANIDO' : ''}\n${linhas.join('\n')}`;
+  } },
+  denuncias: { grupo: 'Consultar', uso: '', texto: 'últimas 10 denúncias do chat', async fazer() {
+    const r = await sql('SELECT denunciado, nome, texto FROM denuncias ORDER BY quando DESC LIMIT 10');
+    return r.rows.length ? r.rows.map(l => `${l.denunciado} · ${l.nome}: ${l.texto}`).join('\n') : 'Nenhuma denúncia.';
+  } },
+
+  nacao: { grupo: 'Personagem', uso: 'número brasa|cinzas', texto: 'troca a nação (mantém o progresso)', async fazer([quem, nacao], ctx) {
+    const j = await jogadorDe(quem, ctx), n = String(nacao || '').toLowerCase();
+    if (!Object.hasOwn(NACOES, n)) throw new Uso('A nação é brasa ou cinzas.');
+    const caiu = await derrubar(j.id, 'Sua nação mudou. Abra o jogo de novo.');
+    await sql('INSERT INTO nacoes VALUES ($1, $2) ON CONFLICT (telegram_id) DO UPDATE SET nacao = $2', [j.id, n === 'cinzas' ? 'pacto' : n]);
+    return `${j.nome} agora é ${NACOES[n]}.${nota(caiu)}`;
+  } },
+  nivel: { grupo: 'Personagem', uso: 'número classe nível', texto: 'define o nível (1 a 100)', async fazer([quem, classe, valor], ctx) {
+    const j = await jogadorDe(quem, ctx), c = classeDe(classe), n = inteiro(valor, 1, 100);
+    const caiu = await mudarFicha(j.id, c, 'nivel', n);
+    await sql('UPDATE fichas SET xp = 0 WHERE telegram_id = $1 AND classe = $2', [j.id, c]);
+    return `${j.nome} (${c}): nível ${n}.${nota(caiu)}`;
+  } },
+  ouro: { grupo: 'Personagem', uso: 'número classe valor', texto: 'soma ouro (use -100 para tirar)', async fazer([quem, classe, valor], ctx) {
+    const j = await jogadorDe(quem, ctx), c = classeDe(classe), n = inteiro(valor, -1000000, 1000000);
+    const caiu = await derrubar(j.id, 'Sua ficha foi ajustada. Abra o jogo de novo.');
+    const atual = (await banco.carregar(j.id))[c].ouro, novo = Math.max(0, atual + n);
+    await mudarFicha(j.id, c, 'ouro', novo);
+    return `${j.nome} (${c}): ouro ${atual} → ${novo}.${nota(caiu)}`;
+  } },
+  arma: { grupo: 'Personagem', ...comandoItem('arma', 'arma', 20) },
+  armadura: { grupo: 'Personagem', ...comandoItem('armadura', 'armadura', 10) },
+  pocoes: { grupo: 'Personagem', ...comandoItem('pocoes', 'poções', 5) },
+  portal: { grupo: 'Personagem', uso: 'número abrir|fechar', texto: 'portal das Criptas', async fazer([quem, acao], ctx) {
+    const j = await jogadorDe(quem, ctx);
+    if (!['abrir', 'fechar'].includes(acao)) throw new Uso('Use abrir ou fechar.');
+    const caiu = await derrubar(j.id, 'Sua ficha foi ajustada. Abra o jogo de novo.');
+    await sql(acao === 'abrir' ? 'INSERT INTO portais VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING' : 'DELETE FROM portais WHERE telegram_id = $1', [j.id]);
+    return `${j.nome}: portal ${acao === 'abrir' ? 'aberto' : 'fechado'}.${nota(caiu)}`;
+  } },
+  zerarmissoes: { grupo: 'Personagem', uso: 'número', texto: 'libera as missões de hoje de novo', async fazer([quem], ctx) {
+    const j = await jogadorDe(quem, ctx);
+    const caiu = await derrubar(j.id, 'Suas missões foram reiniciadas. Abra o jogo de novo.');
+    await sql('DELETE FROM missoes WHERE telegram_id = $1', [j.id]);
+    return `Missões de ${j.nome} zeradas.${nota(caiu)}`;
+  } },
+  apagar: { grupo: 'Personagem', uso: 'número confirmar', texto: 'apaga o personagem (sem volta)', async fazer([quem, certeza], ctx) {
+    const j = await jogadorDe(quem, ctx);
+    if (certeza !== 'confirmar') return `Isso apaga nível, ouro, itens, nação e missões de ${j.nome}, sem volta.\nPara confirmar: /apagar ${j.id} confirmar`;
+    const caiu = await derrubar(j.id, 'Seu personagem foi reiniciado. Abra o jogo de novo.');
+    for (const t of ['fichas', 'missoes', 'portais', 'nacoes']) await sql(`DELETE FROM ${t} WHERE telegram_id = $1`, [j.id]);
+    return `Personagem de ${j.nome} apagado.${nota(caiu)}`;
+  } },
+
+  silenciar: { grupo: 'Moderação', uso: 'número [horas]', texto: 'cala no chat (padrão 24 h)', async fazer([quem, horas], ctx) {
+    const j = await jogadorDe(quem, ctx), h = horas === undefined ? 24 : inteiro(horas, 1, 8760);
+    await moderacao.silenciar(j.id, h);
+    return `${j.nome} silenciado por ${h} h.`;
+  } },
+  liberar: { grupo: 'Moderação', uso: 'número', texto: 'tira o silêncio', async fazer([quem], ctx) {
+    const j = await jogadorDe(quem, ctx);
+    await moderacao.silenciar(j.id, 0);
+    return `${j.nome} liberado.`;
+  } },
+  expulsar: { grupo: 'Moderação', uso: 'número', texto: 'desconecta (pode voltar)', async fazer([quem], ctx) {
+    const j = await jogadorDe(quem, ctx);
+    return await derrubar(j.id, 'Você foi desconectado pelo administrador.') ? `${j.nome} desconectado.` : `${j.nome} não está online.`;
+  } },
+  banir: { grupo: 'Moderação', uso: 'número', texto: 'impede de entrar no jogo', async fazer([quem], ctx) {
+    const j = await jogadorDe(quem, ctx);
+    if (j.id === String(ctx.admin)) throw new Uso('Você não pode banir a si mesmo.');
+    await tabela;
+    await sql('INSERT INTO banidos VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING', [j.id]);
+    await derrubar(j.id, 'Sua conta foi bloqueada neste jogo.');
+    return `${j.nome} banido. Para desfazer: /desbanir ${j.id}`;
+  } },
+  desbanir: { grupo: 'Moderação', uso: 'número', texto: 'deixa voltar', async fazer([quem], ctx) {
+    const j = await jogadorDe(quem, ctx);
+    await tabela;
+    await sql('DELETE FROM banidos WHERE telegram_id = $1', [j.id]);
+    return `${j.nome} pode voltar.`;
+  } },
+
+  anunciar: { grupo: 'Eventos', uso: 'texto', texto: 'aviso na tela de quem está jogando', async fazer(args) {
+    if (!args.length) throw new Uso('Escreva o texto depois do comando.');
+    const recado = `📢 ${args.join(' ').slice(0, 200)}`;
+    for (const ws of jogadores.keys()) enviar(ws, { recado });
+    return `Mostrado para ${jogadores.size} jogador(es) online.`;
+  } },
+  mensagem: { grupo: 'Eventos', uso: 'texto', texto: 'mensagem no Telegram para todos', async fazer(args, ctx) {
+    if (!args.length) throw new Uso('Escreva o texto depois do comando.');
+    const r = await sql('SELECT telegram_id FROM nomes WHERE telegram_id NOT IN (SELECT telegram_id FROM banidos)');
+    await ctx.responder(`Enviando para ${r.rows.length} jogador(es)...`);
+    for (const { telegram_id } of r.rows) { await ctx.enviarMensagem(telegram_id, ctx.resto); await pausa(60); }
+    return 'Envio concluído.';
+  } },
+  guerra: { grupo: 'Eventos', uso: '[minutos|parar]', texto: 'guerra de teste (1 a 15 min)', async fazer([valor]) {
+    if (valor === 'parar') return guerra.pararTeste() ? 'Guerra de teste encerrada.' : 'Não há guerra de teste em andamento.';
+    const minutos = valor === undefined ? 5 : inteiro(valor, 1, 15);
+    guerra.testar(minutos);
+    return `Guerra de teste iniciada por ${minutos} min.`;
+  } },
+  testaraviso: { grupo: 'Eventos', uso: '', texto: 'manda o aviso da guerra só para você', async fazer(args, ctx) {
+    await aviso.enviarPara(ctx.chat);
+    return null;
+  } }
+};
+
+function ajuda() {
+  const grupos = {};
+  for (const [nome, c] of Object.entries(COMANDOS)) (grupos[c.grupo] ||= []).push(`/${nome}${c.uso ? ' ' + c.uso : ''} — ${c.texto}`);
+  return Object.entries(grupos).map(([g, linhas]) => `▸ ${g}\n${linhas.join('\n')}`).join('\n\n') +
+    '\n\nclasse = guerreiro ou mago. No lugar do número, "eu" é você.';
+}
+
+// devolve false se o texto não é um comando de admin
+function executar(msg, { admin, responder, enviarMensagem }) {
+  const texto = String(msg.text || '').trim();
+  const achado = /^\/([a-z]+)(?:@\w+)?(?:\s+([\s\S]*))?$/i.exec(texto);
+  const nome = achado && achado[1].toLowerCase();
+  if (!nome || !Object.hasOwn(COMANDOS, nome)) return false;
+  if (!admin || String(msg.from.id) !== String(admin)) return true;      // ignora quem não é o dono
+  const resto = (achado[2] || '').trim();
+  const semBanco = !banco.ativo && !['ajuda', 'online', 'anunciar', 'guerra'].includes(nome);
+  if (semBanco) { responder('Sem banco de dados.'); return true; }
+  console.log('Comando de admin:', nome);
+  COMANDOS[nome].fazer(resto ? resto.split(/\s+/) : [], { admin, responder, enviarMensagem, resto, chat: msg.chat.id })
+    .then(r => r && responder(r.slice(0, 4000)))
+    .catch(e => {
+      if (e instanceof Uso) return responder(`${e.message}\nUso: /${nome} ${COMANDOS[nome].uso}`);
+      console.error('Comando', nome + ':', e.message);
+      responder('Não consegui fazer isso. Tente de novo.');
+    });
+  return true;
+}
+const menu = () => Object.entries(COMANDOS).map(([command, c]) => ({ command, description: c.texto }));
+
+module.exports = { executar, banido, menu };
