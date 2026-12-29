@@ -2,16 +2,17 @@
 const { mundo, jogadores, enviar, chaveDe } = require('./estado');
 const { MAPAS, protecao, limiteArma, BONUS } = require('./regras');
 
-const defesa = (j, dano) => Math.round(dano * (1 - protecao(j.ficha.armadura)) * BONUS.armadura[j.ficha.armadura_rara || 0] * (Date.now() < (j.escudo || 0) ? (j.escudoForte ? 0.35 : 0.5) : 1));  // armadura: 8% por nível; escudo: metade (Baluarte: 65%)
+const defesa = (j, dano) => Math.round(dano * (1 - protecao(j.ficha.armadura)) * BONUS.armadura[j.ficha.armadura_rara || 0] * (j.ficha.conj_sofre || 1) * (Date.now() < (j.escudo || 0) ? (j.escudoForte ? 0.35 : 0.5) : 1));  // armadura: 8% por nível; escudo: metade (Baluarte: 65%)
 
 function abrirBau(ws, j, mapa) {
   const f = j.ficha;
-  const ganho = { arma: f.arma < limiteArma(f.nivel) ? 1 : 0, pocoes: Math.min(2, 5 - f.pocoes), ouro: MAPAS[mapa] ? MAPAS[mapa].bau : 120 };
+  const especial = mundo.bauEspecial?.get(mapa);      // baú das masmorras novas
+  const ganho = { arma: f.arma < limiteArma(f.nivel) ? 1 : 0, pocoes: Math.min(2, 5 - f.pocoes), ouro: especial?.ouro || (MAPAS[mapa] ? MAPAS[mapa].bau : 120) };
   if (!ganho.arma) ganho.ouro += 100;
   f.arma += ganho.arma;
   f.pocoes += ganho.pocoes;
   f.ouro += ganho.ouro;
-  if (mapa >= 10) f.fragmentos += ganho.fragmentos = 8;
+  if (mapa >= 10) f.fragmentos += ganho.fragmentos = especial?.fragmentos || 8;
   j.mudou.add(j.classe);
   enviar(ws, { bau: ganho });
 }

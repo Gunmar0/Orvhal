@@ -84,3 +84,7 @@ Ficam em `src/admin.js` (lista `COMANDOS`). Mande `/ajuda` ao bot. Só funcionam
 - Desmontar só no Ferreiro, pagando ouro. Valores em `public/mapas.js` (seção itens).
 - Itens raros que o jogador já tinha viram itens equipados (coluna `mochila` da tabela `fichas`).
 - Admin: `/inventario nick`, `/daritem`, `/tiraritem`, `/raro`.
+
+## Masmorras e conjuntos
+- Três masmorras novas (Cidadela 15, Floresta 30, Coração 45). Dados em `public/mapas.js` (MASMORRAS e CONJUNTOS).
+- Peça de conjunto: 2% por vitória. Mude pelo bot com `/chanceconjunto`. `/darconjunto` dá peças.

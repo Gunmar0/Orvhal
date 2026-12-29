@@ -192,6 +192,9 @@
   .janela button.item small { font: 12px/1.25 serif; color: #bfb3a6; }
   .janela button.item:disabled { opacity: .55; }
   #loja { max-height: 68%; overflow-y: auto; }
+  #listaItens .conjunto { white-space: pre-line; font: 12px/1.45 serif; color: #bfb3a6; padding: 6px 10px; border: 1px solid #6e4a35; border-radius: 6px; }
+  #janelaMasmorra.janela { max-height: 72%; overflow-y: auto; }
+  #textoMasmorra { white-space: pre-line; }
   #loja button[hidden] { display: none; }
   #dias { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   #dias span { white-space: pre-line; padding: 6px 2px; border: 2px solid #0b0609; border-radius: 5px; background: #3a262c; font: 12px/1.35 serif; }

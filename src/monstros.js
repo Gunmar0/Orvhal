@@ -1,6 +1,6 @@
 // criação, movimento e prêmio dos monstros
 const { MEIO, POR_MAPA, VISAO, BASES, livre, limitar, zonaDaBase, naBase } = require('./mapa');
-const { MAPAS, TIPOS, xpPara } = require('./regras');
+const { MAPAS, TIPOS, MASMORRAS, xpPara } = require('./regras');
 const { jogadores, mundo, enviar, chaveDe, vidaMax } = require('./estado');
 const { darXP, avancar } = require('./progresso');
 const { defesa } = require('./itens');
@@ -20,7 +20,7 @@ function criar(i) {
   do {
     x = qx + Math.random() * MEIO;
     y = qy + Math.random() * MEIO;
-  } while (!livre(x, y, mapa) || perto(mapa, x, y, 600) || Object.values(BASES).some(b => Math.hypot(x - b.x, y - b.y) < 250));
+  } while (!livre(x, y, mapa) || (MASMORRAS.some(d => d.mapa && d.mapa === mapa) && Math.hypot(x - MEIO, y - MEIO) < 300) || perto(mapa, x, y, 600) || Object.values(BASES).some(b => Math.hypot(x - b.x, y - b.y) < 250));
   const { vida } = TIPOS[tipo], dano = Math.round(TIPOS[tipo].dano * MAPAS[mapa].forca);
   return { x, y, q, qx, qy, chefe, tipo, mapa, vida, max: vida, dano, espera: 0, rumo: 0, troca: 0, morto: 0, atacantes: new Set() };
 }
@@ -35,8 +35,8 @@ function premiar(m) {            // todos que bateram no monstro ganham
       if (!ganhos.has(c) && o.mapa === m.mapa && Math.abs(o.x - m.x) < VISAO && Math.abs(o.y - m.y) < VISAO) ganhos.set(c, 0.5);
   for (const [ws, parte] of ganhos) {
     const j = jogadores.get(ws), premio = TIPOS[m.tipo];
-    const ouro = Math.ceil(premio.ouro * parte);
-    darXP(j, Math.ceil(premio.xp * parte));
+    const fator = parte * (m.fator || 1), ouro = Math.ceil(premio.ouro * fator);   // chefes de masmorra pagam menos
+    darXP(j, Math.ceil(premio.xp * fator));
     j.ficha.ouro += ouro;
     enviar(ws, { caiuOuro: { x: m.x, y: m.y, valor: ouro } });
     avancar(ws, j, premio.missao);
@@ -111,11 +111,11 @@ function atualizarNaSala(m, dt) {
   const dist = Math.hypot(alvo.x - m.x, alvo.y - m.y);
   if (m.chefe) habilidadesDoChefe(m, dentro, dt);
   if (m.conjurando > 0) return;
-  const atira = m.tipo === 'espectro', alcance = atira ? 170 : 36;
+  const atira = m.tipo === 'espectro' || m.tipo === 'arauto', alcance = atira ? 170 : 36;
   if (dist > (atira ? 140 : 30)) {
     const furia = m.chefe && m.vida < m.max * 0.4 ? 1.3 : 1;      // chefe ferido fica furioso
     // se a fase demora demais, todos enfurecem e ficam mais rápidos que os jogadores
-    const passo = (m.enfurecido ? 185 : TIPOS[m.tipo].vel * 1.6 * furia) * dt;
+    const passo = (m.enfurecido ? 185 : Math.min(145, TIPOS[m.tipo].vel * 1.6) * furia) * dt;
     m.x += (alvo.x - m.x) / dist * passo;
     m.y += (alvo.y - m.y) / dist * passo;
   }

@@ -138,14 +138,35 @@
   const TAXA_DESMONTE = [0, 500, 1500, 4000];           // ouro cobrado pelo Ferreiro
   const FRAGMENTOS_DESMONTE = [0, 8, 20, 50];
   const FORJA = [{ fragmentos: 25, ouro: 300 }, { fragmentos: 50, ouro: 800 }, { fragmentos: 100, ouro: 2000 }];
-  const nomeItem = (classe, peca, grau) => {
+  // ---------- conjuntos (caem só nas masmorras). dano e vida multiplicam para mais; sofre, para menos ----------
+  const CONJUNTOS = {
+    sol:     { nome: 'do Sol Morto', grau: 2, dois: { vida: 1.08 }, quatro: { dano: 1.12 },
+               texto: ['+8% de vida', '+12% de dano'] },
+    raiz:    { nome: 'da Raiz Rubra', grau: 3, dois: { sofre: 0.92 }, quatro: { vida: 1.15, dano: 1.08 },
+               texto: ['-8% de dano recebido', '+15% de vida e +8% de dano'] },
+    eclipse: { nome: 'do Eclipse', grau: 3, dois: { dano: 1.12 }, quatro: { dano: 1.12, vida: 1.12, sofre: 0.90 },
+               texto: ['+12% de dano', '+12% de dano, +12% de vida e -10% de dano recebido'] }
+  };
+  // ---------- masmorras: o portal verde fica no centro do mapa indicado ----------
+  const MASMORRAS = [
+    { chave: 'orvhal', nome: 'Masmorra de Orvhal', mapa: 0, nivel: 3, conjunto: null },
+    { chave: 'sol', nome: 'Cofre do Sol Morto', mapa: 3, nivel: 15, conjunto: 'sol',
+      a: 'cavaleiro', b: 'sombra', chefe: 'solmorto', dano: [24, 22, 42], bau: { ouro: 400, fragmentos: 15 } },
+    { chave: 'raiz', nome: 'Ninho da Raiz Rubra', mapa: 6, nivel: 30, conjunto: 'raiz',
+      a: 'aranha', b: 'espinheiro', chefe: 'anciao', dano: [28, 26, 48], bau: { ouro: 1300, fragmentos: 30 } },
+    { chave: 'eclipse', nome: 'Santuário do Eclipse', mapa: 9, nivel: 45, conjunto: 'eclipse',
+      a: 'guardiao', b: 'arauto', chefe: 'eclipse', dano: [32, 30, 54], bau: { ouro: 3500, fragmentos: 60 } }
+  ];
+
+  const nomeItem = (classe, peca, grau, conj) => {
     const mago = classe === 'mago';
     const [item, fem] = { arma: mago ? ['Cajado', false] : ['Espada', true], armadura: mago ? ['Manto', false] : ['Couraça', true],
       elmo: mago ? ['Capuz', false] : ['Elmo', false], amuleto: ['Amuleto', false] }[peca];
+    if (conj) return `${item} ${CONJUNTOS[conj].nome}`;
     return `${item} ${[fem ? 'Rara' : 'Raro', fem ? 'Épica' : 'Épico', fem ? 'Lendária' : 'Lendário'][grau - 1]}`;
   };
 
-  const dados = { PECAS, BONUS, TEXTO_BONUS, MOCHILA, TAXA_DESMONTE, FRAGMENTOS_DESMONTE, FORJA, nomeItem, EVOLUCOES, MAPAS, TIPOS, MISSOES, NIVEL_MAX, xpPara, vidaMaxima, limiteArma, limiteArmadura, protecao, PRECOS };
+  const dados = { CONJUNTOS, MASMORRAS, PECAS, BONUS, TEXTO_BONUS, MOCHILA, TAXA_DESMONTE, FRAGMENTOS_DESMONTE, FORJA, nomeItem, EVOLUCOES, MAPAS, TIPOS, MISSOES, NIVEL_MAX, xpPara, vidaMaxima, limiteArma, limiteArmadura, protecao, PRECOS };
   if (typeof module !== 'undefined') module.exports = dados;
   else global.DADOS = dados;
 })(this);

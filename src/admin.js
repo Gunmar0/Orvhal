@@ -8,9 +8,10 @@ const guerra = require('./guerra');
 const aviso = require('./aviso');
 const raros = require('./raros');
 const inventario = require('./inventario');
+const ajustes = require('./ajustes');
 const { POR_MAPA, BASES, BLOCO, TAMANHO, livre } = require('./mapa');
 const { monstros, criar } = require('./monstros');
-const { MAPAS, NIVEL_MAX, PECAS, MOCHILA, nomeItem } = require('./regras');
+const { MAPAS, NIVEL_MAX, PECAS, MOCHILA, CONJUNTOS, nomeItem } = require('./regras');
 const REGIOES = MAPAS.map(m => m.chave);
 const LISTA = REGIOES.join('|');
 const chefeDe = mapa => mapa * POR_MAPA + POR_MAPA - 1;
@@ -211,7 +212,7 @@ const COMANDOS = {
     const fichas = await banco.carregar(j.id);
     return `Itens de ${j.nome}\n\n` + CLASSES.map(c => {
       const f = fichas[c];
-      const linhas = f.mochila.map(i => `nº ${i.id} · ${nomeItem(c, i.peca, i.grau)}${i.eq ? ' (equipado)' : ''}`);
+      const linhas = f.mochila.map(i => `nº ${i.id} · ${nomeItem(c, i.peca, i.grau, i.conj)}${i.eq ? ' (equipado)' : ''}`);
       return `${c} (mochila ${inventario.guardados(f)}/${MOCHILA}):\n${linhas.join('\n') || 'nenhum item'}`;
     }).join('\n\n');
   } },
@@ -227,7 +228,7 @@ const COMANDOS = {
       if (item) f.mochila.splice(f.mochila.indexOf(item), 1);
       return item;
     });
-    return resultado ? `${nomeItem(c, resultado.peca, resultado.grau)} removido de ${j.nome}.${nota(caiu)}` : `Não há item nº ${n}. Veja em /inventario.${nota(caiu)}`;
+    return resultado ? `${nomeItem(c, resultado.peca, resultado.grau, resultado.conj)} removido de ${j.nome}.${nota(caiu)}` : `Não há item nº ${n}. Veja em /inventario.${nota(caiu)}`;
   } },
   zerardiaria: { grupo: 'Personagem', uso: 'nick', texto: 'libera a recompensa diária de novo (volta ao dia 1)', async fazer([quem], ctx) {
     const j = await jogadorDe(quem, ctx);
@@ -327,6 +328,22 @@ const COMANDOS = {
     }
     return `${j.nome}: habilidades prontas e vida cheia.`;
   } },
+  chanceconjunto: { grupo: 'Itens', uso: '[porcentagem]', texto: 'mostra ou muda a chance de peça de conjunto', async fazer([valor]) {
+    if (valor !== undefined) {
+      const n = Number(valor.replace(',', '.').replace('%', ''));
+      if (!(n >= 0 && n <= 100)) throw new Uso('A chance vai de 0 a 100.');
+      await ajustes.guardar('chanceConjunto', n);
+    }
+    const n = ajustes.valores.chanceConjunto;
+    return `Chance de peça de conjunto por masmorra vencida: ${n}%${n ? ` (em média 1 a cada ${Math.round(100 / n)} vitórias)` : ''}.`;
+  } },
+  darconjunto: { grupo: 'Itens', uso: `nick classe ${Object.keys(CONJUNTOS).join('|')} peça|todas`, texto: 'dá peças de um conjunto', async fazer([quem, classe, conj, peca], ctx) {
+    const j = await jogadorDe(quem, ctx), c = classeDe(classe);
+    if (!Object.hasOwn(CONJUNTOS, conj)) throw new Uso(`O conjunto é ${Object.keys(CONJUNTOS).join(', ')}.`);
+    const pecas = peca === 'todas' ? PECAS : [pecaDe(peca)];
+    const { caiu } = await mudarMochila(j.id, c, f => pecas.forEach(p => inventario.adicionar(f, p, CONJUNTOS[conj].grau, conj)));
+    return `${j.nome} (${c}) recebeu: ${pecas.map(p => nomeItem(c, p, CONJUNTOS[conj].grau, conj)).join(', ')}.${nota(caiu)}`;
+  } },
   banir: { grupo: 'Moderação', uso: 'nick', texto: 'impede de entrar no jogo', async fazer([quem], ctx) {
     const j = await jogadorDe(quem, ctx);
     if (j.id === String(ctx.admin)) throw new Uso('Você não pode banir a si mesmo.');
@@ -365,7 +382,7 @@ const COMANDOS = {
   backup: { grupo: 'Consultar', uso: '', texto: 'recebe uma cópia do progresso de todos', async fazer(args, ctx) {
     for (const [, j] of jogadores) await banco.salvar(j);
     const copia = { feitoEm: new Date().toISOString() };
-    for (const t of ['nomes', 'nacoes', 'fichas', 'missoes', 'liberados', 'diarias', 'bloqueios', 'denuncias', 'silenciados', 'banidos', 'moderadores'])
+    for (const t of ['nomes', 'nacoes', 'fichas', 'missoes', 'liberados', 'diarias', 'bloqueios', 'denuncias', 'silenciados', 'banidos', 'moderadores', 'ajustes'])
       copia[t] = await sql(`SELECT * FROM ${t}`).then(r => r.rows, () => []);    // tabela que ainda não existe
     const texto = JSON.stringify(copia, (k, v) => typeof v === 'bigint' ? String(v) : v, 1);
     const ok = await ctx.enviarArquivo(`backup-orvhal-${copia.feitoEm.slice(0, 10)}.json`, texto);

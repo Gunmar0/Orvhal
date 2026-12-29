@@ -15,7 +15,7 @@ document.getElementById('fecharMasmorra').onclick = () => janelaMasmorra.hidden 
 
 const botaoPortal = document.getElementById('entrarPortal');
 botaoPortal.onclick = () => pedirMasmorra('entrar');
-const pertoDoPortal = () => classe && !mapa && !masmorra && Math.hypot(heroi.x - CENTRO, heroi.y - CENTRO) < 80;
+const pertoDoPortal = () => classe && !masmorra && DADOS.MASMORRAS.some(d => d.mapa === mapa) && Math.hypot(heroi.x - CENTRO, heroi.y - CENTRO) < 80;
 setInterval(() => botaoPortal.hidden = !pertoDoPortal(), 200);
 
 let saindoDaSala = false;

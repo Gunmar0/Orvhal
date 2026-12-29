@@ -6,6 +6,7 @@ const { WebSocketServer } = require('ws');
 const { MEIO, POR_MAPA, VISAO, BASES, MERCADOR, FERREIRO, dxDoPortal, livre, perTo } = require('./src/mapa');
 const { MAPAS, PRECOS, NOMES, hoje, missoesNovas, nomeItem, FRAGMENTOS_DESMONTE } = require('./src/regras');
 const inventario = require('./src/inventario');
+const ajustes = require('./src/ajustes');
 const { jogadores, mundo, enviar, chaveDe, vidaMax, vidaEmPorcento } = require('./src/estado');
 const { liberarPortal } = require('./src/progresso');
 const { monstros, atualizarMonstro, precisaAtualizar } = require('./src/monstros');
@@ -160,7 +161,7 @@ wss.on('connection', ws => {
         const item = j.ficha && perTo(j, 80, 90, FERREIRO) && inventario.desmontar(j.ficha, m.desmontar);
         if (item) {
           j.mudou.add(j.classe);
-          enviar(ws, { recado: `♻️ ${nomeItem(j.classe, item.peca, item.grau)} desmontado: +${FRAGMENTOS_DESMONTE[item.grau]} fragmentos` });
+          enviar(ws, { recado: `♻️ ${nomeItem(j.classe, item.peca, item.grau, item.conj)} desmontado: +${FRAGMENTOS_DESMONTE[item.grau]} fragmentos` });
         }
         return;
       }
@@ -231,7 +232,7 @@ setInterval(() => {
     const ficha = eu.ficha && { ...eu.ficha, mochila: undefined, vida: eu.vida, vidaMax: vidaMax(eu), classe: eu.classe };
     const marca = eu.ficha && `${eu.classe}:${eu.ficha.versao}`;
     if (marca && eu.mochilaEnviada !== marca) { eu.mochilaEnviada = marca; ficha.mochila = eu.ficha.mochila; }
-    enviar(c, { guerra: guerra.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], diaria: raros.situacao(eu), mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
+    enviar(c, { guerra: guerra.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], chanceConjunto: ajustes.valores.chanceConjunto, diaria: raros.situacao(eu), mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
       chefao: { morto: chefe.morto > 0 }, jogadores: outros, eu: ficha,   // o lugar do chefe não é enviado
       itens: mundo.itens.filter(i => i.mapa === eu.mapa && ve(eu, i) && (i.tipo !== 'bau' || i.donos.has(chaveDe(eu))))
         .map(({ x, y, tipo }) => ({ x, y, tipo })),

@@ -7,13 +7,14 @@ cabecalho(janelaDesmontar, 'armadura', 'Desmontar', () => janelaDesmontar.hidden
 JANELAS.push(janelaDesmontar);
 soUma.observe(janelaDesmontar, { attributes: true, attributeFilter: ['hidden'] });
 
-const nomeDoItem = i => DADOS.nomeItem(classe, i.peca, i.grau);
-function botaoItem(titulo, detalhe, grau, aoTocar) {
+const nomeDoItem = i => DADOS.nomeItem(classe, i.peca, i.grau, i.conj);
+const COR_CONJUNTO = '#7be07b';
+function botaoItem(titulo, detalhe, grau, aoTocar, conj) {
   const b = document.createElement('button'), t = document.createElement('b'), d = document.createElement('small');
   b.className = 'item';
   t.textContent = titulo;
   d.textContent = detalhe;
-  t.style.color = CORES_RARAS[grau];
+  t.style.color = conj ? COR_CONJUNTO : CORES_RARAS[grau];
   b.append(t, d);
   if (aoTocar) b.onclick = aoTocar; else b.disabled = true;
   return b;
@@ -30,13 +31,22 @@ function desenharItens() {
   for (const peca of DADOS.PECAS) {
     const item = mochila.find(i => i.eq && i.peca === peca);
     lista.append(item
-      ? botaoItem(nomeDoItem(item), DADOS.TEXTO_BONUS[peca][item.grau], item.grau, () => enviarServidor({ desequipar: peca }))
+      ? botaoItem(nomeDoItem(item), DADOS.TEXTO_BONUS[peca][item.grau], item.grau, () => enviarServidor({ desequipar: peca }), item.conj)
       : botaoItem(`${NOME_PECA[peca]}: vazio`, 'nenhum bônus', 0));
+  }
+  lista.append(titulo('Conjuntos'));
+  for (const [chave, c] of Object.entries(DADOS.CONJUNTOS)) {
+    const usadas = mochila.filter(i => i.eq && i.conj === chave).length, tem = new Set(mochila.filter(i => i.conj === chave).map(i => i.peca)).size;
+    const linha = document.createElement('div');
+    linha.className = 'conjunto';
+    linha.textContent = `Conjunto ${c.nome}: ${tem}/4 peças, ${usadas} equipadas\n${usadas >= 2 ? '✔' : '•'} 2 peças: ${c.texto[0]}\n${usadas >= 4 ? '✔' : '•'} 4 peças: ${c.texto[1]}`;
+    if (usadas >= 2) linha.style.color = COR_CONJUNTO;
+    lista.append(linha);
   }
   const guardados = ordenados();
   lista.append(titulo(`Mochila ${guardados.length}/${DADOS.MOCHILA} · ${status.fragmentos || 0} fragmentos`));
   for (const item of guardados)
-    lista.append(botaoItem(nomeDoItem(item), `${DADOS.TEXTO_BONUS[item.peca][item.grau]} · equipar`, item.grau, () => enviarServidor({ equipar: item.id })));
+    lista.append(botaoItem(nomeDoItem(item), `${DADOS.TEXTO_BONUS[item.peca][item.grau]} · equipar`, item.grau, () => enviarServidor({ equipar: item.id }), item.conj));
 }
 
 let confirmando = null;                 // desmontar pede dois toques, para não destruir sem querer
@@ -56,7 +66,7 @@ function desenharDesmontar() {
         if (!certeza) confirmando = item.id;
         else { confirmando = null; enviarServidor({ desmontar: item.id }); }
         desenharDesmontar();
-      } : null));
+      } : null, item.conj));
   }
 }
 el('abrirDesmontar').onclick = () => { confirmando = null; janelaDesmontar.hidden = false; desenharDesmontar(); };
@@ -71,7 +81,8 @@ atualizarLoja = () => {
   el('abrirDesmontar').hidden = atendente === MERCADOR;
   for (const b of botoesForja) {
     const peca = b.dataset.forjar, grau = status[peca + '_rara'] || 0, custo = DADOS.FORJA[grau];
-    const texto = custo ? `⚒️ ${DADOS.nomeItem(classe, peca, grau + 1)}\n${custo.fragmentos} fragmentos + ${custo.ouro} ouro` : `${DADOS.nomeItem(classe, peca, 3)}: no máximo`;
+    const conj = mochila.find(i => i.eq && i.peca === peca)?.conj;
+    const texto = custo ? `⚒️ ${conj ? `Melhorar ${DADOS.nomeItem(classe, peca, grau, conj)}` : DADOS.nomeItem(classe, peca, grau + 1)}\n${custo.fragmentos} fragmentos + ${custo.ouro} ouro` : `${DADOS.nomeItem(classe, peca, 3, conj)}: no máximo`;
     if (b.textContent !== texto) b.textContent = texto;
     b.disabled = !custo || (status.ouro || 0) < custo.ouro || (status.fragmentos || 0) < custo.fragmentos;
   }

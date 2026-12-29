@@ -145,7 +145,7 @@ atualizarLoja = () => {
 cabecalho(painelMenu, 'menu', 'Menu', () => painelMenu.hidden = true);
 cabecalho(janelaRanking, 'ranking', 'Heróis de Orvhal', () => janelaRanking.hidden = true);
 cabecalho(janelaGrupo, 'grupo', 'Grupo (até 4)', () => janelaGrupo.hidden = true);
-cabecalho(janelaMasmorra, 'masmorra', 'Masmorra de Orvhal', () => janelaMasmorra.hidden = true);
+cabecalho(janelaMasmorra, 'masmorra', 'Masmorras', () => janelaMasmorra.hidden = true);
 cabecalho(janelaFala, 'chat', 'Jogador', () => janelaFala.hidden = true);
 cabecalho(janelaConvite, 'grupo', 'Convite', () => janelaConvite.hidden = true);
 janelaChat.classList.add('janela');
