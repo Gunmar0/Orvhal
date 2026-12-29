@@ -171,3 +171,18 @@
   #janelaGuerra.janela { position: fixed; left: 16px; right: 16px; top: 18%; max-width: 320px; max-height: 70%; overflow-y: auto; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; color: #f2efe6; font: 14px/1.45 serif; text-align: center; z-index: 8; }
   #janelaGuerra p { display: block; position: static; margin: 0; padding: 0; background: none; color: inherit; font: inherit; }
   #janelaGuerra.janela[hidden] { display: none; }
+
+  /* itens raros, fragmentos e recompensa diária */
+  #janelaItens.janela, #janelaDiaria.janela { position: fixed; left: 16px; right: 16px; top: 14%; max-width: 320px; max-height: 70%; overflow-y: auto; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; color: #f2efe6; font: 14px/1.45 serif; text-align: center; z-index: 8; }
+  #janelaItens.janela[hidden], #janelaDiaria.janela[hidden] { display: none; }
+  #janelaItens p, #janelaDiaria p { display: block; position: static; margin: 0; padding: 0; background: none; color: #bfb3a6; font: 13px/1.4 serif; }
+  #listaItens { white-space: pre-line; text-align: left; line-height: 1.7; }
+  #dias { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  #dias span { white-space: pre-line; padding: 6px 2px; border: 2px solid #0b0609; border-radius: 5px; background: #3a262c; font: 12px/1.35 serif; }
+  #dias span:last-child { grid-column: span 2; }
+  #dias span.feito { opacity: .45; }
+  #dias span.hoje { border-color: #ffd35a; background: #5a3a22; color: #ffd35a; }
+  #resgatar { padding: 10px; font-size: 16px; }
+  #resgatar:disabled { opacity: .45; }
+  #loja button[data-forjar] { padding: 8px 10px; font-size: 14px; white-space: pre-line; }
+  #loja.janela { top: 12%; max-height: 70%; overflow-y: auto; gap: 7px; }

@@ -18,6 +18,7 @@ const grupos = require('./src/grupo');
 const masmorra = require('./src/masmorra');
 const guerra = require('./src/guerra');
 const admin = require('./src/admin');
+const raros = require('./src/raros');
 
 // só os arquivos da pasta public podem ser baixados
 const TIPOS_ARQUIVO = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png' };
@@ -74,9 +75,10 @@ wss.on('connection', ws => {
         const missoes = await banco.carregarMissoes(telegramId);
         const portal = await banco.carregarPortal(telegramId);
         const ermo = await banco.carregarErmo(telegramId);
+        const diaria = await banco.carregarDiaria(telegramId);
         const bloqueados = await moderacao.carregarBloqueios(telegramId);
         if (ws.readyState !== 1) return;
-        jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, portal, ermo, mapa: 0, recargas: {}, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
+        jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, portal, ermo, diaria, mapa: 0, recargas: {}, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
           espera: 0, ignorar: 0, classe: null, ficha: null,
           bloqueados, denunciadas: new Set(),
           nome: moderacao.filtrar(String((user && user.first_name) || 'Viajante').slice(0, 16)) });
@@ -150,6 +152,14 @@ wss.on('connection', ws => {
         j.ultimo = Date.now();
         return;
       }
+      if (m.forjar !== undefined) {              // só perto do mercador
+        if (j.ficha && perTo(j, 80, 90)) raros.forjar(ws, j, String(m.forjar));
+        return;
+      }
+      if (m.diaria) {
+        if (raros.resgatar(ws, j)) await banco.salvarDiaria(j.telegramId, j.diaria);
+        return;
+      }
       if (m.pocao) {
         if (j.ficha && j.ficha.pocoes > 0 && j.vida < 100) {
           j.ficha.pocoes--;
@@ -203,7 +213,7 @@ setInterval(() => {
     const chefe = chefes[eu.mapa] || { morto: 1 };      // na masmorra não há minimapa
     const outros = todos.filter(j => j !== eu && j.mapa === eu.mapa && ve(eu, j)).map(({ id, x, y, classe, nome, nacao, vida }) => ({ id, x, y, classe, nome, nacao, vida }));
     const ficha = eu.ficha && { ...eu.ficha, vida: eu.vida, classe: eu.classe };
-    enviar(c, { guerra: guerra.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), portal: eu.portal, ermo: eu.ermo, mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
+    enviar(c, { guerra: guerra.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), portal: eu.portal, ermo: eu.ermo, diaria: raros.situacao(eu), mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
       chefao: { morto: chefe.morto > 0 }, jogadores: outros, eu: ficha,   // o lugar do chefe não é enviado
       itens: mundo.itens.filter(i => i.mapa === eu.mapa && ve(eu, i) && (i.tipo !== 'bau' || i.donos.has(chaveDe(eu))))
         .map(({ x, y, tipo }) => ({ x, y, tipo })),

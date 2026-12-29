@@ -49,5 +49,8 @@ O bot avisa os jogadores a partir das 20h55; `/testaraviso` manda o aviso só pa
 ## Ermo Gelado
 Terceira região: números dos monstros em `src/regras.js`; desenho em `public/js/25-ermo.js`.
 
+## Raros, fragmentos e recompensa diária
+Chances, preços e prêmios em `src/raros.js` (a tela repete preços e prêmios em `public/js/26-raros.js`: mude os dois).
+
 ## Comandos de administrador
 Ficam em `src/admin.js` (lista `COMANDOS`). Mande `/ajuda` ao bot. Só funcionam para o número em `ADMIN_ID`.

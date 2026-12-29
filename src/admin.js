@@ -6,6 +6,7 @@ const moderacao = require('./moderacao');
 const grupos = require('./grupo');
 const guerra = require('./guerra');
 const aviso = require('./aviso');
+const raros = require('./raros');
 const { POR_MAPA } = require('./mapa');
 const { monstros, criar } = require('./monstros');
 const REGIOES = ['campo', 'criptas', 'gelo'];
@@ -92,7 +93,7 @@ const COMANDOS = {
     const j = await jogadorDe(quem, ctx);
     for (const [, o] of online(j.id)) await banco.salvar(o);
     const nacao = await banco.carregarNacao(j.id), portal = await banco.carregarPortal(j.id), fichas = await banco.carregar(j.id);
-    const linhas = CLASSES.map(c => { const f = fichas[c]; return `${c}: nv ${f.nivel} (${f.xp} XP) · ouro ${f.ouro} · arma +${f.arma} · armadura +${f.armadura} · poções ${f.pocoes}`; });
+    const linhas = CLASSES.map(c => { const f = fichas[c]; return `${c}: nv ${f.nivel} (${f.xp} XP) · ouro ${f.ouro} · arma +${f.arma} · armadura +${f.armadura} · poções ${f.pocoes} · fragmentos ${f.fragmentos} · raros: arma ${f.arma_rara}, armadura ${f.armadura_rara}`; });
     const mudo = moderacao.minutosSilenciado(j.id);
     return `${j.nome} · ${j.id}\n${NACOES[nacao] || 'sem nação'} · ${online(j.id).length ? 'online' : 'offline'} · portal ${portal ? 'aberto' : 'fechado'} · gelo ${await banco.carregarErmo(j.id) ? 'aberto' : 'fechado'}${mudo ? ` · silenciado ${mudo} min` : ''}${await banido(j.id) ? ' · BANIDO' : ''}\n${linhas.join('\n')}`;
   } },
@@ -139,6 +140,27 @@ const COMANDOS = {
     await sql(acao === 'abrir' ? 'INSERT INTO ermos VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING' : 'DELETE FROM ermos WHERE telegram_id = $1', [j.id]);
     return `${j.nome}: portal do gelo ${acao === 'abrir' ? 'aberto' : 'fechado'}.${nota(caiu)}`;
   } },
+  fragmentos: { grupo: 'Personagem', uso: 'número classe valor', texto: 'soma fragmentos (use -10 para tirar)', async fazer([quem, classe, valor], ctx) {
+    const j = await jogadorDe(quem, ctx), c = classeDe(classe), n = inteiro(valor, -100000, 100000);
+    const caiu = await derrubar(j.id, 'Sua ficha foi ajustada. Abra o jogo de novo.');
+    const atual = (await banco.carregar(j.id))[c].fragmentos, novo = Math.max(0, atual + n);
+    await mudarFicha(j.id, c, 'fragmentos', novo);
+    return `${j.nome} (${c}): fragmentos ${atual} → ${novo}.${nota(caiu)}`;
+  } },
+  raro: { grupo: 'Personagem', uso: 'número classe arma|armadura 0-3', texto: 'item raro (0 nenhum, 1 raro, 2 épico, 3 lendário)', async fazer([quem, classe, peca, valor], ctx) {
+    const j = await jogadorDe(quem, ctx), c = classeDe(classe);
+    if (!['arma', 'armadura'].includes(peca)) throw new Uso('A peça é arma ou armadura.');
+    const n = inteiro(valor, 0, 3);
+    const caiu = await mudarFicha(j.id, c, peca + '_rara', n);
+    return `${j.nome} (${c}): ${n ? raros.nomeDe(c, peca, n) : 'sem ' + peca + ' rara'}.${nota(caiu)}`;
+  } },
+  zerardiaria: { grupo: 'Personagem', uso: 'número', texto: 'libera a recompensa diária de novo (volta ao dia 1)', async fazer([quem], ctx) {
+    const j = await jogadorDe(quem, ctx);
+    const caiu = await derrubar(j.id, 'Sua recompensa foi liberada. Abra o jogo de novo.');
+    await banco.carregarDiaria(j.id);
+    await sql('DELETE FROM diarias WHERE telegram_id = $1', [j.id]);
+    return `Recompensa diária de ${j.nome} liberada.${nota(caiu)}`;
+  } },
   zerarmissoes: { grupo: 'Personagem', uso: 'número', texto: 'libera as missões de hoje de novo', async fazer([quem], ctx) {
     const j = await jogadorDe(quem, ctx);
     const caiu = await derrubar(j.id, 'Suas missões foram reiniciadas. Abra o jogo de novo.');
@@ -149,7 +171,7 @@ const COMANDOS = {
     const j = await jogadorDe(quem, ctx);
     if (certeza !== 'confirmar') return `Isso apaga nível, ouro, itens, nação e missões de ${j.nome}, sem volta.\nPara confirmar: /apagar ${j.id} confirmar`;
     const caiu = await derrubar(j.id, 'Seu personagem foi reiniciado. Abra o jogo de novo.');
-    for (const t of ['fichas', 'missoes', 'portais', 'ermos', 'nacoes']) await sql(`DELETE FROM ${t} WHERE telegram_id = $1`, [j.id]);
+    for (const t of ['fichas', 'missoes', 'portais', 'ermos', 'diarias', 'nacoes']) await sql(`DELETE FROM ${t} WHERE telegram_id = $1`, [j.id]);
     return `Personagem de ${j.nome} apagado.${nota(caiu)}`;
   } },
 

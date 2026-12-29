@@ -24,6 +24,8 @@ const DESENHOS = {
   moeda: ['...yyyyyy...', '..yyYYYYyy..', '.yyYwyyyYyy.', '.yYwyYYyyYy.', '.yYwyYYyyYy.', '.yYyyYYyyYy.', '.yYyyYYyyYy.', '.yyYyyyyYyy.', '..yyYYYYyy..', '...yyyyyy...'],
   arma: ['.........cw.', '........cwc.', '.......cwc..', '......cwc...', '.....cwc....', '.y..cwc.....', '..ycwc......', '...yy.......', '..bBy.......', '.bb...y.....'],
   armadura: ['.cc......cc.', 'cwwc.cc.cwwc', 'cwccccccccwc', '.ccwccccwcc.', '..cwccccgc..', '..cwccccgc..', '..ccccccgc..', '..yyyyyyyy..', '..cccggccc..', '..ccg..gcc..'],
+  fragmento: ['.....oo.....', '....oyyo....', '...oywwyo...', '..ooyywyoo..', '.rooyyyyooR.', '.rroooooorR.', '..rrooorRR..', '...rrorRR...', '....rrRR....', '.....RR.....'],
+  diaria: ['...yy..yy...', '..y..yy..y..', '...yyyyyy...', '.rrrryyrrrr.', '.rrrryyrrrr.', '.RRRRyyRRRR.', '..rrryyrrr..', '..rrryyrrr..', '..rrryyrrr..', '..RRRyyRRR..'],
   cadeado: ['....gggg....', '...g....g...', '...g....g...', '...g....g...', '..yyyyyyyy..', '..yyyyyyyy..', '..yyykkyyy..', '..yyyykyyy..', '..YYYYYYYY..', '..YYYYYYYY..']
 };
 const ICONES = {};

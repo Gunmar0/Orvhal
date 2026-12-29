@@ -10,7 +10,10 @@ const pronto = banco ? banco.query(`CREATE TABLE IF NOT EXISTS fichas (
   telegram_id BIGINT, classe TEXT, nivel INT, xp INT, arma INT, pocoes INT,
   PRIMARY KEY (telegram_id, classe))`)
   .then(() => banco.query('ALTER TABLE fichas ADD COLUMN IF NOT EXISTS ouro INT NOT NULL DEFAULT 0'))
-  .then(() => banco.query('ALTER TABLE fichas ADD COLUMN IF NOT EXISTS armadura INT NOT NULL DEFAULT 0')) : Promise.resolve();
+  .then(() => banco.query('ALTER TABLE fichas ADD COLUMN IF NOT EXISTS armadura INT NOT NULL DEFAULT 0'))
+  .then(() => banco.query('ALTER TABLE fichas ADD COLUMN IF NOT EXISTS fragmentos INT NOT NULL DEFAULT 0'))
+  .then(() => banco.query('ALTER TABLE fichas ADD COLUMN IF NOT EXISTS arma_rara INT NOT NULL DEFAULT 0'))
+  .then(() => banco.query('ALTER TABLE fichas ADD COLUMN IF NOT EXISTS armadura_rara INT NOT NULL DEFAULT 0')) : Promise.resolve();
 const prontoNacao = banco ? pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS nacoes (telegram_id BIGINT PRIMARY KEY, nacao TEXT)')) : Promise.resolve();
 prontoNacao.catch(e => console.error('Tabela de nações:', e.message));
 async function carregarNacao(telegramId) {
@@ -20,13 +23,13 @@ async function carregarNacao(telegramId) {
   return r.rows[0] ? r.rows[0].nacao : null;
 }
 pronto.catch(e => console.error('Não consegui abrir o banco:', e.message));
-const nova = () => ({ nivel: 1, xp: 0, arma: 0, pocoes: 0, ouro: 0, armadura: 0 });
+const nova = () => ({ nivel: 1, xp: 0, arma: 0, pocoes: 0, ouro: 0, armadura: 0, fragmentos: 0, arma_rara: 0, armadura_rara: 0 });
 
 async function carregar(telegramId) {
   const fichas = { guerreiro: nova(), mago: nova() };
   if (!banco || !telegramId) return fichas;
   await pronto;
-  const r = await banco.query('SELECT classe, nivel, xp, arma, pocoes, ouro, armadura FROM fichas WHERE telegram_id = $1', [telegramId]);
+  const r = await banco.query('SELECT classe, nivel, xp, arma, pocoes, ouro, armadura, fragmentos, arma_rara, armadura_rara FROM fichas WHERE telegram_id = $1', [telegramId]);
   for (const { classe, ...f } of r.rows) fichas[classe] = f;
   return fichas;
 }
@@ -56,6 +59,17 @@ async function carregarErmo(telegramId) {
   if (!banco || !telegramId) return false;
   await tabelaErmos;
   return (await banco.query('SELECT 1 FROM ermos WHERE telegram_id = $1', [telegramId])).rows.length > 0;
+}
+
+const tabelaDiarias = banco ? pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS diarias (telegram_id BIGINT PRIMARY KEY, dia TEXT, seguidos INT)')) : Promise.resolve();
+tabelaDiarias.catch(e => console.error('Tabela de recompensas:', e.message));
+async function carregarDiaria(telegramId) {
+  if (!banco || !telegramId) return null;
+  await tabelaDiarias;
+  return (await banco.query('SELECT dia, seguidos FROM diarias WHERE telegram_id = $1', [telegramId])).rows[0] || { dia: '', seguidos: 0 };
+}
+async function salvarDiaria(telegramId, { dia, seguidos }) {
+  await banco.query('INSERT INTO diarias VALUES ($1, $2, $3) ON CONFLICT (telegram_id) DO UPDATE SET dia = $2, seguidos = $3', [telegramId, dia, seguidos]);
 }
 
 async function salvar(j) {
@@ -92,10 +106,11 @@ async function salvar(j) {
     j.mudou.delete(classe);
     const f = j.fichas[classe];
     try {
-      await banco.query(`INSERT INTO fichas (telegram_id, classe, nivel, xp, arma, pocoes, ouro, armadura)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-        ON CONFLICT (telegram_id, classe) DO UPDATE SET nivel = $3, xp = $4, arma = $5, pocoes = $6, ouro = $7, armadura = $8`,
-        [j.telegramId, classe, f.nivel, f.xp, f.arma, f.pocoes, f.ouro, f.armadura]);
+      await banco.query(`INSERT INTO fichas (telegram_id, classe, nivel, xp, arma, pocoes, ouro, armadura, fragmentos, arma_rara, armadura_rara)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+        ON CONFLICT (telegram_id, classe) DO UPDATE SET nivel = $3, xp = $4, arma = $5, pocoes = $6, ouro = $7, armadura = $8,
+          fragmentos = $9, arma_rara = $10, armadura_rara = $11`,
+        [j.telegramId, classe, f.nivel, f.xp, f.arma, f.pocoes, f.ouro, f.armadura, f.fragmentos, f.arma_rara, f.armadura_rara]);
     } catch (e) {
       j.mudou.add(classe);        // tenta de novo depois
       console.error('Erro ao salvar:', e.message);
@@ -133,4 +148,4 @@ async function escolherNacao(telegramId, nacao) {   // vale a primeira escolha
   return carregarNacao(telegramId);
 }
 
-module.exports = { ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarPortal, carregarErmo, escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking };
+module.exports = { ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarPortal, carregarErmo, carregarDiaria, salvarDiaria, escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking };

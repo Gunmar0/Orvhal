@@ -5,6 +5,7 @@ const { jogadores, mundo, enviar, chaveDe } = require('./estado');
 const { darXP, avancar } = require('./progresso');
 const { defesa } = require('./itens');
 const { companheiros } = require('./grupo');
+const { largar } = require('./raros');
 
 const perto = (mapa, x, y, d) => [...jogadores.values()].some(j => j.classe && j.mapa === mapa && Math.hypot(x - j.x, y - j.y) < d);
 
@@ -41,6 +42,7 @@ function premiar(m) {            // todos que bateram no monstro ganham
     j.ficha.ouro += ouro;
     enviar(ws, { caiuOuro: { x: m.x, y: m.y, valor: ouro } });
     avancar(ws, j, premio.missao);
+    largar(ws, j, m, parte);
     if (m.chefe) enviar(ws, { chefeCaiu: true });
   }
   if (m.sala) return;            // na masmorra o prêmio é o baú do final

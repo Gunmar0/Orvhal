@@ -1,7 +1,7 @@
 // itens no chão, baú do chefe e proteção da armadura
 const { mundo, jogadores, enviar, chaveDe } = require('./estado');
 
-const defesa = (j, dano) => Math.round(dano * (1 - 0.08 * j.ficha.armadura) * (Date.now() < (j.escudo || 0) ? 0.5 : 1));  // armadura: 8% por nível; escudo: metade
+const defesa = (j, dano) => Math.round(dano * (1 - 0.08 * j.ficha.armadura) * require('./raros').PROTECAO[j.ficha.armadura_rara || 0] * (Date.now() < (j.escudo || 0) ? 0.5 : 1));  // armadura: 8% por nível; escudo: metade
 
 function abrirBau(ws, j, mapa) {
   const f = j.ficha;
@@ -10,6 +10,7 @@ function abrirBau(ws, j, mapa) {
   f.arma += ganho.arma;
   f.pocoes += ganho.pocoes;
   f.ouro += ganho.ouro;
+  if (mapa >= 10) f.fragmentos += ganho.fragmentos = 8;
   j.mudou.add(j.classe);
   enviar(ws, { bau: ganho });
 }
