@@ -144,6 +144,10 @@ const CHEFES = {
               alvo: { tipo: 'espinho', aviso: 0.9, dano: 52, espera: 4 } },               // Espinho
   minas:    { area: { tipo: 'desabamento', raio: 100, aviso: 1.3, dano: 62, espera: 6, varios: 4 },  // Desabamento
               alvo: { tipo: 'rocha', aviso: 1, dano: 54, espera: 4 } },                   // Pedrada
+  ilhas:    { area: { tipo: 'trovoada', raio: 95, aviso: 1.2, dano: 64, espera: 5, varios: 4 },     // Raios do céu
+              alvo: { tipo: 'vendaval', aviso: 0.9, dano: 56, espera: 4 } },              // Vendaval
+  coracao:  { area: { tipo: 'supernova', raio: 115, aviso: 1.4, dano: 70, espera: 5, varios: 4 },   // Supernova
+              alvo: { tipo: 'eclipse', aviso: 1, dano: 60, espera: 3.5 } },               // Lança do eclipse
   masmorra: { area: { tipo: 'meteoro', raio: 75, aviso: 1.2, dano: 45, espera: 4 },       // Explosão no chão
               alvo: { tipo: 'lanca', aviso: 1.2, dano: 30, espera: 5 } }
 };

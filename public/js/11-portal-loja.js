@@ -13,13 +13,12 @@ function portaisDaBase() {          // azul = próximo mapa, amarelo = mapa ante
   if (!DADOS.MAPAS[mapa]) return lista;          // dentro da masmorra
   if (mapa > 0) lista.push({ dx: -80, destino: mapa - 1, aberto: true, cor: '255, 211, 90', nome: DADOS.MAPAS[mapa - 1].nome });
   const destino = mapa + 1, proximo = DADOS.MAPAS[destino];
-  let portal = { destino: null, nome: 'Em breve', aberto: false, falta: 'O próximo mapa ainda não existe' };
   if (proximo) {
     const tarefas = proximo.missoes.map(m => DADOS.MISSOES[m].alvo ? `${DADOS.MISSOES[m].meta} ${DADOS.MISSOES[m].alvo}` : 'o chefe').join(' e ');
     const falta = [status.nivel < proximo.nivel && `nível ${proximo.nivel}`, !abertos.has(destino) && `${tarefas} (missões)`].filter(Boolean).join(' e ');
-    portal = { destino, nome: proximo.nome, aberto: !falta, falta: `Falta: ${falta}` };
+    const portal = { destino, nome: proximo.nome, aberto: !falta, falta: `Falta: ${falta}` };
+    lista.push({ ...portal, dx: mapa ? 80 : 0, cor: portal.aberto ? '111, 211, 255' : '130, 120, 130' });
   }
-  lista.push({ ...portal, dx: mapa ? 80 : 0, cor: portal.aberto ? '111, 211, 255' : '130, 120, 130' });
   return lista;
 }
 const pertoDe = (dy, raio, dx = 0) => {

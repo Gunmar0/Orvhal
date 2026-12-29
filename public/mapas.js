@@ -26,8 +26,14 @@
       legenda: 'Floresta Sangrenta' },
     { chave: 'minas', nome: 'Minas', nomeLongo: 'Minas Abissais', nivel: 35, missoes: ['aranhas', 'espinheiros'], monstros: ['mineiro', 'verme'], chefe: 'devorador', forca: 2.7, bau: 1800,
       chao: ['#22212a', '#1e1d25'], mini: '#22212a', pedra: 'minerio', chaoSolto: 'trilho', arvore: 'estalagmite', enfeites: [],
-      legenda: 'Minas Abissais' }
-  ];
+      legenda: 'Minas Abissais' },
+    { chave: 'ilhas', nome: 'Ilhas', nomeLongo: 'Ilhas do Céu Partido', nivel: 40, missoes: ['mineiros', 'vermes'], monstros: ['harpia', 'sentinela'], chefe: 'tormenta', forca: 3, bau: 2400,
+      chao: ['#5d6a96', '#56628c'], mini: '#5d6a96', pedra: 'rocha_ceu', chaoSolto: 'nuvem', arvore: 'obelisco', enfeites: [0],
+      legenda: 'Ilhas do Céu Partido' },
+    { chave: 'coracao', nome: 'Coração', nomeLongo: 'O Coração do Sol', nivel: 45, missoes: ['harpias', 'sentinelas'], monstros: ['guardiao', 'arauto'], chefe: 'eclipse', forca: 3.3, bau: 3500,
+      chao: ['#5a3212', '#522c10'], mini: '#6a3a12', pedra: 'brasa_viva', chaoSolto: 'fagulhas', arvore: 'pilar_solar', enfeites: [],
+      legenda: 'O Coração do Sol' }
+  ];          // no máximo 10 mapas: os números de 10 em diante são as masmorras
 
   // força (dano) de cada mapa multiplica o dano abaixo
   const TIPOS = {
@@ -53,7 +59,13 @@
     anciao:     { vida: 24000, dano: 50, vel: 55,  xp: 18000, ouro: 4500, missao: 'chefe' },
     mineiro:    { vida: 2000,  dano: 37, vel: 65,  xp: 1050,  ouro: 170,  missao: 'mineiros' },
     verme:      { vida: 1600,  dano: 33, vel: 90,  xp: 950,   ouro: 185,  missao: 'vermes' },
-    devorador:  { vida: 35000, dano: 52, vel: 55,  xp: 28000, ouro: 6500, missao: 'chefe' }
+    devorador:  { vida: 35000, dano: 52, vel: 55,  xp: 28000, ouro: 6500, missao: 'chefe' },
+    harpia:     { vida: 2300,  dano: 34, vel: 115, xp: 1350,  ouro: 230,  missao: 'harpias' },
+    sentinela:  { vida: 2800,  dano: 38, vel: 55,  xp: 1450,  ouro: 250,  missao: 'sentinelas' },
+    tormenta:   { vida: 50000, dano: 54, vel: 60,  xp: 42000, ouro: 9000, missao: 'chefe' },
+    guardiao:   { vida: 3800,  dano: 40, vel: 60,  xp: 1900,  ouro: 320,  missao: 'guardioes' },
+    arauto:     { vida: 3200,  dano: 36, vel: 100, xp: 1750,  ouro: 340,  missao: 'arautos' },
+    eclipse:    { vida: 90000, dano: 58, vel: 65,  xp: 70000, ouro: 20000, missao: 'chefe' }
   };
 
   // alvo: como a missão aparece no aviso de portal fechado
@@ -74,7 +86,11 @@
     aranhas:     { meta: 8, xp: 2200, texto: 'Derrote Aranhas (Floresta)', alvo: 'Aranhas' },
     espinheiros: { meta: 8, xp: 2200, texto: 'Derrote Espinheiros (Floresta)', alvo: 'Espinheiros' },
     mineiros:    { meta: 8, xp: 3000, texto: 'Derrote Mineiros (Minas)', alvo: 'Mineiros' },
-    vermes:      { meta: 8, xp: 3000, texto: 'Derrote Vermes (Minas)', alvo: 'Vermes' }
+    vermes:      { meta: 8, xp: 3000, texto: 'Derrote Vermes (Minas)', alvo: 'Vermes' },
+    harpias:    { meta: 8, xp: 4000, texto: 'Derrote Harpias (Ilhas)', alvo: 'Harpias' },
+    sentinelas: { meta: 8, xp: 4000, texto: 'Derrote Sentinelas (Ilhas)', alvo: 'Sentinelas' },
+    guardioes:  { meta: 8, xp: 5000, texto: 'Derrote Guardiões (Coração)', alvo: 'Guardiões' },
+    arautos:    { meta: 8, xp: 5000, texto: 'Derrote Arautos (Coração)', alvo: 'Arautos' }
   };
 
   // ---------- nível, vida e equipamentos ----------

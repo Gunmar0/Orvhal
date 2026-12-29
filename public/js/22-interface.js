@@ -115,7 +115,9 @@ painel.textContent = '';
 painel.append(corpoMissoes);
 cabecalho(painel, 'missoes', 'Missões de hoje', () => painel.hidden = true);
 mostrarMissoes = p => {                                     // cada missão com barra de progresso
-  const lista = Object.entries(DADOS.MISSOES).map(([k, m]) => [m.texto, p[k], m.meta, m.xp]);
+  const alcance = Math.max(mapa < 10 ? mapa : 0, ...abertos);
+  const futuras = new Set(DADOS.MAPAS.slice(alcance + 1).flatMap(r => r.monstros.map(t => DADOS.TIPOS[t].missao)));
+  const lista = Object.entries(DADOS.MISSOES).filter(([k]) => !futuras.has(k)).map(([k, m]) => [m.texto, p[k], m.meta, m.xp]);
   const chave = JSON.stringify(lista);
   if (corpoMissoes.dataset.chave === chave) return;
   corpoMissoes.dataset.chave = chave;

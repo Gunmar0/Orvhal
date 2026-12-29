@@ -70,3 +70,7 @@ Ficam em `src/admin.js` (lista `COMANDOS`). Mande `/ajuda` ao bot. Só funcionam
 
 ## Mapas 7 e 8
 - Floresta Sangrenta (nível 30) e Minas Abissais (nível 35). Desenhos em `public/js/30-floresta-minas.js`.
+
+## Mapas 9 e 10
+- Ilhas do Céu Partido (nível 40) e O Coração do Sol (nível 45). Desenhos em `public/js/31-ceu-coracao.js`.
+- A lista de missões mostra só as regiões já alcançadas.
