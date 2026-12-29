@@ -24,11 +24,6 @@ function atualizarHUD() {
   el('vidaBarra').style.width = Math.max(0, Math.min(100, status.vida)) + '%';
   el('xpBarra').style.width = Math.min(100, status.xp / meta * 100) + '%';
   texto('bolsa', `Ouro ${status.ouro || 0} | Arma +${status.arma || 0} | Arm. +${status.armadura || 0}`);
-  el('placar').hidden = !(placar && classe);
-  if (placar) {
-    texto('placarBrasa', `Brasa ${placar.brasa}`);
-    texto('placarPacto', `Cinzas ${placar.pacto}`);
-  }
   const linhas = [];
   if (avisoChefe > 0 && classe && chefao) linhas.push('O chefe surgiu em algum lugar. Procure-o!');
   desenharMinimapa();

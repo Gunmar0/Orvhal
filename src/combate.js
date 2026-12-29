@@ -8,7 +8,6 @@ const { defesa } = require('./itens');
 const { companheiros } = require('./grupo');
 const guerra = require('./guerra');
 
-const placar = { brasa: 0, pacto: 0 };          // zera quando o servidor reinicia
 const abates = new Map();                       // evita ganhar XP do mesmo rival em sequência
 
 const poder = j => (j.classe === 'mago' ? 10 : 8) + j.ficha.nivel * 2 + j.ficha.arma * 2;
@@ -18,7 +17,6 @@ const rivaisDe = j => [...jogadores].filter(([, o]) => o.classe && o.mapa === j.
 function ferirRival(j, ws, o, dano) {   // entre jogadores o dano é metade
   o.vida -= defesa(o, dano / 2);
   if (o.vida > 0) return;
-  placar[j.nacao]++;
   const chave = j.telegramId + '>' + o.telegramId;
   if (o.telegramId && Date.now() - (abates.get(chave) || 0) > 60000) {
     abates.set(chave, Date.now());
@@ -131,4 +129,4 @@ function usarHabilidade(ws, j, n) {
   enviar(ws, { usou: { n, classe: j.classe, recarga: h.recarga } });
 }
 
-module.exports = { placar, atacar, usarHabilidade };
+module.exports = { atacar, usarHabilidade };

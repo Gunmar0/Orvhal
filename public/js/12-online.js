@@ -27,7 +27,6 @@ function receber(m) {
     chefao = m.chefao;
     monstros.splice(0, monstros.length, ...m.monstros);
     outros = m.jogadores;
-    placar = m.placar;
     itens = m.itens;
     golpes = golpes.filter(g => g.fim > performance.now()).concat(m.golpes.map(g => ({ ...g, fim: performance.now() + DURACAO })));
   }

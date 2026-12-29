@@ -9,7 +9,7 @@ const { jogadores, mundo, enviar, chaveDe } = require('./src/estado');
 const { liberarPortal } = require('./src/progresso');
 const { monstros, atualizarMonstro } = require('./src/monstros');
 const { pegarItens } = require('./src/itens');
-const { placar, atacar, usarHabilidade } = require('./src/combate');
+const { atacar, usarHabilidade } = require('./src/combate');
 const banco = require('./src/banco');
 const telegram = require('./src/telegram');
 const moderacao = require('./src/moderacao');
@@ -198,7 +198,7 @@ setInterval(() => {
     const outros = todos.filter(j => j !== eu && j.mapa === eu.mapa && ve(eu, j)).map(({ id, x, y, classe, nome, nacao, vida }) => ({ id, x, y, classe, nome, nacao, vida }));
     const ficha = eu.ficha && { ...eu.ficha, vida: eu.vida, classe: eu.classe };
     enviar(c, { guerra: guerra.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), portal: eu.portal, mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
-      chefao: { morto: chefe.morto > 0 }, jogadores: outros, placar, eu: ficha,   // o lugar do chefe não é enviado
+      chefao: { morto: chefe.morto > 0 }, jogadores: outros, eu: ficha,   // o lugar do chefe não é enviado
       itens: mundo.itens.filter(i => i.mapa === eu.mapa && ve(eu, i) && (i.tipo !== 'bau' || i.donos.has(chaveDe(eu))))
         .map(({ x, y, tipo }) => ({ x, y, tipo })),
       golpes: mundo.golpes.filter(g => g.mapa === eu.mapa && ve(eu, g)),

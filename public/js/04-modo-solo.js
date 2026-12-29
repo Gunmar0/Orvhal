@@ -35,5 +35,4 @@ const monstros = Array.from({ length: 17 }, (_, i) => criar(i));
 let classe = null;   // o jogo fica parado até escolher
 let raio = null;
 let ws = null;
-let placar = null;
 let nacao = null;
