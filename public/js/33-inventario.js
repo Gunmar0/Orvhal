@@ -1,4 +1,4 @@
-// inventário (4 espaços e mochila), forja e desmonte no Ferreiro
+// janelas Equipamentos (o que está em uso) e Mochila (o que está guardado), forja e desmonte no Ferreiro
 let mochila = [];
 const NOME_PECA = { arma: 'Arma', armadura: 'Armadura', elmo: 'Elmo', amuleto: 'Amuleto' };
 const janelaDesmontar = el('janelaDesmontar');
@@ -23,11 +23,11 @@ function titulo(texto) { const h = document.createElement('h4'); h.textContent =
 const ordenados = () => mochila.filter(i => !i.eq).sort((a, b) => b.grau - a.grau || DADOS.PECAS.indexOf(a.peca) - DADOS.PECAS.indexOf(b.peca));
 
 function desenharItens() {
-  const lista = el('listaItens'), chave = `${classe}|${JSON.stringify(mochila)}|${status.fragmentos}`;
+  const lista = el('listaItens'), chave = `${classe}|${JSON.stringify(mochila)}`;
   if (lista.dataset.chave === chave) return;
   lista.dataset.chave = chave;
   lista.textContent = '';
-  lista.append(titulo('Equipado'));
+  lista.append(titulo('Em uso'));
   for (const peca of DADOS.PECAS) {
     const item = mochila.find(i => i.eq && i.peca === peca);
     lista.append(item
@@ -43,11 +43,28 @@ function desenharItens() {
     if (usadas >= 2) linha.style.color = COR_CONJUNTO;
     lista.append(linha);
   }
+}
+
+function desenharMochila() {
+  const lista = el('listaMochila'), chave = `${classe}|${JSON.stringify(mochila)}|${status.fragmentos}|${status.pocoes}`;
+  if (lista.dataset.chave === chave) return;
+  lista.dataset.chave = chave;
+  lista.textContent = '';
   const guardados = ordenados();
-  lista.append(titulo(`Mochila ${guardados.length}/${DADOS.MOCHILA} · ${status.fragmentos || 0} fragmentos`));
+  lista.append(titulo(`Itens guardados ${guardados.length}/${DADOS.MOCHILA}`));
+  if (!guardados.length) lista.append(botaoItem('Nenhum item guardado', 'o que você não estiver usando aparece aqui', 0));
   for (const item of guardados)
     lista.append(botaoItem(nomeDoItem(item), `${DADOS.TEXTO_BONUS[item.peca][item.grau]} · equipar`, item.grau, () => enviarServidor({ equipar: item.id }), item.conj));
+  lista.append(titulo('Recursos'));
+  lista.append(botaoItem(`Fragmentos: ${status.fragmentos || 0}`, 'usados na forja do Ferreiro', 0));
+  lista.append(botaoItem(`Poções: ${status.pocoes || 0}`, 'usadas pelo botão Poção', 0));
 }
+const janelaMochila = el('janelaMochila');
+cabecalho(janelaMochila, 'mochila', 'Mochila', () => janelaMochila.hidden = true);
+JANELAS.push(janelaMochila);
+soUma.observe(janelaMochila, { attributes: true, attributeFilter: ['hidden'] });
+comIcone(el('abrirMochila'), 'mochila');
+el('abrirMochila').onclick = () => { desenharMochila(); janelaMochila.hidden = false; };
 
 let confirmando = null;                 // desmontar pede dois toques, para não destruir sem querer
 function desenharDesmontar() {
@@ -98,6 +115,7 @@ receber = m => {
   }
 };
 setInterval(() => {
+  if (!janelaMochila.hidden) desenharMochila();
   if (!janelaDesmontar.hidden) {
     if (atendente !== FERREIRO || !pertoDe(80, 90, FERREIRO.dx)) janelaDesmontar.hidden = true;
     else desenharDesmontar();

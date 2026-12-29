@@ -3,7 +3,7 @@ const DIAS = [{ ouro: 50 }, { ouro: 50, pocoes: 1 }, { fragmentos: 5 }, { ouro: 
 const CORES_RARAS = ['#bfb3a6', '#6fd3ff', '#b58cff', '#ffb02f'];
 
 const janelaItens = el('janelaItens'), janelaDiaria = el('janelaDiaria');
-for (const [janela, icone, titulo, botao] of [[janelaItens, 'armadura', 'Inventário', 'abrirItens'], [janelaDiaria, 'diaria', 'Recompensa diária', 'abrirDiaria']]) {
+for (const [janela, icone, titulo, botao] of [[janelaItens, 'armadura', 'Equipamentos', 'abrirItens'], [janelaDiaria, 'diaria', 'Recompensa diária', 'abrirDiaria']]) {
   janela.classList.add('janela');
   cabecalho(janela, icone, titulo, () => janela.hidden = true);
   JANELAS.push(janela);

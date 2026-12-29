@@ -26,6 +26,7 @@ const DESENHOS = {
   armadura: ['.cc......cc.', 'cwwc.cc.cwwc', 'cwccccccccwc', '.ccwccccwcc.', '..cwccccgc..', '..cwccccgc..', '..ccccccgc..', '..yyyyyyyy..', '..cccggccc..', '..ccg..gcc..'],
   fragmento: ['.....oo.....', '....oyyo....', '...oywwyo...', '..ooyywyoo..', '.rooyyyyooR.', '.rroooooorR.', '..rrooorRR..', '...rrorRR...', '....rrRR....', '.....RR.....'],
   diaria: ['...yy..yy...', '..y..yy..y..', '...yyyyyy...', '.rrrryyrrrr.', '.rrrryyrrrr.', '.RRRRyyRRRR.', '..rrryyrrr..', '..rrryyrrr..', '..rrryyrrr..', '..RRRyyRRR..'],
+  mochila: ['....bbbb....', '...b....b...', '..BBBBBBBB..', '.BbbbbbbbbB.', '.BbbbyybbbB.', '.BBBBYYBBBB.', '.BbbbbbbbbB.', '.BbBBBBBBbB.', '.BbbbbbbbbB.', '..BBBBBBBB..'],
   cadeado: ['....gggg....', '...g....g...', '...g....g...', '...g....g...', '..yyyyyyyy..', '..yyyyyyyy..', '..yyykkyyy..', '..yyyykyyy..', '..YYYYYYYY..', '..YYYYYYYY..']
 };
 const ICONES = {};

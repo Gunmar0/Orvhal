@@ -182,17 +182,18 @@
   #janelaGuerra.janela[hidden] { display: none; }
 
   /* itens raros, fragmentos e recompensa diária */
-  #janelaItens.janela, #janelaDesmontar.janela, #janelaDiaria.janela { position: fixed; left: 16px; right: 16px; top: 14%; max-width: 320px; max-height: 70%; overflow-y: auto; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; color: #f2efe6; font: 14px/1.45 serif; text-align: center; z-index: 8; }
-  #janelaItens.janela[hidden], #janelaDesmontar.janela[hidden], #janelaDiaria.janela[hidden] { display: none; }
-  #janelaItens p, #janelaDesmontar p, #janelaDiaria p { display: block; position: static; margin: 0; padding: 0; background: none; color: #bfb3a6; font: 13px/1.4 serif; }
-  #listaItens, #listaDesmontar { display: flex; flex-direction: column; gap: 6px; text-align: left; }
-  #listaItens h4, #listaDesmontar h4 { margin: 4px 0 0; font: bold 13px/1.4 serif; color: #ffd9a0; }
+  #janelaMochila.janela, #janelaItens.janela, #janelaDesmontar.janela, #janelaDiaria.janela { position: fixed; left: 16px; right: 16px; top: 14%; max-width: 320px; max-height: 70%; overflow-y: auto; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; color: #f2efe6; font: 14px/1.45 serif; text-align: center; z-index: 8; }
+  #janelaMochila.janela[hidden], #janelaItens.janela[hidden], #janelaDesmontar.janela[hidden], #janelaDiaria.janela[hidden] { display: none; }
+  #janelaMochila p, #janelaItens p, #janelaDesmontar p, #janelaDiaria p { display: block; position: static; margin: 0; padding: 0; background: none; color: #bfb3a6; font: 13px/1.4 serif; }
+  #listaMochila, #listaItens, #listaDesmontar { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+  #listaMochila h4, #listaItens h4, #listaDesmontar h4 { margin: 4px 0 0; font: bold 13px/1.4 serif; color: #ffd9a0; }
   .janela button.item { flex: none; display: flex; flex-direction: column; gap: 1px; padding: 7px 10px; text-align: left; background: #3a262c; border-radius: 6px; color: #f2efe6; }
   .janela button.item b { font: bold 14px/1.25 serif; }
   .janela button.item small { font: 12px/1.25 serif; color: #bfb3a6; }
   .janela button.item:disabled { opacity: .55; }
   #loja { max-height: 68%; overflow-y: auto; }
   #listaItens .conjunto { white-space: pre-line; font: 12px/1.45 serif; color: #bfb3a6; padding: 6px 10px; border: 1px solid #6e4a35; border-radius: 6px; }
+  #listaMochila button.item:disabled { opacity: 1; }
   #janelaMasmorra.janela { max-height: 72%; overflow-y: auto; }
   #textoMasmorra { white-space: pre-line; }
   #loja button[hidden] { display: none; }
