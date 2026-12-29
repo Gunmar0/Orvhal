@@ -57,3 +57,8 @@ Tudo em `public/mapas.js`, usado pelo servidor e pela tela. Desenho dos monstros
 
 ## Comandos de administrador
 Ficam em `src/admin.js` (lista `COMANDOS`). Mande `/ajuda` ao bot. Só funcionam para o número em `ADMIN_ID`.
+
+## Mapas 5 e 6, coordenadas e comando /ir
+- Pântano dos Afogados (nível 20) e Deserto de Vidro (nível 25). Desenhos em `public/js/28-pantano-deserto.js`.
+- O minimapa mostra as coordenadas x,y e o nome do mapa (`public/js/29-localizacao.js`).
+- `/ir número x y` leva quem está jogando a um ponto do mapa; `/online` mostra onde cada um está.

@@ -24,7 +24,7 @@ function avancar(ws, j, nome) {
   if (j.missoes.dia !== hoje()) j.missoes = missoesNovas();
   const { meta, xp } = MISSOES[nome];
   if (j.missoes[nome] >= meta) return;
-  j.missoes[nome]++;
+  j.missoes[nome] = (j.missoes[nome] || 0) + 1;     // missão criada depois de o dia começar
   j.missoesMudou = true;
   if (j.missoes[nome] === meta) {
     darXP(j, xp);

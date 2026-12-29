@@ -7,9 +7,9 @@ const BONUS_ARMA = [1, 1.10, 1.20, 1.35];        // multiplica o dano
 const PROTECAO = [1, 0.95, 0.90, 0.82];          // multiplica o dano recebido
 const FORJA = [{ fragmentos: 25, ouro: 300 }, { fragmentos: 50, ouro: 800 }, { fragmentos: 100, ouro: 2000 }];
 const REPETIDO = [0, 8, 20, 50];                 // fragmentos no lugar de um item que você já tem
-const CHANCE_FRAGMENTO = { cinzento: 0.10, esqueleto: 0.15, espectro: 0.15, lobo: 0.20, golem: 0.25, cavaleiro: 0.30, sombra: 0.30 };
-const DO_CHEFE = { chefe: 5, rei: 10, tita: 20, solmorto: 35 };
-const CHANCES = { chefe: [0.12, 0, 0], rei: [0.18, 0.06, 0], tita: [0.25, 0.12, 0.04], solmorto: [0.30, 0.22, 0.08] };   // raro, épico, lendário
+const CHANCE_FRAGMENTO = { cinzento: 0.10, esqueleto: 0.15, espectro: 0.15, lobo: 0.20, golem: 0.25, cavaleiro: 0.30, sombra: 0.30, afogado: 0.32, sapo: 0.32, escorpiao: 0.35, miragem: 0.35 };
+const DO_CHEFE = { chefe: 5, rei: 10, tita: 20, solmorto: 35, hidra: 50, colosso: 70 };
+const CHANCES = { chefe: [0.12, 0, 0], rei: [0.18, 0.06, 0], tita: [0.25, 0.12, 0.04], solmorto: [0.30, 0.22, 0.08], hidra: [0.34, 0.26, 0.10], colosso: [0.36, 0.28, 0.13] };   // raro, épico, lendário
 const DIAS = [                                   // recompensa de cada dia seguido
   { ouro: 50 }, { ouro: 50, pocoes: 1 }, { fragmentos: 5 }, { ouro: 100 }, { pocoes: 2 }, { fragmentos: 10 }, { ouro: 300, fragmentos: 20 }];
 

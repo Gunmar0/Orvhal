@@ -3,7 +3,7 @@
 const PASSOS = [
   ['Andar e lutar', 'Arraste o dedo para andar (no PC, use as setas). O ataque é automático quando um inimigo está ao alcance.'],
   ['Sua base', 'O piso calçado protege você dos ataques. O Mercador vende poções e o Ferreiro cuida de armas e armaduras. Portal azul avança, amarelo volta, cinza está fechado.'],
-  ['Missões e portal', 'Veja as missões no Menu. Para abrir o portal das Criptas: nível 3, 10 Cinzentos e o chefe, no mesmo dia. O Ermo Gelado pede nível 8, 8 Esqueletos e 8 Espectros; a Cidadela, nível 15, 8 Lobos e 6 Golems.'],
+  ['Missões e portal', 'Veja as missões no Menu. Para abrir o portal das Criptas: nível 3, 10 Cinzentos e o chefe, no mesmo dia. O Ermo Gelado pede nível 8, 8 Esqueletos e 8 Espectros; a Cidadela, nível 15, 8 Lobos e 6 Golems. As próximas regiões seguem a mesma regra: veja as Missões.'],
   ['Guerra e grupo', 'Fora das bases, rivais da outra nação atacam você. Use as habilidades e a Poção na barra de baixo e o Chat para chamar aliados.']
 ];
 let passo = 0;

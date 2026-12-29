@@ -6,15 +6,21 @@
     { chave: 'campo', nome: 'Campo', nivel: 1, missoes: [], monstros: ['cinzento'], chefe: 'chefe', forca: 1, bau: 60,
       chao: ['#302529', '#2b2226'], mini: '#2b2226', pedra: 'pedra', chaoSolto: 'tufo', arvore: 'arvore', enfeites: [0, 1, 2],
       legenda: 'Chegue perto dos Cinzentos para atacar' },
-    { chave: 'criptas', nome: 'Criptas', nivel: 3, missoes: ['cinzentos', 'chefe'], monstros: ['esqueleto', 'espectro'], chefe: 'rei', forca: 1, bau: 120,
+    { chave: 'criptas', nome: 'Criptas', nomeLongo: 'Criptas de Vhar', nivel: 3, missoes: ['cinzentos', 'chefe'], monstros: ['esqueleto', 'espectro'], chefe: 'rei', forca: 1, bau: 120,
       chao: ['#1c2a2c', '#213134'], mini: '#1c2a2c', pedra: 'lapide', chaoSolto: 'ossos', arvore: 'arvore_seca', enfeites: [0, 2],
       legenda: 'Criptas de Vhar: cuidado' },
     { chave: 'gelo', nome: 'Ermo Gelado', nivel: 8, missoes: ['esqueletos', 'espectros'], monstros: ['lobo', 'golem'], chefe: 'tita', forca: 1.25, bau: 250,
       chao: ['#54657e', '#4f607a'], mini: '#54657e', pedra: 'gelo_pedra', chaoSolto: 'neve', arvore: 'pinheiro', enfeites: [],
       legenda: 'Ermo Gelado: perigo' },
-    { chave: 'cidadela', nome: 'Cidadela', nivel: 15, missoes: ['lobos', 'golems'], monstros: ['cavaleiro', 'sombra'], chefe: 'solmorto', forca: 1.5, bau: 400,
+    { chave: 'cidadela', nome: 'Cidadela', nomeLongo: 'Cidadela do Sol Morto', nivel: 15, missoes: ['lobos', 'golems'], monstros: ['cavaleiro', 'sombra'], chefe: 'solmorto', forca: 1.5, bau: 400,
       chao: ['#3a211f', '#331c1d'], mini: '#3a1f1c', pedra: 'ruina', chaoSolto: 'brasas', arvore: 'arvore_seca', enfeites: [0, 2],
-      legenda: 'Cidadela do Sol Morto' }
+      legenda: 'Cidadela do Sol Morto' },
+    { chave: 'pantano', nome: 'Pântano', nomeLongo: 'Pântano dos Afogados', nivel: 20, missoes: ['cavaleiros', 'sombras'], monstros: ['afogado', 'sapo'], chefe: 'hidra', forca: 1.8, bau: 600,
+      chao: ['#22302a', '#1f2c27'], mini: '#26362c', pedra: 'toco', chaoSolto: 'junco', arvore: 'salgueiro', enfeites: [1],
+      legenda: 'Pântano dos Afogados' },
+    { chave: 'deserto', nome: 'Deserto', nomeLongo: 'Deserto de Vidro', nivel: 25, missoes: ['afogados', 'sapos'], monstros: ['escorpiao', 'miragem'], chefe: 'colosso', forca: 2.1, bau: 900,
+      chao: ['#7d6a4b', '#776446'], mini: '#7d6a4b', pedra: 'cristal', chaoSolto: 'cacos', arvore: 'cacto_vidro', enfeites: [],
+      legenda: 'Deserto de Vidro' }
   ];
 
   // força (dano) de cada mapa multiplica o dano abaixo
@@ -29,7 +35,13 @@
     tita:      { vida: 2000, dano: 34, vel: 65,  xp: 800,  ouro: 450,  missao: 'chefe' },
     cavaleiro: { vida: 450,  dano: 34, vel: 60,  xp: 200,  ouro: 35,   missao: 'cavaleiros' },
     sombra:    { vida: 300,  dano: 30, vel: 100, xp: 180,  ouro: 40,   missao: 'sombras' },
-    solmorto:  { vida: 6000, dano: 40, vel: 65,  xp: 3000, ouro: 1200, missao: 'chefe' }
+    solmorto:  { vida: 6000, dano: 40, vel: 65,  xp: 3000, ouro: 1200, missao: 'chefe' },
+    afogado:   { vida: 650,   dano: 32, vel: 55,  xp: 380,  ouro: 55,   missao: 'afogados' },
+    sapo:      { vida: 480,   dano: 28, vel: 95,  xp: 340,  ouro: 60,   missao: 'sapos' },
+    hidra:     { vida: 10000, dano: 44, vel: 60,  xp: 6000, ouro: 2000, missao: 'chefe' },
+    escorpiao: { vida: 850,   dano: 34, vel: 100, xp: 550,  ouro: 80,   missao: 'escorpioes' },
+    miragem:   { vida: 700,   dano: 30, vel: 80,  xp: 500,  ouro: 90,   missao: 'miragens' },
+    colosso:   { vida: 16000, dano: 48, vel: 50,  xp: 11000, ouro: 3200, missao: 'chefe' }
   };
 
   // alvo: como a missão aparece no aviso de portal fechado
@@ -42,7 +54,11 @@
     lobos:      { meta: 8,  xp: 250, texto: 'Derrote Lobos (Ermo)', alvo: 'Lobos' },
     golems:     { meta: 6,  xp: 250, texto: 'Derrote Golems (Ermo)', alvo: 'Golems' },
     cavaleiros: { meta: 8,  xp: 600, texto: 'Derrote Cavaleiros (Cidadela)', alvo: 'Cavaleiros' },
-    sombras:    { meta: 8,  xp: 600, texto: 'Derrote Sombras (Cidadela)', alvo: 'Sombras' }
+    sombras:    { meta: 8,  xp: 600, texto: 'Derrote Sombras (Cidadela)', alvo: 'Sombras' },
+    afogados:   { meta: 8,  xp: 1000, texto: 'Derrote Afogados (Pântano)', alvo: 'Afogados' },
+    sapos:      { meta: 8,  xp: 1000, texto: 'Derrote Sapos (Pântano)', alvo: 'Sapos' },
+    escorpioes: { meta: 8,  xp: 1500, texto: 'Derrote Escorpiões (Deserto)', alvo: 'Escorpiões' },
+    miragens:   { meta: 8,  xp: 1500, texto: 'Derrote Miragens (Deserto)', alvo: 'Miragens' }
   };
 
   // ---------- nível, vida e equipamentos ----------

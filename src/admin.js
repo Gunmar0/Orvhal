@@ -7,7 +7,7 @@ const grupos = require('./grupo');
 const guerra = require('./guerra');
 const aviso = require('./aviso');
 const raros = require('./raros');
-const { POR_MAPA, BASES } = require('./mapa');
+const { POR_MAPA, BASES, BLOCO, TAMANHO, livre } = require('./mapa');
 const { monstros, criar } = require('./monstros');
 const { MAPAS, NIVEL_MAX } = require('./regras');
 const REGIOES = MAPAS.map(m => m.chave);
@@ -88,7 +88,7 @@ const COMANDOS = {
     return `${r.rows.length} jogador(es):\n${linhas.join('\n')}${r.rows.length > 40 ? '\n… use /jogadores nome para procurar' : ''}`;
   } },
   online: { grupo: 'Consultar', uso: '', texto: 'quem está jogando agora', async fazer() {
-    const lista = [...jogadores.values()].map(j => `${j.telegramId || 'visitante'} · ${j.nome} · ${NACOES[j.nacao] || '-'} · ${j.classe ? `${j.classe} nv ${j.ficha.nivel}` : 'no menu'}${j.mapa >= 10 ? ' · masmorra' : j.mapa ? ` · ${MAPAS[j.mapa].nome}` : ''}`);
+    const lista = [...jogadores.values()].map(j => `${j.telegramId || 'visitante'} · ${j.nome} · ${NACOES[j.nacao] || '-'} · ${j.classe ? `${j.classe} nv ${j.ficha.nivel}` : 'no menu'}${j.mapa >= 10 ? ' · masmorra' : j.mapa ? ` · ${MAPAS[j.mapa].nome}` : ''}${j.classe && j.mapa < 10 ? ` (x ${Math.floor(j.x / BLOCO)}, y ${Math.floor(j.y / BLOCO)})` : ''}`);
     return lista.length ? `${lista.length} online:\n${lista.join('\n')}` : 'Ninguém online.';
   } },
   jogador: { grupo: 'Consultar', uso: 'número', texto: 'mostra a ficha completa', async fazer([quem], ctx) {
@@ -198,6 +198,21 @@ const COMANDOS = {
       enviar(ws, { levado: true });
     }
     return `${j.nome} foi levado para ${regiao}.`;
+  } },
+  ir: { grupo: 'Personagem', uso: 'número x y', texto: 'leva quem está jogando ao ponto x,y do mapa em que está', async fazer([quem, tx, ty], ctx) {
+    const j = await jogadorDe(quem, ctx), c = inteiro(tx), l = inteiro(ty);
+    const alvos = online(j.id).filter(([, o]) => o.classe && o.mapa < 10);
+    if (!alvos.length) return `${j.nome} não está em um mapa agora.`;
+    const x = c * BLOCO + 24, y = l * BLOCO + 24;
+    if (c < 1 || l < 1 || c > TAMANHO - 2 || l > TAMANHO - 2) throw new Uso(`x e y vão de 1 a ${TAMANHO - 2}.`);
+    if (alvos.some(([, o]) => !livre(x, y, o.mapa))) throw new Uso('Há um obstáculo nesse ponto. Tente um número ao lado.');
+    for (const [ws, o] of alvos) {
+      o.caiu = true;                            // solta a Chama, se estiver com ela
+      Object.assign(o, { x, y });
+      o.ignorar = Date.now() + 500;
+      enviar(ws, { levado: { x, y } });
+    }
+    return `${j.nome} foi levado para x ${c}, y ${l}.`;
   } },
   banir: { grupo: 'Moderação', uso: 'número', texto: 'impede de entrar no jogo', async fazer([quem], ctx) {
     const j = await jogadorDe(quem, ctx);

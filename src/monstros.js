@@ -136,6 +136,10 @@ const CHEFES = {
               alvo: { tipo: 'estaca', aviso: 1, dano: 40, espera: 5 } },                  // Estaca de gelo
   cidadela: { area: { tipo: 'solar', raio: 90, aviso: 1.3, dano: 55, espera: 6, varios: 4 },   // Chamas do sol morto
               alvo: { tipo: 'raio', aviso: 1, dano: 45, espera: 4 } },                    // Raio
+  pantano:  { area: { tipo: 'veneno', raio: 90, aviso: 1.3, dano: 55, espera: 6, varios: 4 },  // Poças de veneno
+              alvo: { tipo: 'cuspe', aviso: 1, dano: 48, espera: 4 } },                   // Cuspe
+  deserto:  { area: { tipo: 'cacos', raio: 95, aviso: 1.2, dano: 58, espera: 6, varios: 4 },   // Chuva de vidro
+              alvo: { tipo: 'espelho', aviso: 0.9, dano: 50, espera: 4 } },               // Reflexo do sol
   masmorra: { area: { tipo: 'meteoro', raio: 75, aviso: 1.2, dano: 45, espera: 4 },       // Explosão no chão
               alvo: { tipo: 'lanca', aviso: 1.2, dano: 30, espera: 5 } }
 };
