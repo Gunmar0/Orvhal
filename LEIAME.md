@@ -52,5 +52,8 @@ Terceira região: números dos monstros em `src/regras.js`; desenho em `public/j
 ## Raros, fragmentos e recompensa diária
 Chances, preços e prêmios em `src/raros.js` (a tela repete preços e prêmios em `public/js/26-raros.js`: mude os dois).
 
+## Níveis e Cidadela
+Curva de XP (`xpPara`), nível máximo e monstros em `src/regras.js`; a tela repete a curva em `public/js/07-painel.js`. Desenho da Cidadela em `public/js/27-cidadela.js`.
+
 ## Comandos de administrador
 Ficam em `src/admin.js` (lista `COMANDOS`). Mande `/ajuda` ao bot. Só funcionam para o número em `ADMIN_ID`.

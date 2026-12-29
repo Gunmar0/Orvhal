@@ -30,7 +30,7 @@ async function carregar(telegramId) {
   if (!banco || !telegramId) return fichas;
   await pronto;
   const r = await banco.query('SELECT classe, nivel, xp, arma, pocoes, ouro, armadura, fragmentos, arma_rara, armadura_rara FROM fichas WHERE telegram_id = $1', [telegramId]);
-  for (const { classe, ...f } of r.rows) fichas[classe] = f;
+  for (const { classe, ...f } of r.rows) fichas[classe] = { ...f, nivel: Math.min(f.nivel, 50) };
   return fichas;
 }
 
@@ -72,8 +72,25 @@ async function salvarDiaria(telegramId, { dia, seguidos }) {
   await banco.query('INSERT INTO diarias VALUES ($1, $2, $3) ON CONFLICT (telegram_id) DO UPDATE SET dia = $2, seguidos = $3', [telegramId, dia, seguidos]);
 }
 
+const tabelaCidadelas = banco ? pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS cidadelas (telegram_id BIGINT PRIMARY KEY)')) : Promise.resolve();
+tabelaCidadelas.catch(e => console.error('Tabela da Cidadela:', e.message));
+async function carregarCidadela(telegramId) {
+  if (!banco || !telegramId) return false;
+  await tabelaCidadelas;
+  return (await banco.query('SELECT 1 FROM cidadelas WHERE telegram_id = $1', [telegramId])).rows.length > 0;
+}
+
 async function salvar(j) {
   if (!banco || !j.telegramId) return;
+  if (j.cidadelaMudou) {
+    j.cidadelaMudou = false;
+    try {
+      await banco.query('INSERT INTO cidadelas VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING', [j.telegramId]);
+    } catch (e) {
+      j.cidadelaMudou = true;
+      console.error('Erro ao salvar a Cidadela:', e.message);
+    }
+  }
   if (j.ermoMudou) {
     j.ermoMudou = false;
     try {
@@ -148,4 +165,4 @@ async function escolherNacao(telegramId, nacao) {   // vale a primeira escolha
   return carregarNacao(telegramId);
 }
 
-module.exports = { ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarPortal, carregarErmo, carregarDiaria, salvarDiaria, escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking };
+module.exports = { ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarPortal, carregarErmo, carregarCidadela, carregarDiaria, salvarDiaria, escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking };

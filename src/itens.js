@@ -5,7 +5,7 @@ const defesa = (j, dano) => Math.round(dano * (1 - 0.08 * j.ficha.armadura) * re
 
 function abrirBau(ws, j, mapa) {
   const f = j.ficha;
-  const ganho = { arma: f.arma < 10 ? 1 : 0, pocoes: Math.min(2, 5 - f.pocoes), ouro: [60, 120, 250][mapa] || 120 };
+  const ganho = { arma: f.arma < 10 ? 1 : 0, pocoes: Math.min(2, 5 - f.pocoes), ouro: [60, 120, 250, 400][mapa] || 120 };
   if (!ganho.arma) ganho.ouro += 100;
   f.arma += ganho.arma;
   f.pocoes += ganho.pocoes;

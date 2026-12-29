@@ -6,6 +6,8 @@ function receber(m) {
   if (m.portal !== undefined) portalAberto = m.portal;
   if (m.levado) { irParaBase(); aviso = { texto: 'O administrador levou você', tempo: 4 }; }
   if (m.ermo !== undefined) ermoAberto = m.ermo;
+  if (m.cidadela !== undefined) cidadelaAberta = m.cidadela;
+  if (m.cidadelaAberta) aviso = { texto: 'O portal azul do Ermo aceita você (nível 15)', tempo: 6 };
   if (m.ermoAberto) aviso = { texto: 'O portal azul das Criptas aceita você (nível 8)', tempo: 6 };
   if (m.bau) aviso = { texto: `Baú aberto! +${m.bau.ouro} ouro, +${m.bau.pocoes} poções${m.bau.arma ? ', arma melhorada' : ''}`, tempo: 6 };
   if (m.efeitos) efeitos.push(...m.efeitos.map(e => ({ ...e, inicio: performance.now() })));
@@ -18,7 +20,7 @@ function receber(m) {
     mapa = m.mapa;
     irParaBase();
     passos.clear();
-    document.querySelector('p').textContent = ['Chegue perto dos Cinzentos para atacar', 'Criptas de Vhar: cuidado', 'Ermo Gelado: perigo'][mapa] || '';
+    document.querySelector('p').textContent = ['Chegue perto dos Cinzentos para atacar', 'Criptas de Vhar: cuidado', 'Ermo Gelado: perigo', 'Cidadela do Sol Morto'][mapa] || '';
   }
   if (m.missoes) mostrarMissoes(m.missoes);
   if (m.missaoFeita) aviso = { texto: `Missão cumprida! +${m.missaoFeita} XP`, tempo: 4 };

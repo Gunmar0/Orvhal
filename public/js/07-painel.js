@@ -7,7 +7,7 @@ function desenharMinimapa() {          // só a sua base, o portal da masmorra e
   if (mini.hidden) return;
   const c = mini.getContext('2d'), k = 96 / (TAMANHO * BLOCO);
   const ponto = (x, y, cor, t) => { c.fillStyle = cor; c.fillRect(x * k - t / 2, y * k - t / 2, t, t); };
-  c.fillStyle = mapa === 2 ? '#54657e' : mapa ? '#1c2a2c' : '#2b2226';
+  c.fillStyle = mapa === 3 ? '#3a1f1c' : mapa === 2 ? '#54657e' : mapa ? '#1c2a2c' : '#2b2226';
   c.fillRect(0, 0, 96, 96);
   if (BASES[nacao]) ponto(BASES[nacao].x, BASES[nacao].y, BASES[nacao].cor, 7);
   if (!mapa) { ponto(CENTRO, CENTRO, '#000', 8); ponto(CENTRO, CENTRO, '#2fd07a', 4); }
@@ -16,13 +16,14 @@ function desenharMinimapa() {          // só a sua base, o portal da masmorra e
 const el = id => document.getElementById(id);
 function texto(id, valor) { const e = el(id); if (e.textContent !== valor) e.textContent = valor; }
 function atualizarHUD() {
-  const meta = status.nivel * 100;
+  const meta = 100 * status.nivel + 40 * status.nivel * status.nivel;   // igual a src/regras.js
+  const noMaximo = status.nivel >= 50;
   const nomeClasse = classe === 'mago' ? 'Mago' : classe ? 'Guerreiro' : '';
   texto('titulo', `Nível ${status.nivel} ${nomeClasse}`);
   texto('vidaTexto', `Vida ${Math.max(0, Math.round(status.vida))}/100`);
-  texto('xpTexto', `XP ${status.xp}/${meta}`);
+  texto('xpTexto', noMaximo ? 'Nível máximo' : `XP ${status.xp}/${meta}`);
   el('vidaBarra').style.width = Math.max(0, Math.min(100, status.vida)) + '%';
-  el('xpBarra').style.width = Math.min(100, status.xp / meta * 100) + '%';
+  el('xpBarra').style.width = (noMaximo ? 100 : Math.min(100, status.xp / meta * 100)) + '%';
   texto('bolsa', `Ouro ${status.ouro || 0} | Arma +${status.arma || 0} | Arm. +${status.armadura || 0}`);
   const linhas = [];
   if (avisoChefe > 0 && classe && chefao) linhas.push('O chefe surgiu em algum lugar. Procure-o!');

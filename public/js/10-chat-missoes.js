@@ -15,6 +15,8 @@ function mostrarMissoes(p) {
     linha('Derrote Esqueletos (Criptas)', p.esqueletos, 8, 150),
     linha('Derrote Espectros (Criptas)', p.espectros, 8, 150),
     linha('Derrote Lobos (Ermo)', p.lobos, 8, 250),
-    linha('Derrote Golems (Ermo)', p.golems, 6, 250)].join('\n');
+    linha('Derrote Golems (Ermo)', p.golems, 6, 250),
+    linha('Derrote Cavaleiros (Cidadela)', p.cavaleiros, 8, 600),
+    linha('Derrote Sombras (Cidadela)', p.sombras, 8, 600)].join('\n');
   if (painel.textContent !== novo) painel.textContent = novo;
 }

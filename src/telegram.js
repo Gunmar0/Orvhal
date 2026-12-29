@@ -18,6 +18,18 @@ async function bot(metodo, dados) {
     console.error('Bot:', metodo, 'sem resposta');   // sem detalhes, para não expor o token
   }
 }
+async function enviarArquivo(chat, nome, conteudo) {
+  try {
+    const form = new FormData();
+    form.append('chat_id', String(chat));
+    form.append('document', new Blob([conteudo], { type: 'application/json' }), nome);
+    const r = await fetch(`${API}/bot${TOKEN}/sendDocument`, { method: 'POST', body: form });
+    return (await r.json()).ok;
+  } catch (e) {
+    console.error('Bot: arquivo não enviado');
+    return false;
+  }
+}
 function avisarAdmin(texto) {
   if (TOKEN && ADMIN) bot('sendMessage', { chat_id: ADMIN, text: texto });
 }
@@ -25,7 +37,8 @@ function comandoAdmin(msg) {               // /meuid para todos; os outros (em a
   const responder = text => bot('sendMessage', { chat_id: msg.chat.id, text });
   if (/^\/meuid/.test(msg.text || '')) return responder(`Seu número do Telegram: ${msg.from.id}`), true;
   return require('./admin').executar(msg, { admin: ADMIN, responder,
-    enviarMensagem: (id, text) => bot('sendMessage', { chat_id: id, text }) });
+    enviarMensagem: (id, text) => bot('sendMessage', { chat_id: id, text }),
+    enviarArquivo: (nome, conteudo) => enviarArquivo(msg.chat.id, nome, conteudo) });
 }
 function receberDoBot(req, res) {
   if (req.headers['x-telegram-bot-api-secret-token'] !== SEGREDO) { res.writeHead(403); return res.end(); }

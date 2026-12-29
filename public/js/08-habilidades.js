@@ -89,6 +89,16 @@ function desenharEfeitos(camX, camY) {
       ctx.strokeStyle = '#8fd8ff'; ctx.lineWidth = 6;
       ctx.beginPath(); ctx.moveTo(x - (e.x - e.x0) * .12, y - (e.y - e.y0) * .12); ctx.lineTo(x, y); ctx.stroke();
       caixa('#ffffff', x - 4, y - 4, 8, 8);
+    } else if (e.tipo === 'solar') {             // colunas de fogo subindo do chão
+      const t = (performance.now() - e.inicio) / 600;
+      ctx.fillStyle = `rgba(255, 138, 47, ${Math.max(0, .4 * (1 - t))})`;
+      ctx.beginPath(); ctx.arc(e.x - camX, e.y - camY, e.raio, 0, 7); ctx.fill();
+      for (let i = 0; i < 12; i++) caixa(i % 3 ? '#ff8a2f' : '#ffd35a', e.x - camX + Math.cos(i * 2.4) * e.raio * ((i % 4) / 4), e.y - camY + Math.sin(i * 2.4) * e.raio * ((i % 4) / 4) - 40 * Math.min(1, t * 2), 5, Math.max(0, 22 * (1 - t)));
+    } else if (e.tipo === 'raio') {              // raio dourado em zigue-zague
+      ctx.strokeStyle = '#ffd35a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(e.x0 - camX, e.y0 - camY);
+      for (let i = 1; i <= 6; i++) ctx.lineTo(e.x0 + (e.x - e.x0) * i / 6 - camX + (i < 6 ? (i % 2 ? 12 : -12) : 0), e.y0 + (e.y - e.y0) * i / 6 - camY);
+      ctx.stroke();
+      caixa('#ffffff', e.x - camX - 5, e.y - camY - 5, 10, 10);
     } else if (e.tipo === 'ossos') {             // ossos caindo do alto
       for (let i = -2; i <= 2; i++) sprite('ossos', x + i * 24, y - (1 - Math.min(1, f * 2.5)) * 160 + Math.abs(i) * 14 - 12);
       ctx.strokeStyle = '#e8e0d0';

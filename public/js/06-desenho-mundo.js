@@ -54,7 +54,7 @@ function atualizar(dt) {
         monstros[i] = novoMonstro(m.q);
         status.xp += 25;
       }
-      if (status.xp >= status.nivel * 100) {
+      if (status.nivel < 50 && status.xp >= 100 * status.nivel + 40 * status.nivel ** 2) {
         status.xp = 0;
         status.nivel++;
         status.vida = 100;

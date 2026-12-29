@@ -1,6 +1,6 @@
 // criação, movimento e prêmio dos monstros
 const { MEIO, POR_MAPA, VISAO, BASES, livre, limitar, zonaDaBase, naBase } = require('./mapa');
-const { TIPOS } = require('./regras');
+const { TIPOS, xpPara } = require('./regras');
 const { jogadores, mundo, enviar, chaveDe } = require('./estado');
 const { darXP, avancar } = require('./progresso');
 const { defesa } = require('./itens');
@@ -15,7 +15,8 @@ function criar(i) {
   const par = Math.floor(k / 4) % 2;
   const tipo = mapa === 0 ? (chefe ? 'chefe' : 'cinzento')
     : mapa === 1 ? (chefe ? 'rei' : par ? 'espectro' : 'esqueleto')
-    : (chefe ? 'tita' : par ? 'golem' : 'lobo');
+    : mapa === 2 ? (chefe ? 'tita' : par ? 'golem' : 'lobo')
+    : (chefe ? 'solmorto' : par ? 'sombra' : 'cavaleiro');
   const q = chefe ? Math.floor(Math.random() * 4) : k % 4;
   const qx = q % 2 * MEIO, qy = Math.floor(q / 2) * MEIO;
   let x, y;
@@ -26,7 +27,7 @@ function criar(i) {
   const { vida, dano } = TIPOS[tipo];
   return { x, y, q, qx, qy, chefe, tipo, mapa, vida, max: vida, dano, espera: 0, rumo: 0, troca: 0, morto: 0, atacantes: new Set() };
 }
-const monstros = Array.from({ length: POR_MAPA * 3 }, (_, i) => criar(i));
+const monstros = Array.from({ length: POR_MAPA * 4 }, (_, i) => criar(i));
 
 function premiar(m) {            // todos que bateram no monstro ganham
   const ganhos = new Map();      // conexão -> parte do prêmio
@@ -136,6 +137,8 @@ const CHEFES = {
               alvo: { tipo: 'lanca', aviso: 1, dano: 35, espera: 5 } },                   // Lança sombria
   ermo:     { area: { tipo: 'nevasca', raio: 85, aviso: 1.3, dano: 45, espera: 7, varios: 4 },  // Nevasca
               alvo: { tipo: 'estaca', aviso: 1, dano: 40, espera: 5 } },                  // Estaca de gelo
+  cidadela: { area: { tipo: 'solar', raio: 90, aviso: 1.3, dano: 55, espera: 6, varios: 4 },   // Chamas do sol morto
+              alvo: { tipo: 'raio', aviso: 1, dano: 45, espera: 4 } },                    // Raio
   masmorra: { area: { tipo: 'meteoro', raio: 75, aviso: 1.2, dano: 45, espera: 4 },       // Explosão no chão
               alvo: { tipo: 'lanca', aviso: 1.2, dano: 30, espera: 5 } }
 };
@@ -143,7 +146,7 @@ const ALCANCE_ALVO = 330;      // quem se afastar mais que isso escapa do ataque
 const sortear = lista => lista[Math.floor(Math.random() * lista.length)];
 
 function habilidadesDoChefe(m, perto, dt) {
-  const poderes = CHEFES[m.sala ? 'masmorra' : ['campo', 'criptas', 'ermo'][m.mapa]];
+  const poderes = CHEFES[m.sala ? 'masmorra' : ['campo', 'criptas', 'ermo', 'cidadela'][m.mapa]];
   const pressa = m.vida < m.max * 0.4 ? 0.65 : 1;          // ferido, usa mais vezes
   m.conjurando = Math.max(0, (m.conjurando || 0) - dt);
 
@@ -197,8 +200,8 @@ function ferir(ws, j, dano) {
   if (j.vida > 0) return;
   if (j.mapa >= 10) return mundo.caiuNaMasmorra(ws, j);
   j.caiu = true;
-  j.vida = 100;                 // morreu: perde o XP do nível e volta à base
-  j.ficha.xp = 0;
+  j.vida = 100;                 // morreu: perde 10% do nível em XP e volta à base
+  j.ficha.xp = Math.max(0, j.ficha.xp - Math.round(xpPara(j.ficha.nivel) * 0.1));
   Object.assign(j, BASES[j.nacao]);
   j.ignorar = Date.now() + 500;
   j.mudou.add(j.classe);

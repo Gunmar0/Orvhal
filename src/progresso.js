@@ -1,5 +1,5 @@
 // experiência, missões e portal
-const { MISSOES, hoje, missoesNovas } = require('./regras');
+const { MISSOES, NIVEL_MAX, xpPara, hoje, missoesNovas } = require('./regras');
 const { enviar } = require('./estado');
 
 function liberarErmo(ws, j) {
@@ -9,8 +9,16 @@ function liberarErmo(ws, j) {
   enviar(ws, { ermoAberto: true });
 }
 
+function liberarCidadela(ws, j) {
+  if (j.cidadela || !(j.missoes.lobos >= MISSOES.lobos.meta) || !(j.missoes.golems >= MISSOES.golems.meta)) return;
+  j.cidadela = true;
+  j.cidadelaMudou = true;
+  enviar(ws, { cidadelaAberta: true });
+}
+
 function liberarPortal(ws, j) {  // vale para sempre depois de conquistado
   liberarErmo(ws, j);
+  liberarCidadela(ws, j);
   if (j.portal || j.missoes.cinzentos < MISSOES.cinzentos.meta || j.missoes.chefe < 1) return;
   j.portal = true;
   j.portalMudou = true;
@@ -19,8 +27,9 @@ function liberarPortal(ws, j) {  // vale para sempre depois de conquistado
 
 function darXP(j, xp) {
   const f = j.ficha;
+  if (f.nivel >= NIVEL_MAX) return;
   f.xp += xp;
-  if (f.xp >= f.nivel * 100) { f.xp = 0; f.nivel++; j.vida = 100; }
+  if (f.xp >= xpPara(f.nivel)) { f.xp = 0; f.nivel++; j.vida = 100; }
   j.mudou.add(j.classe);
 }
 

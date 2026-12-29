@@ -117,7 +117,8 @@ cabecalho(painel, 'missoes', 'Missões de hoje', () => painel.hidden = true);
 mostrarMissoes = p => {                                     // cada missão com barra de progresso
   const lista = [['Derrote Cinzentos', p.cinzentos, 10, 100], ['Ajude a vencer um chefe', p.chefe, 1, 150], ['Derrube um rival', p.rival, 1, 100],
     ['Derrote Esqueletos (Criptas)', p.esqueletos, 8, 150], ['Derrote Espectros (Criptas)', p.espectros, 8, 150],
-    ['Derrote Lobos (Ermo)', p.lobos, 8, 250], ['Derrote Golems (Ermo)', p.golems, 6, 250]];
+    ['Derrote Lobos (Ermo)', p.lobos, 8, 250], ['Derrote Golems (Ermo)', p.golems, 6, 250],
+    ['Derrote Cavaleiros (Cidadela)', p.cavaleiros, 8, 600], ['Derrote Sombras (Cidadela)', p.sombras, 8, 600]];
   const chave = JSON.stringify(lista);
   if (corpoMissoes.dataset.chave === chave) return;
   corpoMissoes.dataset.chave = chave;
