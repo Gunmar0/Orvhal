@@ -60,6 +60,8 @@ wss.on('connection', ws => {
       if (!j) {                                   // primeira mensagem: identificação
         if (typeof m.auth !== 'string' || entrando) return;
         entrando = true;
+        const geracao = banco.geracao();
+        if (admin.zerando()) return ws.close();
         const user = telegram.validar(m.auth);
         const telegramId = user ? user.id : null;
         if (await admin.banido(telegramId)) {
@@ -79,6 +81,7 @@ wss.on('connection', ws => {
         const diaria = await banco.carregarDiaria(telegramId);
         const bloqueados = await moderacao.carregarBloqueios(telegramId);
         if (ws.readyState !== 1) return;
+        if (geracao !== banco.geracao() || admin.zerando()) return ws.close();     // houve um reset no meio
         jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, abertos, diaria, mapa: 0, recargas: {}, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
           espera: 0, ignorar: 0, classe: null, ficha: null,
           bloqueados, denunciadas: new Set(),
