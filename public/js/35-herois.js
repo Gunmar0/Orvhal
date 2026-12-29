@@ -47,6 +47,14 @@ function quadrosDe(nome, lado) {
   return quadrosProntos[chave];
 }
 
+// Mago: arte nova (16 quadros de ataque em uma tira). Enquanto a imagem carrega, usa o desenho antigo.
+const FOLHA_MAGO = { brasa: new Image(), pacto: new Image() };
+FOLHA_MAGO.brasa.src = 'mago-brasa.png';
+FOLHA_MAGO.pacto.src = 'mago-pacto.png';
+const MAGO_LARGURA = 131, MAGO_ALTURA = 115, MAGO_PE_X = 54, MAGO_PE_Y = 113;   // pés dentro do quadro
+const MAGO_ESCALA = 0.65;                       // aumente para o mago ficar maior
+const TEMPO_ATAQUE_MAGO = 700;                  // o mago ataca a cada 900 ms
+
 const herois = new Map();                       // onde cada herói estava e quando atacou
 const animadoAntigo = animado;
 animado = (chave, nome, x, y, mx, my, escala = 3, bote = null) => {
@@ -68,7 +76,7 @@ animado = (chave, nome, x, y, mx, my, escala = 3, bote = null) => {
     if (Math.abs(golpe.x - mx) > 4) p.atqLado = golpe.x < mx ? -1 : 1;
     else p.atqLado = p.lado;
   }
-  const fase = (agora - p.atq) / TEMPO_ATAQUE;
+  const fase = (agora - p.atq) / (nome === 'mago' ? TEMPO_ATAQUE_MAGO : TEMPO_ATAQUE);
   let n = 0;
   if (fase < 1) {
     n = 5 + Math.floor(fase * 4);
@@ -78,9 +86,19 @@ animado = (chave, nome, x, y, mx, my, escala = 3, bote = null) => {
   } else if (agora < p.ate) n = 1 + Math.floor(agora / 130) % 4;
 
   const nacaoDele = chave === 'eu' ? nacao : (outros.find(o => 'j' + o.id === chave) || {}).nacao;
+  const folha = nome === 'mago' && (FOLHA_MAGO[nacaoDele] || FOLHA_MAGO.brasa);
   ctx.save();
-  ctx.imageSmoothingEnabled = false;
   ctx.translate(Math.round(x), Math.round(y + 21));     // os pés ficam no mesmo lugar de antes
+  if (folha && folha.complete && folha.naturalWidth) {
+    const q = fase < 1 ? Math.floor(fase * 16) : 0;     // quadro 0 = parado
+    const balanco = fase >= 1 && agora < p.ate ? Math.floor(agora / 130) % 2 * 2 : 0;   // andando
+    ctx.imageSmoothingEnabled = true;
+    ctx.scale(p.lado * MAGO_ESCALA, MAGO_ESCALA);
+    ctx.drawImage(folha, q * MAGO_LARGURA, 0, MAGO_LARGURA, MAGO_ALTURA, -MAGO_PE_X, -MAGO_PE_Y - balanco, MAGO_LARGURA, MAGO_ALTURA);
+    ctx.restore();
+    return;
+  }
+  ctx.imageSmoothingEnabled = false;
   ctx.scale(p.lado * ESCALA_HEROI, ESCALA_HEROI);
   ctx.drawImage(quadrosDe(nome, nacaoDele)[n], -16, -30);
   ctx.restore();
