@@ -4,8 +4,9 @@ function receber(m) {
     ws.onclose = () => { classe = null; outros = []; aviso = { texto: m.expulso, tempo: 999 }; };
   }
   if (m.portal !== undefined) portalAberto = m.portal;
+  if (m.levado) { irParaBase(); aviso = { texto: 'O administrador levou você', tempo: 4 }; }
   if (m.ermo !== undefined) ermoAberto = m.ermo;
-  if (m.ermoAberto) aviso = { texto: 'O portal do gelo, nas Criptas, aceita você (nível 8)', tempo: 6 };
+  if (m.ermoAberto) aviso = { texto: 'O portal azul das Criptas aceita você (nível 8)', tempo: 6 };
   if (m.bau) aviso = { texto: `Baú aberto! +${m.bau.ouro} ouro, +${m.bau.pocoes} poções${m.bau.arma ? ', arma melhorada' : ''}`, tempo: 6 };
   if (m.efeitos) efeitos.push(...m.efeitos.map(e => ({ ...e, inicio: performance.now() })));
   if (m.usou) recargas[m.usou.classe + m.usou.n] = performance.now() + m.usou.recarga * 1000;

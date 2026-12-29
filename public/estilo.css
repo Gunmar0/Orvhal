@@ -186,3 +186,4 @@
   #resgatar:disabled { opacity: .45; }
   #loja button[data-forjar] { padding: 8px 10px; font-size: 14px; white-space: pre-line; }
   #loja.janela { top: 12%; max-height: 70%; overflow-y: auto; gap: 7px; }
+  #loja button[hidden] { display: none; }

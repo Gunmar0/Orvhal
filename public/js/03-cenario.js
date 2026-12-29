@@ -71,7 +71,7 @@ function desenhar() {
       const x = c * BLOCO - camX, y = l * BLOCO - camY;
       caixa([['#302529', '#2b2226'], ['#1c2a2c', '#213134'], ['#54657e', '#4f607a']][mapa === 1 || mapa === 2 ? mapa : 0][(c + l) % 2], x, y, BLOCO, BLOCO);
       const nacaoDoPiso = Object.keys(BASES).find(k =>       // praça calçada da base
-        Math.hypot(c * BLOCO + 24 - BASES[k].x, l * BLOCO + 24 - BASES[k].y) < 125);
+        Math.abs(c * BLOCO + 24 - BASES[k].x) <= 144 && Math.abs(l * BLOCO + 24 - BASES[k].y) <= 144);
       if (masmorra) {                                // sala de pedra com paredes
         caixa(temPedra(c, l) ? '#0d080b' : ['#2a2230', '#261f2b'][(c + l) % 2], x, y, BLOCO, BLOCO);
         const parede = temPedra(c, l) && c >= SALA.ini && c <= SALA.fim && l >= SALA.ini && l <= SALA.fim;

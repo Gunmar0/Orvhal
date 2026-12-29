@@ -1,5 +1,5 @@
 // bases, itens e escolha de classe
-const BASES = { brasa: { x: 168, y: CENTRO, cor: '#ff7a2f' }, pacto: { x: TAMANHO * BLOCO - 168, y: CENTRO, cor: '#b58cff' } };
+const BASES = { brasa: { x: 216, y: CENTRO + 24, cor: '#ff7a2f' }, pacto: { x: TAMANHO * BLOCO - 216, y: CENTRO + 24, cor: '#b58cff' } };
 function mostrarMenu() {          // primeiro a nação, depois a classe
   const falta = online && !nacao;
   document.getElementById('nacoes').hidden = !falta;

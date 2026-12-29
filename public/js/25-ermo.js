@@ -1,4 +1,4 @@
-// Ermo Gelado (terceira região): monstros, cenário, portal do gelo e neve
+// Ermo Gelado (terceira região): monstros, cenário e neve
 for (const [nome, metade] of Object.entries({
   lobo: ['........', '.kk.....', '.kck....', '.kcgk...', '.kcggkkk', '..kggggg', '..kgzkgg', '..kggggg', '...kgccc', '..kgkcck', '..kggkwk', '.kgggkkk', '.kggkggc', '.kgk.kgc', '.kkk.kkk'],
   golem: ['....kkkk', '...kzzzz', '...kzjjz', '...kzkwz', '.kkkjzzz', 'kzzzkkkk', 'kzwzkzwz', 'kzzjkzzj', 'kjjjkjzz', 'kzzk.kjj', 'kwzk.kzk', 'kkkk.kzz', '....kzwk', '....kzzk', '....kkkk'],
@@ -23,24 +23,6 @@ IMAGENS.pinheiro = telaPequena(26, 32, r => {
     }
   }
 });
-
-const arvoresSemGelo = desenharArvores;
-desenharArvores = (camX, camY) => {
-  arvoresSemGelo(camX, camY);
-  const b = BASES[nacao];
-  if (masmorra || mapa !== 1 || !b) return;                 // portal do gelo, só nas Criptas
-  const x = b.x + geloDx() - camX, y = b.y - camY, t = performance.now() / 300;
-  const oval = (cor, rx, ry) => { ctx.fillStyle = cor; ctx.beginPath(); ctx.ellipse(x, y - 8, rx, ry, 0, 0, 7); ctx.fill(); };
-  const aberto = ermoLiberado();
-  oval('#0b0609', 23, 31);
-  oval('#9fc6e8', 20, 28);
-  oval(aberto ? '#24567a' : '#3b3b45', 14, 22);
-  oval(aberto ? '#8fd8ff' : '#6a6a75', 9 + Math.sin(t) * 2, 16 + Math.cos(t) * 2);
-  if (aberto) oval('#ffffff', 3, 7);
-  ctx.fillStyle = '#dbe8f5';
-  ctx.font = '13px serif';
-  ctx.fillText('Ermo Gelado', x - ctx.measureText('Ermo Gelado').width / 2, y + 36);
-};
 
 const moedasSemNeve = desenharMoedas;
 desenharMoedas = (camX, camY) => {

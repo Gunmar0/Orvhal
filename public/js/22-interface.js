@@ -138,6 +138,8 @@ for (const [item, icone] of [['pocao', 'pocao'], ['arma', 'arma'], ['armadura', 
 const lojaSemIcone = atualizarLoja;
 atualizarLoja = () => {
   lojaSemIcone();
+  const titulo = loja.querySelector('header span');
+  if (titulo && titulo.textContent !== atendente.nome) titulo.textContent = atendente.nome;
   el('saldo').textContent = `Seu ouro: ${status.ouro || 0}`;
 };
 cabecalho(painelMenu, 'menu', 'Menu', () => painelMenu.hidden = true);

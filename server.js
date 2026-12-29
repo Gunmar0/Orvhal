@@ -3,7 +3,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
-const { MEIO, POR_MAPA, VISAO, BASES, PORTAL_GELO, livre, perTo } = require('./src/mapa');
+const { MEIO, POR_MAPA, VISAO, BASES, MERCADOR, FERREIRO, dxDoPortal, livre, perTo } = require('./src/mapa');
 const { NIVEL_CRIPTAS, NIVEL_ERMO, PRECOS, NOMES, hoje, missoesNovas } = require('./src/regras');
 const { jogadores, mundo, enviar, chaveDe } = require('./src/estado');
 const { liberarPortal } = require('./src/progresso');
@@ -127,9 +127,9 @@ wss.on('connection', ws => {
       if (m.online) return chat.listar(ws, j);
       if (m.convidar !== undefined) return chat.convidar(ws, j, Number(m.convidar));
       if (m.habilidade !== undefined) return usarHabilidade(ws, j, Number(m.habilidade));
-      if (m.comprar !== undefined) {             // só perto do mercador
+      if (m.comprar !== undefined) {             // poção no Mercador, equipamento no Ferreiro
         const item = String(m.comprar);
-        if (!j.ficha || !Object.hasOwn(PRECOS, item) || !perTo(j, 80, 90)) return;
+        if (!j.ficha || !Object.hasOwn(PRECOS, item) || !perTo(j, 80, 90, item === 'pocao' ? MERCADOR : FERREIRO)) return;
         const preco = PRECOS[item](j.ficha);
         if (preco === null || j.ficha.ouro < preco) return;
         j.ficha.ouro -= preco;
@@ -138,22 +138,20 @@ wss.on('connection', ws => {
         return;
       }
       if (m.viajar !== undefined) {              // só atravessando um portal
-        const destino = [1, 2].includes(m.viajar) ? m.viajar : 0;
-        if (!j.classe || destino === j.mapa || j.mapa >= 10) return;
-        if (destino === 2) {                       // portal do gelo, ao lado da base das Criptas
-          if (j.mapa !== 1 || !perTo(j, 0, 70, PORTAL_GELO[j.nacao]) || j.ficha.nivel < NIVEL_ERMO || !j.ermo) return;
-        } else {                                   // portal da portaria
-          if (!perTo(j, -80, 70) || (j.mapa === 2 && destino !== 1)) return;
-          if (j.mapa === 0 && (j.ficha.nivel < NIVEL_CRIPTAS || !j.portal)) return;
-        }
+        const destino = m.viajar;
+        if (!j.classe || j.mapa >= 10 || ![0, 1, 2].includes(destino) || Math.abs(destino - j.mapa) !== 1) return;
+        const subindo = destino > j.mapa;
+        if (!perTo(j, -80, 70, dxDoPortal(j.mapa, subindo))) return;
+        if (subindo && destino === 1 && (j.ficha.nivel < NIVEL_CRIPTAS || !j.portal)) return;
+        if (subindo && destino === 2 && (j.ficha.nivel < NIVEL_ERMO || !j.ermo)) return;
         j.mapa = destino;
         Object.assign(j, BASES[j.nacao]);
         j.ignorar = Date.now() + 500;
         j.ultimo = Date.now();
         return;
       }
-      if (m.forjar !== undefined) {              // só perto do mercador
-        if (j.ficha && perTo(j, 80, 90)) raros.forjar(ws, j, String(m.forjar));
+      if (m.forjar !== undefined) {              // só perto do Ferreiro
+        if (j.ficha && perTo(j, 80, 90, FERREIRO)) raros.forjar(ws, j, String(m.forjar));
         return;
       }
       if (m.diaria) {

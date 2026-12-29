@@ -73,7 +73,7 @@ desenharArvores = (camX, camY) => {
   for (let l = l0; l <= l1; l++) for (let c = c0; c <= c1; c++) {
     if (l < 1 || c < 1 || l >= TAMANHO - 1 || c >= TAMANHO - 1 || naCripta(c, l) || temPedra(c, l)) continue;
     const sorte = ((Math.imul(c, 73856093) ^ Math.imul(l, 19349663)) >>> 3) % 19;   // espalha sem formar fileiras
-    if (sorte < ENFEITES.length && !(mapa && sorte === 1) && mapa !== 2 && !Object.values(BASES).some(b => Math.hypot(c * BLOCO + 24 - b.x, l * BLOCO + 24 - b.y) < 140)) {
+    if (sorte < ENFEITES.length && !(mapa && sorte === 1) && mapa !== 2 && !naPraca(c, l)) {
       const e = ENFEITES[sorte];
       ctx.drawImage(e, c * BLOCO + 6 + (c * 7) % 14 - camX, l * BLOCO + 8 + (l * 5) % 16 - camY, e.width * 3, e.height * 3);
     }
@@ -116,6 +116,15 @@ const TENDA = telaPequena(30, 22, r => {
   r.bloco(1, 14, 5, 6, 'b'); r('t', 1, 16, 5, 1); r.bloco(25, 15, 4, 5, 'b'); r('y', 26, 16, 2, 1);
   r('h', 9, 14, 2, 2); r('z', 13, 14, 2, 2); r('a', 18, 14, 2, 2);
 });
+const FORJA_DESENHO = telaPequena(30, 22, r => {     // fornalha, telhado de pedra e bigorna
+  r('#1d171a', 2, 19, 26, 3);
+  r('b', 4, 8, 2, 13); r('b', 24, 8, 2, 13);
+  for (let i = 0; i < 7; i++) { const x = 12 - i * 2, l = 6 + i * 4; r('k', x - 1, i, l + 2, 1); r(i % 2 ? 'q' : 'p', x, i, l, 1); }
+  r.bloco(18, 1, 4, 5, 'q'); r('o', 19, 0, 2, 1);
+  r.bloco(2, 11, 9, 9, 'q'); r('k', 4, 14, 5, 5); r('o', 5, 15, 3, 4); r('y', 6, 17, 1, 2);
+  r.bloco(19, 14, 8, 2, 'g'); r('c', 19, 14, 8, 1); r.bloco(22, 16, 2, 2, 'g'); r.bloco(20, 18, 6, 2, 'q');
+  r('b', 13, 12, 1, 6); r.bloco(11, 11, 5, 2, 'g');
+});
 // portaria e tenda são cenário: ficam atrás de quem passa na frente
 IMAGENS.arco = IMAGENS.barraca = telaPequena(1, 1, () => {});
 const arvoresSemBases = desenharArvores;
@@ -124,8 +133,9 @@ desenharArvores = (camX, camY) => {
   if (masmorra || !online) return;
   ctx.imageSmoothingEnabled = false;
   for (const [lado, b] of Object.entries(BASES)) {
-    ctx.drawImage(PORTARIAS[lado], b.x - camX - 66, b.y - camY - 80 - 78, 132, 156);
-    ctx.drawImage(TENDA, b.x - camX - 45, b.y - camY + 66 - 33, 90, 66);
+    for (const p of portaisDaBase()) ctx.drawImage(PORTARIAS[lado], b.x + p.dx - camX - 66, b.y - camY - 80 - 78, 132, 156);
+    ctx.drawImage(TENDA, b.x + MERCADOR.dx - camX - 45, b.y - camY + 66 - 33, 90, 66);
+    ctx.drawImage(FORJA_DESENHO, b.x + FERREIRO.dx - camX - 45, b.y - camY + 66 - 33, 90, 66);
   }
 };
 

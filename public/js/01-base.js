@@ -26,7 +26,10 @@ let masmorra = false;                 // dentro da sala da masmorra
 let noCampo = true;                   // no primeiro mapa, onde fica a cripta
 const naCripta = (c, l) => c >= 44 && c <= 55 && l >= 44 && l <= 53;
 const SALA = { ini: 44, fim: 55 };
-const temArvore = (c, l) => !naArena(c, l) && (c * 31 + l * 17) % 29 === 0 && c > 6 && c < TAMANHO - 7 && l > 0 && l < TAMANHO - 1 && !naCripta(c, l);
+// praça das bases (7 x 7), igual à do servidor (src/mapa.js)
+const naPraca = (c, l) => !masmorra && Math.abs(l * BLOCO + 24 - CENTRO - 24) <= 192 &&
+  [216, TAMANHO * BLOCO - 216].some(x => Math.abs(c * BLOCO + 24 - x) <= 192);
+const temArvore = (c, l) => !naPraca(c, l) && !naArena(c, l) && (c * 31 + l * 17) % 29 === 0 && c > 6 && c < TAMANHO - 7 && l > 0 && l < TAMANHO - 1 && !naCripta(c, l);
 const CHAMA = { x: CENTRO, y: CENTRO - 600, raio: 170 };   // mesmo lugar do servidor (src/mapa.js)
 const naArena = (c, l) => noCampo && !masmorra && Math.hypot(c * BLOCO + 24 - CHAMA.x, l * BLOCO + 24 - CHAMA.y) < 200;
 function temPedra(c, l) {
@@ -35,7 +38,7 @@ function temPedra(c, l) {
   if (masmorra) return c <= SALA.ini || l <= SALA.ini || c >= SALA.fim || l >= SALA.fim ||
     ((c === SALA.ini + 1 || c === SALA.fim - 1) && (l === SALA.ini + 1 || l === SALA.fim - 1));   // braseiros nos cantos
   const borda = c <= 0 || l <= 0 || c >= TAMANHO - 1 || l >= TAMANHO - 1;
-  return borda || (c * 7 + l * 13) % 23 === 0 || temArvore(c, l);
+  return borda || !naPraca(c, l) && (c * 7 + l * 13) % 23 === 0 || temArvore(c, l);
 }
 
 function livre(x, y) {

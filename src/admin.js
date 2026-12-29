@@ -7,7 +7,7 @@ const grupos = require('./grupo');
 const guerra = require('./guerra');
 const aviso = require('./aviso');
 const raros = require('./raros');
-const { POR_MAPA } = require('./mapa');
+const { POR_MAPA, BASES } = require('./mapa');
 const { monstros, criar } = require('./monstros');
 const REGIOES = ['campo', 'criptas', 'gelo'];
 const chefeDe = mapa => mapa * POR_MAPA + POR_MAPA - 1;
@@ -188,6 +188,20 @@ const COMANDOS = {
   expulsar: { grupo: 'Moderação', uso: 'número', texto: 'desconecta (pode voltar)', async fazer([quem], ctx) {
     const j = await jogadorDe(quem, ctx);
     return await derrubar(j.id, 'Você foi desconectado pelo administrador.') ? `${j.nome} desconectado.` : `${j.nome} não está online.`;
+  } },
+  levar: { grupo: 'Personagem', uso: 'número campo|criptas|gelo', texto: 'leva quem está jogando para a base de uma região', async fazer([quem, regiao], ctx) {
+    const j = await jogadorDe(quem, ctx), mapa = REGIOES.indexOf(regiao);
+    if (mapa < 0) throw new Uso('A região é campo, criptas ou gelo.');
+    const alvos = online(j.id).filter(([, o]) => o.classe);
+    if (!alvos.length) return `${j.nome} não está no jogo agora.`;
+    for (const [ws, o] of alvos) {
+      o.mapa = mapa;
+      o.caiu = true;                            // solta a Chama, se estiver com ela
+      Object.assign(o, BASES[o.nacao]);
+      o.ignorar = Date.now() + 500;
+      enviar(ws, { levado: true });
+    }
+    return `${j.nome} foi levado para ${regiao}.`;
   } },
   banir: { grupo: 'Moderação', uso: 'número', texto: 'impede de entrar no jogo', async fazer([quem], ctx) {
     const j = await jogadorDe(quem, ctx);
