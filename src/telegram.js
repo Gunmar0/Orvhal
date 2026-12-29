@@ -25,12 +25,6 @@ function comandoAdmin(msg) {               // /meuid para todos; os outros só p
   const [comando, numero, horas] = String(msg.text || '').trim().split(/\s+/);
   const responder = text => bot('sendMessage', { chat_id: msg.chat.id, text });
   if (comando === '/meuid') return responder(`Seu número do Telegram: ${msg.from.id}`), true;
-  if (comando === '/avisos') {            // cada jogador liga ou desliga o aviso da guerra
-    require('./aviso').alternar(msg.from.id)
-      .then(ligado => responder(ligado ? 'Aviso da guerra ligado.' : 'Aviso da guerra desligado. Mande /avisos para ligar de novo.'))
-      .catch(e => { console.error('Avisos:', e.message); responder('Não consegui salvar. Tente de novo.'); });
-    return true;
-  }
   if (comando === '/testaraviso') {       // manda o aviso só para você
     if (String(msg.from.id) === String(ADMIN)) require('./aviso').enviarPara(msg.chat.id);
     return true;
