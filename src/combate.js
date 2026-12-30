@@ -3,7 +3,7 @@ const { BASES, naBase, dist } = require('./mapa');
 const { HABILIDADES, EVOLUCOES, BONUS } = require('./regras');
 const { jogadores, mundo, enviar, vidaMax } = require('./estado');
 const { darXP, avancar } = require('./progresso');
-const { monstros, criar, premiar } = require('./monstros');
+const { monstros, criar, premiar, esperaDoChefe } = require('./monstros');
 const { defesa } = require('./itens');
 const { companheiros } = require('./grupo');
 const guerra = require('./guerra');
@@ -39,7 +39,7 @@ function ferirMonstro(ws, m, dano) {
   premiar(m);
   const i = monstros.indexOf(m);
   if (m.sala) m.morto = Infinity;          // a masmorra remove depois
-  else if (m.chefe) m.morto = 60;
+  else if (m.chefe) m.morto = esperaDoChefe(m);
   else monstros[i] = criar(i);
 }
 

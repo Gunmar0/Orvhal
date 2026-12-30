@@ -28,6 +28,8 @@ function criar(i) {
   const { vida } = TIPOS[tipo], dano = Math.round(TIPOS[tipo].dano * MAPAS[mapa].forca);
   return { x, y, q, qx, qy, chefe, tipo, mapa, vida, max: vida, dano, espera: 0, rumo: 0, troca: 0, morto: 0, atacantes: new Set() };
 }
+// segundos até o chefe voltar: o do Campo demora mais (e deixa uma lápide)
+const esperaDoChefe = m => m.mapa === 0 && !m.sala ? ajustes.valores.tempoChefe * 60 : 60;
 const monstros = Array.from({ length: POR_MAPA * MAPAS.length }, (_, i) => criar(i));
 
 function premiar(m) {            // todos que bateram no monstro ganham
@@ -50,7 +52,7 @@ function premiar(m) {            // todos que bateram no monstro ganham
       j.mudou.add(j.classe);
       enviar(ws, { material: m.tipo });
     }
-    if (m.chefe) enviar(ws, { chefeCaiu: true });
+    if (m.chefe) enviar(ws, { chefeCaiu: esperaDoChefe(m) });
     historia.abate(ws, j, m);        // depois do aviso do chefe, para a fala dele ficar na tela
   }
   if (m.sala) return;            // na masmorra o prêmio é o baú do final
@@ -240,4 +242,4 @@ function precisaAtualizar(m, porMapa) {
   return !!gente && (m.chefe || gente.some(j => Math.abs(j.x - m.x) < 1000 && Math.abs(j.y - m.y) < 1000));
 }
 
-module.exports = { monstros, criar, premiar, atualizarMonstro, precisaAtualizar };
+module.exports = { esperaDoChefe, monstros, criar, premiar, atualizarMonstro, precisaAtualizar };

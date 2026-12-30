@@ -247,6 +247,7 @@ setInterval(() => {
     const marca = eu.ficha && `${eu.classe}:${eu.ficha.versao}`;
     if (marca && eu.mochilaEnviada !== marca) { eu.mochilaEnviada = marca; ficha.mochila = eu.ficha.mochila; ficha.materiais = eu.ficha.materiais; }
     enviar(c, { guerra: guerra.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], chanceConjunto: ajustes.valores.chanceConjunto, diaria: raros.situacao(eu), historia: eu.historia, mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
+      lapide: eu.mapa === 0 && chefe.morto > 0 ? { x: chefe.x, y: chefe.y, tempo: Math.ceil(chefe.morto) } : null,   // onde o Chefe do Campo caiu
       chefao: { morto: chefe.morto > 0 }, jogadores: outros, eu: ficha,   // o lugar do chefe não é enviado
       itens: mundo.itens.filter(i => i.mapa === eu.mapa && ve(eu, i) && (i.tipo !== 'bau' || i.donos.has(chaveDe(eu))))
         .map(({ x, y, tipo }) => ({ x, y, tipo })),

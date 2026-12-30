@@ -371,6 +371,10 @@ const COMANDOS = {
     const n = ajustes.valores.chanceConjunto;
     return `Chance de peça de conjunto por masmorra vencida: ${n}%${n ? ` (em média 1 a cada ${Math.round(100 / n)} vitórias)` : ''}.`;
   } },
+  tempochefe: { grupo: 'Eventos', uso: '[minutos]', texto: 'mostra ou muda o tempo de volta do Chefe do Campo (1 a 60)', async fazer([valor]) {
+    if (valor !== undefined) await ajustes.guardar('tempoChefe', inteiro(valor, 1, 60));
+    return `O Chefe do Campo volta ${ajustes.valores.tempoChefe} min depois de cair.${valor !== undefined ? ' Vale a partir da próxima queda; para trazê-lo agora, use /renascer campo.' : ''}`;
+  } },
   chancematerial: { grupo: 'Itens', uso: '[porcentagem]', texto: 'mostra ou muda a chance de cair material', async fazer([valor]) {
     if (valor !== undefined) {
       const n = Number(valor.replace(',', '.').replace('%', ''));

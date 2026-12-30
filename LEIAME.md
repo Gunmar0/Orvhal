@@ -1,5 +1,9 @@
 # Cinzas de Orvhal
 
+## Chefe do Campo
+- Volta 5 minutos depois de cair, em um ponto sorteado do mapa. Mude com `/tempochefe minutos`; `/renascer campo` traz na hora.
+- A lápide e o contador ficam em `public/js/39-lapide.js`. Se o servidor reiniciar, o chefe volta na hora.
+
 ## História
 - Textos, metas e prêmios dos 10 capítulos: `public/historia.js`. As regras ficam em `src/historia.js`, a tela em `public/js/38-historia.js`.
 - Desenhos dos 10 personagens: `public/js/37-personagens.js`. Eles ficam no meio da base (`PERSONAGEM`, em `src/mapa.js` e `38-historia.js`).
