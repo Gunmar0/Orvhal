@@ -19,6 +19,10 @@ Quem cai fica no lugar, fora do combate, e vê a tela de morte: **Voltar à base
 - O login do Telegram vale 24 h. Depois disso, a tela pede para abrir o jogo de novo, em vez de entrar como visitante.
 - Admin: `/saude` mostra o banco, o tempo ligado e quem tentou andar rápido demais.
 
+## Internet
+- O servidor manda a cada jogador só o que mudou: `src/rede.js`. A tela remonta tudo em `juntar` (`public/js/12-online.js`). Um campo novo no estado funciona sem mudar nada nos dois.
+- Imagens e códigos vão comprimidos e só são baixados de novo quando mudam: `src/arquivos.js`.
+
 ## Controles no celular
 - Um dedo anda e os outros usam os botões. O dedo que anda é guardado em `toque` (`public/js/01-base.js`).
 - Botões de luta (habilidades e poção) agem quando o dedo encosta: `aoTocar`, no mesmo arquivo.

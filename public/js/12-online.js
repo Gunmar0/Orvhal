@@ -1,3 +1,17 @@
+// o servidor manda só o que mudou (src/rede.js); aqui o estado completo é remontado
+const estado = {}, vistos = { monstros: new Map(), jogadores: new Map() };
+function juntar(parte) {
+  for (const k in parte) {
+    if (!vistos[k]) { estado[k] = parte[k]; continue; }
+    const [mudou, sairam] = parte[k];
+    for (const id of sairam) vistos[k].delete(id);
+    for (const p of mudou) vistos[k].set(p.id, { ...vistos[k].get(p.id), ...p });
+    estado[k] = [...vistos[k].values()].sort((a, b) => a.id - b.id);
+  }
+  // o que acontece uma vez só não se repete na próxima mensagem
+  return { monstros: [], jogadores: [], ...estado, golpes: parte.golpes || [], efeitos: parte.efeitos || [] };
+}
+
 // mensagens do servidor
 function receber(m) {
   if (m.expulso && ws) {                         // o administrador desconectou: mostra o motivo
@@ -51,9 +65,14 @@ mostrarMenu();
 if (online) {
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
   ws.onopen = () => ws.send(JSON.stringify({ auth: (tg && tg.initData) || '' }));
-  ws.onmessage = e => receber(JSON.parse(e.data));
+  ws.onmessage = e => { const m = JSON.parse(e.data); receber(m.parte ? juntar(m.parte) : m); };
   ws.onclose = () => { classe = null; outros = []; aviso = { texto: 'Conexão perdida. Reabra o jogo.', tempo: 999 }; };
-  setInterval(() => {
-    if (ws.readyState === 1) ws.send(JSON.stringify({ x: heroi.x, y: heroi.y, classe }));
+  let enviado = '', quando = 0;
+  setInterval(() => {                            // parado, avisa só 3 vezes por segundo
+    if (ws.readyState !== 1) return;
+    const texto = JSON.stringify({ x: heroi.x, y: heroi.y, classe }), agora = performance.now();
+    if (texto === enviado && agora - quando < 300) return;
+    enviado = texto; quando = agora;
+    ws.send(texto);
   }, 66);
 }

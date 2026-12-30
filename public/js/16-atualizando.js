@@ -63,6 +63,7 @@ function contar(segundos) {
 
 if (online) {
   ws.addEventListener('message', e => {
+    if (e.data.startsWith('{"parte"')) return;           // estado do jogo: já é lido em 12-online.js
     const m = JSON.parse(e.data);
     if (m.atualizando) { atualizacaoNoServidor = true; mostrarAtualizando(); }
     if (m.outroAparelho) parada = { titulo: 'Jogo aberto em outro lugar', texto: 'Sua conta entrou em outra tela ou aparelho. Seu progresso foi salvo.', botao: 'Jogar aqui', acao: () => location.reload() };

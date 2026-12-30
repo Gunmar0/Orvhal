@@ -1,7 +1,5 @@
 // ponto de partida: entrega o jogo, recebe os jogadores e move o mundo
 const http = require('http');
-const fs = require('fs');
-const path = require('path');
 const { WebSocketServer } = require('ws');
 const { MEIO, POR_MAPA, VISAO, BASES, MERCADOR, FERREIRO, dxDoPortal, livre, perTo } = require('./src/mapa');
 const { MAPAS, PRECOS, NOMES, hoje, missoesNovas, nomeItem, FRAGMENTOS_DESMONTE } = require('./src/regras');
@@ -25,22 +23,12 @@ const raros = require('./src/raros');
 const historia = require('./src/historia');
 const pontos = require('./src/pontos');
 const mundial = require('./src/mundial');
-
-// só os arquivos da pasta public podem ser baixados
-const TIPOS_ARQUIVO = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png' };
-const PUBLICO = path.join(__dirname, 'public');
-const arquivos = new Map(fs.readdirSync(PUBLICO, { recursive: true })
-  .map(n => n.replace(/\\/g, '/'))
-  .filter(n => TIPOS_ARQUIVO[path.extname(n)])
-  .map(n => ['/' + n, path.join(PUBLICO, n)]));
+const arquivos = require('./src/arquivos');
+const { enviarEstado, podeEnviar } = require('./src/rede');
 
 const servidor = http.createServer((req, res) => {
   if (req.method === 'POST' && req.url === '/telegram' && telegram.ativo) return telegram.receberDoBot(req, res);
-  const pedido = req.url.split('?')[0];
-  const arquivo = arquivos.get(pedido === '/' ? '/index.html' : pedido);
-  if (!arquivo) { res.writeHead(404); return res.end(); }
-  res.writeHead(200, { 'Content-Type': TIPOS_ARQUIVO[path.extname(arquivo)], 'Cache-Control': 'no-cache' });
-  fs.createReadStream(arquivo).pipe(res);
+  arquivos.entregar(req, res);
 });
 const wss = new WebSocketServer({ server: servidor, maxPayload: 4096 });
 let proximoId = 1;
@@ -287,7 +275,7 @@ setInterval(() => {
   const todos = [...jogadores.values()].filter(j => j.classe);
   for (const c of wss.clients) {
     const eu = jogadores.get(c);
-    if (!eu) continue;
+    if (!eu || !podeEnviar(c)) continue;
     const ve = (a, b) => Math.abs(a.x - b.x) < VISAO && Math.abs(a.y - b.y) < VISAO;
     const chefe = chefes[eu.mapa] || { morto: 1 };      // na masmorra não há minimapa
     const outros = todos.filter(j => j !== eu && !j.morto && j.mapa === eu.mapa && ve(eu, j)).map(o => ({ id: o.id, x: o.x, y: o.y, classe: o.classe, nome: o.nome, nacao: o.nacao, vida: vidaEmPorcento(o) }));
@@ -295,7 +283,7 @@ setInterval(() => {
     const ficha = eu.ficha && { ...eu.ficha, mochila: undefined, materiais: undefined, vida: eu.vida, vidaMax: vidaMax(eu), classe: eu.classe };
     const marca = eu.ficha && `${eu.classe}:${eu.ficha.versao}`;
     if (marca && eu.mochilaEnviada !== marca) { eu.mochilaEnviada = marca; ficha.mochila = eu.ficha.mochila; ficha.materiais = eu.ficha.materiais; }
-    enviar(c, { caido: !!eu.morto, guerra: guerra.resumo(eu), mundial: mundial.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], chanceConjunto: ajustes.valores.chanceConjunto, diaria: raros.situacao(eu), historia: eu.historia, mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
+    enviarEstado(c, eu, { caido: !!eu.morto, guerra: guerra.resumo(eu), mundial: mundial.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], chanceConjunto: ajustes.valores.chanceConjunto, diaria: raros.situacao(eu), historia: eu.historia, mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
       lapide: eu.mapa === 0 && chefe.morto > 0 ? { x: chefe.x, y: chefe.y, tempo: Math.ceil(chefe.morto) } : null,   // onde o Chefe do Campo caiu
       chefao: { morto: chefe.morto > 0 }, jogadores: outros, eu: ficha,   // o lugar do chefe não é enviado
       itens: mundo.itens.filter(i => i.mapa === eu.mapa && ve(eu, i) && (i.tipo !== 'bau' || i.donos.has(chaveDe(eu))))

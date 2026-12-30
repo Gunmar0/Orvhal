@@ -146,7 +146,7 @@ function resumo(eu) {              // o que vai para a tela de cada jogador
   if (a && a.fase === 'ativa' && guerra)
     return { fase: 'ativa', resta: Math.ceil(a.resta), brasa: Math.floor(guerra.pontos.brasa), pacto: Math.floor(guerra.pontos.pacto), dentro: guerra.dentro,
       tenho: guerra.portador === eu, pegando: guerra.portador ? 0 : Math.floor(eu.pegando || 0), precisa: PEGAR,
-      portador: guerra.portador && { id: guerra.portador.id, nacao: guerra.portador.nacao, x: guerra.portador.x, y: guerra.portador.y } };
+      portador: guerra.portador && { id: guerra.portador.id, nacao: guerra.portador.nacao, x: Math.round(guerra.portador.x), y: Math.round(guerra.portador.y) } };
   if (a && a.fase === 'aviso') return { fase: 'aviso', resta: Math.ceil(a.resta) };
   return ultima && Date.now() < ultima.ate ? ultima : null;
 }

@@ -46,7 +46,7 @@ function resumo(j) {               // o que a tela do jogador precisa saber
   const codigo = codigoDe(j);
   if (!codigo) return null;
   return { codigo, membros: companheiros(j).map(([, o]) => ({
-    nome: o.nome, classe: o.classe, nivel: o.ficha.nivel, vida: require('./estado').vidaEmPorcento(o), x: o.x, y: o.y, mapa: o.mapa })) };
+    nome: o.nome, classe: o.classe, nivel: o.ficha.nivel, vida: require('./estado').vidaEmPorcento(o), x: Math.round(o.x), y: Math.round(o.y), mapa: o.mapa })) };
 }
 
 // todos os outros do grupo que estão conectados
