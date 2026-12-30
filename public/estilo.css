@@ -47,6 +47,7 @@
   .cartao.brasa { border-color: #ff7a2f; }
   .cartao.pacto { border-color: #b58cff; }
   .cartao canvas { width: 96px; height: 96px; object-fit: contain; image-rendering: pixelated; }
+  .cartao canvas[data-retrato] { width: 156px; max-width: 100%; height: auto; }   /* o dobro do desenho */
   .cartao b { font-size: 17px; color: #ffd9a0; }
   .cartao small { font-size: 13px; line-height: 1.4; color: #cbb8b0; }
   /* ---------- tela de atualização ---------- */

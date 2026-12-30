@@ -154,14 +154,17 @@ for (const [lado, classes] of Object.entries(TROCA_CORES)) {
   HEROIS[lado] = {};
   for (const [nome, troca] of Object.entries(classes)) HEROIS[lado][nome] = desenharLinhas(trocarCores(ARTE[nome], troca));
 }
+// retratos.png: guerreiro e mago da Brasa, guerreiro e mago do Pacto, de corpo inteiro
+const RETRATOS = new Image();
+RETRATOS.onload = pintarRetratos;
+RETRATOS.src = 'retratos.png';
 function pintarRetratos() {                     // a escolha de classe usa as cores da sua nação
-  if (!TROCA_CORES[nacao]) return;
-  for (const nome of ['guerreiro', 'mago']) {
-    const c = document.querySelector(`canvas[data-arte="retrato_${nome}"]`);
-    const img = desenharLinhas(trocarCores(ARTE[`retrato_${nome}`], TROCA_CORES[nacao][nome]));
-    c.width = img.width; c.height = img.height;
-    c.getContext('2d').drawImage(img, 0, 0);
-  }
+  if (!RETRATOS.complete || !RETRATOS.naturalWidth) return;
+  document.querySelectorAll('canvas[data-retrato]').forEach(c => {
+    const g = c.getContext('2d'), coluna = (nacao === 'pacto' ? 2 : 0) + (c.dataset.retrato === 'mago' ? 1 : 0);
+    g.clearRect(0, 0, c.width, c.height);
+    g.drawImage(RETRATOS, coluna * c.width, 0, c.width, c.height, 0, 0, c.width, c.height);
+  });
 }
 const menuSemRetratos = mostrarMenu;
 mostrarMenu = () => { menuSemRetratos(); pintarRetratos(); };

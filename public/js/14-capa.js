@@ -1,48 +1,4 @@
-// tela inicial, retratos das classes e brasões das nações
-ARTE.retrato_guerreiro = [
-  '........rrrr........',
-  '.......rrrrrr.......',
-  '......krrrrrrk......',
-  '....kkkkkkkkkkkk....',
-  '...kcccccccccccck...',
-  '..kcccccccccccccck..',
-  '..kccggggggggggcck..',
-  '..kcckkkkkkkkkkcck..',
-  '..kcckkookkookkcck..',
-  '..kcccccccccccccck..',
-  '..kgcccgkcckgcccgk..',
-  '...kgccgkcckgccgk...',
-  '..kkkgggkkkkgggkkk..',
-  '.krrkyyyyyyyyyykrrk.',
-  'krrkcccyyccyyccckrrk',
-  'krrkccccyyyycccckrrk',
-  'krkggccccccccccggkrk',
-  'kk.kyyyyyyyyyyyyk.kk',
-  '...kggggggggggggk...',
-  '...kkkkkkkkkkkkkk...'
-];
-ARTE.retrato_mago = [
-  '.........kk.........',
-  '........kuuk........',
-  '.......kuuuuk.......',
-  '......kuuuuuuk......',
-  '.....kuuuyyuuuk.....',
-  '....kuuuuuuuuuuk....',
-  '...kuuuuuuuuuuuuk...',
-  'kkkkyyyyyyyyyyyykkkk',
-  'kuuuuuuuuuuuuuuuuuuk',
-  '.kkkkkkkkkkkkkkkkkk.',
-  '...kssssssssssssk...',
-  '...kskkzsssszkksk...',
-  '...kssssssssssssk...',
-  '...kwwwwkkkkwwwwk...',
-  '..kuwwwwwwwwwwwwuk..',
-  '.kuuwwwwwwwwwwwwuuk.',
-  'kuuuuwwwwwwwwwwuuuuk',
-  'kuuyuuwwwwwwwwuuyuuk',
-  'kuuyuuuwwwwwwuuuyuuk',
-  'kkkkkkkkkkkkkkkkkkkk'
-];
+// tela inicial e brasões das nações
 ARTE.escudo_brasa = [
   'kkkkkkkkkkkkkkkk',
   'kyyyyyyyyyyyyyyk',

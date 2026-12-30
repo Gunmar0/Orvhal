@@ -69,6 +69,7 @@ Quem cai fica no lugar, fora do combate, e vê a tela de morte: **Voltar à base
 - Uma imagem por classe e nação: `public/guerreiro-brasa.png`, `guerreiro-pacto.png`, `mago-brasa.png` e `mago-pacto.png`. O Pacto usa o mesmo desenho da Brasa com outras cores.
 - Cada imagem tem 8 colunas e 5 linhas: andando, parado, atacando parado, só o corpo atacando e só as pernas andando.
 - Em `public/js/35-herois.js`: tamanho dos quadros e tempo do golpe em `ARTE_NOVA`, velocidade dos passos em `TEMPO_PASSO`, bola de fogo em `DISPARO_EM` e `VOO_DISPARO`. O desenho por código só aparece enquanto a imagem carrega.
+- Retratos da escolha de classe: `public/retratos.png` (guerreiro e mago da Brasa, guerreiro e mago do Pacto), pintados em `pintarRetratos`, em `public/js/21-visual.js`.
 
 ## Onde mexer
 | Quero mudar... | Arquivo |
