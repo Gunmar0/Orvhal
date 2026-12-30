@@ -15,7 +15,8 @@ const PORTAL_MASMORRA = { x: MEIO, y: MEIO };   // portal verde, no centro do ca
 const naCripta = (c, l) => c >= 44 && c <= 55 && l >= 44 && l <= 53;   // terreno da cripta: sem pedras nem árvores
 const predioDaCripta = (c, l) => c >= 48 && c <= 51 && l >= 46 && l <= 49;  // não dá para atravessar
 // Chama de Orvhal: onde acontece a guerra das 21h, na mesma distância das duas bases
-const ARENA = { x: MEIO, y: MEIO - 600, raio: 170, semMonstros: 250, fechada: false };
+const ARENA = { x: MEIO, y: MEIO - 600, raio: 170, semMonstros: 250, fechada: false,
+  mundial: false, tregua: 420 };       // mundial: o chefe semanal está no altar; em volta dele as nações não lutam entre si
 const naArena = (c, l) => Math.hypot(c * BLOCO + 24 - ARENA.x, l * BLOCO + 24 - ARENA.y) < 200;   // sem pedras nem árvores
 function temPedra(c, l) {
   if (naCripta(c, l) || naArena(c, l)) return false;
@@ -27,7 +28,7 @@ const livre = (x, y, mapa = 0) => [[-10, 2], [10, 2], [-10, 16], [10, 16]].every
   !bloqueado(Math.floor((x + dx) / BLOCO), Math.floor((y + dy) / BLOCO), mapa));
 const limitar = (v, min) => Math.max(min, Math.min(min + MEIO - 1, v));
 const zonaDaBase = (x, y, mapa = 0) => naArea(x, y, MEIA_BASE + 24) ||
-  (ARENA.fechada && mapa === 0 && Math.hypot(x - ARENA.x, y - ARENA.y) < ARENA.semMonstros);  // monstros não entram
+  ((ARENA.fechada || ARENA.mundial) && mapa === 0 && Math.hypot(x - ARENA.x, y - ARENA.y) < ARENA.semMonstros);  // monstros não entram
 const naBase = (x, y) => naArea(x, y, MEIA_BASE);
 const perTo = (j, dy, raio, dx = 0) => Math.hypot(j.x - (BASES[j.nacao].x + dx), j.y - (BASES[j.nacao].y + dy)) < raio;
 // lugares dentro da praça, contados a partir do centro (repetidos em public/js/11-portal-loja.js)
@@ -35,4 +36,5 @@ const MERCADOR = -90, FERREIRO = 90;                 // os dois ficam 80 abaixo 
 const PERSONAGEM = { dx: 0, dy: 128 };               // quem conta a história (igual em public/js/38-historia.js)
 const dxDoPortal = (mapa, subindo) => !subindo ? -80 : mapa ? 80 : 0;   // azul à direita, amarelo à esquerda
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-module.exports = { PERSONAGEM, MERCADOR, FERREIRO, dxDoPortal, ARENA, PORTAL_MASMORRA, SALA, BLOCO, TAMANHO, MEIO, POR_MAPA, VISAO, temPedra, livre, limitar, BASES, zonaDaBase, naBase, perTo, dist };
+const naTregua = j => ARENA.mundial && j.mapa === 0 && dist(j, ARENA) < ARENA.tregua;
+module.exports = { naTregua, PERSONAGEM, MERCADOR, FERREIRO, dxDoPortal, ARENA, PORTAL_MASMORRA, SALA, BLOCO, TAMANHO, MEIO, POR_MAPA, VISAO, temPedra, livre, limitar, BASES, zonaDaBase, naBase, perTo, dist };

@@ -8,8 +8,9 @@ if (tg) {
 
 const tela = document.getElementById('tela');
 const ctx = tela.getContext('2d');
+const AFASTAR = 0.75;     // câmera: 1 = perto; menor = mais mapa na tela
 function ajustar() {      // em telas grandes a imagem é ampliada, para ninguém enxergar longe demais
-  const zoom = Math.max(1, innerWidth / 900, innerHeight / 900);
+  const zoom = Math.max(AFASTAR, innerWidth / 1200, innerHeight / 1200);
   tela.width = Math.round(innerWidth / zoom);
   tela.height = Math.round(innerHeight / zoom);
 }

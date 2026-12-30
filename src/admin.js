@@ -10,6 +10,8 @@ const raros = require('./raros');
 const inventario = require('./inventario');
 const ajustes = require('./ajustes');
 const historia = require('./historia');
+const mundial = require('./mundial');
+const pontos = require('./pontos');
 const { POR_MAPA, BASES, BLOCO, TAMANHO, livre } = require('./mapa');
 const { monstros, criar } = require('./monstros');
 const { MAPAS, NIVEL_MAX, PECAS, MOCHILA, FAIXAS, MATERIAIS, faixaDe, totalDaFaixa, CONJUNTOS, nomeItem } = require('./regras');
@@ -141,7 +143,7 @@ let pedido = null, zerando = false;       // confirmação do /resetgeral
 async function enviarBackup(ctx, nome) {
   for (const [, j] of jogadores) await banco.salvar(j);
   const copia = { feitoEm: new Date().toISOString() };
-    for (const t of ['nomes', 'nacoes', 'fichas', 'missoes', 'liberados', 'diarias', 'historias', 'bloqueios', 'denuncias', 'silenciados', 'banidos', 'moderadores', 'ajustes'])
+    for (const t of ['nomes', 'nacoes', 'fichas', 'missoes', 'liberados', 'diarias', 'historias', 'pontos_nacoes', 'chefe_mundial', 'chefe_dano', 'bloqueios', 'denuncias', 'silenciados', 'banidos', 'moderadores', 'ajustes'])
       copia[t] = await sql(`SELECT * FROM ${t}`).then(r => r.rows, () => []);    // tabela que ainda não existe
     const texto = JSON.stringify(copia, (k, v) => typeof v === 'bigint' ? String(v) : v, 1);
   return ctx.enviarArquivo(`${nome}-${copia.feitoEm.slice(0, 10)}.json`, texto);
@@ -267,7 +269,8 @@ const COMANDOS = {
     const j = await jogadorDe(quem, ctx);
     if (certeza !== 'confirmar') return `Isso apaga nível, ouro, itens, nação e missões de ${j.nome}, sem volta.\nPara confirmar: /apagar ${j.id} confirmar`;
     const caiu = await derrubar(j.id, 'Seu personagem foi reiniciado. Abra o jogo de novo.');
-    for (const t of ['fichas', 'missoes', 'liberados', 'diarias', 'nacoes']) await sql(`DELETE FROM ${t} WHERE telegram_id = $1`, [j.id]);
+    await banco.tabelaMundial;
+    for (const t of ['fichas', 'missoes', 'liberados', 'diarias', 'nacoes', 'chefe_dano']) await sql(`DELETE FROM ${t} WHERE telegram_id = $1`, [j.id]);
     await tirarModerador(j.id, ctx);
     return `Personagem de ${j.nome} apagado.${nota(caiu)}`;
   } },
@@ -295,12 +298,25 @@ const COMANDOS = {
     if (!alvos.length) return `${j.nome} não está no jogo agora.`;
     for (const [ws, o] of alvos) {
       o.mapa = mapa;
+      if (o.morto) { o.morto = null; o.vida = vidaMax(o); }
       o.caiu = true;                            // solta a Chama, se estiver com ela
       Object.assign(o, BASES[o.nacao]);
       o.ignorar = Date.now() + 500;
       enviar(ws, { levado: true });
     }
     return `${j.nome} foi levado para ${regiao}.`;
+  } },
+  reviver: { grupo: 'Personagem', uso: 'nick', texto: 'levanta quem está caído, no mesmo lugar', async fazer([quem], ctx) {
+    const j = await jogadorDe(quem, ctx);
+    if (ctx.mod && j.id !== ctx.eu) throw new Uso('Moderador só pode usar /reviver em si mesmo.');
+    const caidos = online(j.id).filter(([, o]) => o.morto);
+    if (!caidos.length) return `${j.nome} não está caído.`;
+    for (const [, o] of caidos) {
+      o.morto = null;
+      o.vida = vidaMax(o);
+      o.ignorar = Date.now() + 500;
+    }
+    return `${j.nome} foi revivido no lugar onde caiu.`;
   } },
   ir: { grupo: 'Personagem', uso: 'nick x y', texto: 'leva quem está jogando ao ponto x,y do mapa em que está', async fazer([quem, tx, ty], ctx) {
     const j = await jogadorDe(quem, ctx);
@@ -312,6 +328,7 @@ const COMANDOS = {
     const x = c * BLOCO + 24, y = l * BLOCO + 24;
     if (alvos.some(([, o]) => !livre(x, y, o.mapa))) throw new Uso('Há um obstáculo nesse ponto. Tente um número ao lado.');
     for (const [ws, o] of alvos) {
+      if (o.morto) { o.morto = null; o.vida = vidaMax(o); }
       o.caiu = true;                            // solta a Chama, se estiver com ela
       Object.assign(o, { x, y });
       o.ignorar = Date.now() + 500;
@@ -437,8 +454,50 @@ const COMANDOS = {
   guerra: { grupo: 'Eventos', uso: '[minutos|parar]', texto: 'guerra de teste (1 a 15 min)', async fazer([valor]) {
     if (valor === 'parar') return guerra.pararTeste() ? 'Guerra de teste encerrada.' : 'Não há guerra de teste em andamento.';
     const minutos = valor === undefined ? 5 : inteiro(valor, 1, 15);
+    if (mundial.emAndamento()) return 'O chefe semanal está no altar da Chama. Espere acabar (ou use /mundial parar).';
     guerra.testar(minutos);
     return `Guerra de teste iniciada por ${minutos} min.`;
+  } },
+  mundial: { grupo: 'Chefe semanal e nações', uso: '[teste|valendo|parar] [minutos]', texto: 'mostra o chefe semanal, ou chama agora (teste não dá prêmio)', async fazer([acao, valor]) {
+    if (acao === undefined) return mundial.situacao();
+    if (acao === 'parar') return mundial.parar() ? 'O chefe semanal foi embora. Se estava valendo, contou como escapou.' : 'O chefe semanal não está no mapa.';
+    if (!['teste', 'valendo'].includes(acao)) throw new Uso('Use teste, valendo ou parar.');
+    if (acao === 'valendo' && !banco.ativo) return 'Sem banco de dados.';
+    const minutos = valor === undefined ? (acao === 'teste' ? 10 : mundial.DURACAO) : inteiro(valor, 1, 60);
+    return mundial.iniciar(minutos, acao === 'teste') || `O ${mundial.NOME} está no altar da Chama por ${minutos} min${acao === 'teste' ? ' (teste, sem prêmio nem pontos)' : ', valendo prêmio e pontos'}.`;
+  } },
+  horamundial: { grupo: 'Chefe semanal e nações', uso: 'dia hora (exemplo: sabado 21:30)', texto: 'muda o dia e a hora do chefe semanal', async fazer([dia, hora]) {
+    const simples = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/-feira$/, '');
+    const d = mundial.DIAS.findIndex(x => simples(x) === simples(dia)), h = /^(\d{1,2})(?:[:h](\d{2})?)?$/.exec(hora || '');
+    if (d < 0) throw new Uso(`O dia é ${mundial.DIAS.join(', ')}.`);
+    if (!h || h[1] > 23 || (h[2] || 0) > 59) throw new Uso('Escreva a hora assim: 21:30.');
+    const minutos = h[1] * 60 + Number(h[2] || 0);
+    if (minutos + mundial.DURACAO > 24 * 60) throw new Uso('A luta dura até 30 min e precisa acabar antes da meia-noite: use até 23:30.');
+    if (mundial.conflito(minutos, mundial.DURACAO)) throw new Uso('Esse horário bate com a guerra das 21h. Use até 20:25 ou a partir de 21:15.');
+    await ajustes.guardar('diaMundial', d);
+    await ajustes.guardar('horaMundial', minutos);
+    return mundial.situacao();
+  } },
+  vidamundial: { grupo: 'Chefe semanal e nações', uso: '[porcentagem]', texto: 'mostra ou muda a vida do chefe semanal (100 = normal)', async fazer([valor]) {
+    if (valor !== undefined) await ajustes.guardar('vidaMundial', inteiro(valor.replace('%', ''), 10, 1000));
+    return `Vida do chefe semanal: ${ajustes.valores.vidaMundial}% do normal.${valor !== undefined && mundial.emAndamento() ? ' Vale por completo na próxima luta.' : ''}`;
+  } },
+  pontosnacao: { grupo: 'Chefe semanal e nações', uso: '[brasa|cinzas pontos]', texto: 'mostra o ranking das nações ou soma pontos (use -10 para tirar)', async fazer([nacao, valor]) {
+    if (nacao !== undefined) {
+      const n = String(nacao).toLowerCase();
+      if (!Object.hasOwn(NACOES, n)) throw new Uso('A nação é brasa ou cinzas.');
+      pontos.somar(n === 'cinzas' ? 'pacto' : n, 'ajuste', inteiro(valor, -10000, 10000));
+      await pontos.guardar();
+    }
+    const r = pontos.resumo(), data = d => d.split('-').reverse().slice(0, 2).join('/');
+    const nomes = { guerra: 'guerra', mundial: 'chefe semanal', missoes: 'missões', ajuste: 'ajuste do admin' };
+    return `Semana de ${data(r.inicio)} a ${data(r.fim)}\nBrasa ${r.pontos.brasa} × ${r.pontos.pacto} Cinzas\n` +
+      r.origens.filter(o => o.brasa || o.pacto).map(o => `${nomes[o.origem]}: ${o.brasa} × ${o.pacto}`).join('\n') +
+      `\nBônus desta semana: ${r.campea ? `${pontos.NOMES_NACAO[r.campea]}, +${r.bonus}%` : 'nenhuma nação'}`;
+  } },
+  bonusnacao: { grupo: 'Chefe semanal e nações', uso: '[porcentagem]', texto: 'mostra ou muda o bônus de XP e ouro da nação campeã (0 desliga)', async fazer([valor]) {
+    if (valor !== undefined) await ajustes.guardar('bonusNacao', inteiro(valor.replace('%', ''), 0, 50));
+    return `Bônus da nação campeã: +${ajustes.valores.bonusNacao}% de XP e ouro dos monstros na semana seguinte.`;
   } },
   backup: { grupo: 'Consultar', uso: '', texto: 'recebe uma cópia do progresso de todos', async fazer(args, ctx) {
     return await enviarBackup(ctx, 'backup-orvhal') ? 'Guarde o arquivo só com você: ele tem os números do Telegram dos jogadores. Não envie ao GitHub.' : 'Não consegui enviar o arquivo.';
@@ -446,10 +505,11 @@ const COMANDOS = {
   resetgeral: { grupo: 'Perigo', uso: '[código]', texto: 'zera o progresso de TODOS os jogadores', async fazer([codigo], ctx) {
     if (ctx.mod) throw new Uso('Só o dono do jogo pode fazer isso.');
     if (guerra.emAndamento()) return 'Há uma guerra em andamento. Espere acabar (ou use /guerra parar, se for teste).';
+    if (mundial.emAndamento()) return 'O chefe semanal está no mapa. Espere acabar (ou use /mundial parar).';
     if (!codigo || !pedido || codigo !== pedido.codigo || Date.now() > pedido.ate) {
       const r = await sql('SELECT COUNT(DISTINCT telegram_id) AS n FROM fichas').then(x => x.rows[0].n, () => 0);
       pedido = { codigo: String(1000 + Math.floor(Math.random() * 9000)), ate: Date.now() + 5 * 60000 };
-      return `⚠️ RESET GERAL (${r} jogador(es) com progresso)\n\nAPAGA de todos: nível, XP, ouro, poções, arma, armadura, itens, materiais, fragmentos, nação, missões, portais, história e recompensa diária.\nMANTÉM: nicks, moderadores, banidos, silenciados, bloqueios, denúncias e as chances de queda.\n\nNão dá para desfazer pelo bot. Para confirmar em até 5 minutos, envie:\n/resetgeral ${pedido.codigo}`;
+      return `⚠️ RESET GERAL (${r} jogador(es) com progresso)\n\nAPAGA de todos: nível, XP, ouro, poções, arma, armadura, itens, materiais, fragmentos, nação, missões, portais, história, recompensa diária, pontos das nações e resultados do chefe semanal.\nMANTÉM: nicks, moderadores, banidos, silenciados, bloqueios, denúncias e as chances de queda.\n\nNão dá para desfazer pelo bot. Para confirmar em até 5 minutos, envie:\n/resetgeral ${pedido.codigo}`;
     }
     pedido = null;
     zerando = true;                        // ninguém entra enquanto apaga
@@ -459,6 +519,8 @@ const COMANDOS = {
       if (!await enviarBackup(ctx, 'backup-antes-do-reset')) return 'Não consegui enviar o backup, então NADA foi apagado. Tente de novo.';
       await banco.zerarTudo();
       grupos.limpar();
+      pontos.limpar();
+      mundial.limpar();
       mundo.itens = [];
       for (let mapa = 0; mapa < REGIOES.length; mapa++)
         for (let k = 0; k < POR_MAPA; k++) monstros[mapa * POR_MAPA + k] = criar(mapa * POR_MAPA + k);
@@ -507,7 +569,7 @@ function executar(msg, { admin, responder, enviarMensagem, enviarArquivo, menuDe
     const eu = String(msg.from.id), dono = !!admin && eu === String(admin);
     const mod = !dono && DO_MODERADOR.includes(nome) && await moderador(eu) && !await banido(eu);
     if (!dono && !mod) return null;                              // ignora os outros
-    const semBanco = !banco.ativo && !['ajuda', 'online', 'anunciar', 'guerra', 'chefes', 'renascer'].includes(nome);
+    const semBanco = !banco.ativo && !['ajuda', 'online', 'anunciar', 'guerra', 'chefes', 'renascer', 'mundial'].includes(nome);
     if (semBanco) return 'Sem banco de dados.';
     console.log(mod ? 'Comando de moderador:' : 'Comando de admin:', nome);
     let args = resto ? resto.split(/\s+/) : [];

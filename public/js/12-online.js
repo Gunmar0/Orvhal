@@ -43,8 +43,6 @@ function receber(m) {
     mostrarPocoes();
   }
   if (m.corrigir) { heroi.x = m.corrigir.x; heroi.y = m.corrigir.y; }
-  if (m.morreu) irParaBase();
-  if (m.por) aviso = { texto: `${m.por} derrubou você`, tempo: 3 };
   if (m.abateu) aviso = { texto: `Você derrubou ${m.abateu}`, tempo: 3 };
   if (m.chefeCaiu) aviso = { texto: `Chefe derrotado! Ele volta em ${m.chefeCaiu > 60 ? Math.round(m.chefeCaiu / 60) + ' minutos' : '1 minuto'}`, tempo: 4 };
   if (m.convidado) aviso = { texto: 'Modo visitante: o progresso não será salvo', tempo: 6 };

@@ -1,6 +1,7 @@
 // experiência, missões e portal
 const { MAPAS, MISSOES, NIVEL_MAX, xpPara, hoje, missoesNovas } = require('./regras');
 const { enviar, vidaMax } = require('./estado');
+const pontos = require('./pontos');
 
 // abre o portal de cada mapa cujas missões foram feitas; vale para sempre
 function liberarPortal(ws, j) {
@@ -29,6 +30,7 @@ function avancar(ws, j, nome) {
   if (j.missoes[nome] === meta) {
     darXP(j, xp);
     enviar(ws, { missaoFeita: xp });
+    if (pontos.valePonto(j)) pontos.somar(j.nacao, 'missoes', pontos.PONTOS.missao);
   }
   liberarPortal(ws, j);
 }

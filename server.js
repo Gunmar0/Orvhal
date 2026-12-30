@@ -18,10 +18,13 @@ const moderacao = require('./src/moderacao');
 const chat = require('./src/chat');
 const grupos = require('./src/grupo');
 const masmorra = require('./src/masmorra');
+const morte = require('./src/morte');
 const guerra = require('./src/guerra');
 const admin = require('./src/admin');
 const raros = require('./src/raros');
 const historia = require('./src/historia');
+const pontos = require('./src/pontos');
+const mundial = require('./src/mundial');
 
 // só os arquivos da pasta public podem ser baixados
 const TIPOS_ARQUIVO = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png' };
@@ -45,7 +48,7 @@ let proximoId = 1;
 setInterval(() => jogadores.forEach(banco.salvar), 10000);
 process.on('SIGTERM', async () => {             // salva antes de o Render reiniciar
   wss.clients.forEach(c => { if (c.readyState === 1) c.send(JSON.stringify({ atualizando: true })); });
-  await Promise.all([...jogadores.values()].map(banco.salvar));
+  await Promise.all([...[...jogadores.values()].map(banco.salvar), pontos.guardar(), mundial.guardar()]);
   setTimeout(() => process.exit(0), 500);        // dá tempo de o aviso chegar
 });
 
@@ -81,10 +84,11 @@ wss.on('connection', ws => {
         const abertos = await banco.carregarLiberados(telegramId);
         const diaria = await banco.carregarDiaria(telegramId);
         const progressoHistoria = await banco.carregarHistoria(telegramId);
+        const premioMundial = await mundial.temPremio(telegramId);
         const bloqueados = await moderacao.carregarBloqueios(telegramId);
         if (ws.readyState !== 1) return;
         if (geracao !== banco.geracao() || admin.zerando()) return ws.close();     // houve um reset no meio
-        jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, abertos, diaria, historia: progressoHistoria, mapa: 0, recargas: {}, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
+        jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, abertos, diaria, historia: progressoHistoria, premioMundial, mapa: 0, recargas: {}, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
           espera: 0, ignorar: 0, classe: null, ficha: null,
           bloqueados, denunciadas: new Set(),
           nome: moderacao.filtrar(String((user && user.first_name) || 'Viajante').slice(0, 16)) });
@@ -100,6 +104,7 @@ wss.on('connection', ws => {
         enviar(ws, { entrou: { nacao: j.nacao } });
         return;
       }
+      if (m.ranking === 'nacoes') return enviar(ws, { nacoes: pontos.resumo() });
       if (m.ranking !== undefined) {              // no máximo 1 pedido por segundo
         if (Date.now() - (j.pediuRanking || 0) < 1000) return;
         j.pediuRanking = Date.now();
@@ -110,6 +115,15 @@ wss.on('connection', ws => {
           nome: l.nome, classe: l.classe, nivel: l.nivel, nacao: l.nacao, voce: String(l.telegram_id) === String(j.telegramId) })) } });
         return;
       }
+      if (m.voltar) {                             // botão da tela de morte
+        if (!j.morto) return;
+        const lugar = morte.levantar(j);
+        j.vida = vidaMax(j);
+        if (lugar.sair) return masmorra.sair(ws, j);
+        Object.assign(j, lugar);
+        return enviar(ws, { voltou: lugar });
+      }
+      if (m.mundial) return enviar(ws, { infoMundial: mundial.info() });
       if (m.masmorra !== undefined) {
         if (m.masmorra === 'sair') return masmorra.sair(ws, j);
         const motivo = m.masmorra === 'entrar' && masmorra.entrar(ws, j);
@@ -145,7 +159,7 @@ wss.on('connection', ws => {
       }
       if (m.viajar !== undefined) {              // só atravessando um portal
         const destino = m.viajar;
-        if (!j.classe || j.mapa >= 10 || !Number.isInteger(destino) || !MAPAS[destino] || Math.abs(destino - j.mapa) !== 1) return;
+        if (!j.classe || j.morto || j.mapa >= 10 || !Number.isInteger(destino) || !MAPAS[destino] || Math.abs(destino - j.mapa) !== 1) return;
         const subindo = destino > j.mapa;
         if (!perTo(j, -80, 70, dxDoPortal(j.mapa, subindo))) return;
         if (subindo && (j.ficha.nivel < MAPAS[destino].nivel || !j.abertos.has(destino))) return;
@@ -188,7 +202,7 @@ wss.on('connection', ws => {
         return;
       }
       if (m.pocao) {
-        if (j.ficha && j.ficha.pocoes > 0 && j.vida < vidaMax(j)) {
+        if (j.ficha && !j.morto && j.ficha.pocoes > 0 && j.vida < vidaMax(j)) {
           j.ficha.pocoes--;
           j.vida = Math.min(vidaMax(j), j.vida + Math.round(vidaMax(j) * 0.4));
           j.mudou.add(j.classe);
@@ -197,9 +211,9 @@ wss.on('connection', ws => {
       }
       if (!Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
       const classe = j.nacao && ['mago', 'guerreiro'].includes(m.classe) ? m.classe : null;
-      if (classe !== j.classe) { j.caiu = true; j.classe = classe; j.ficha = classe && j.fichas[classe]; j.vida = vidaMax(j); j.mapa = 0; if (classe) Object.assign(j, BASES[j.nacao]); j.ignorar = Date.now() + 500; j.ultimo = Date.now(); }
+      if (classe !== j.classe) { j.morto = null; j.caiu = true; j.classe = classe; j.ficha = classe && j.fichas[classe]; j.vida = vidaMax(j); j.mapa = 0; if (classe) Object.assign(j, BASES[j.nacao]); j.ignorar = Date.now() + 500; j.ultimo = Date.now(); }
       const agora = Date.now();
-      if (classe && agora > j.ignorar) {
+      if (classe && !j.morto && agora > j.ignorar) {
         // ninguém anda mais rápido que o herói (160 por segundo, com folga para atrasos)
         const limite = 240 * Math.min((agora - (j.ultimo || agora)) / 1000, 1) + 40;
         if (Math.hypot(m.x - j.x, m.y - j.y) <= limite && livre(m.x, m.y, j.mapa)) { j.x = m.x; j.y = m.y; }
@@ -229,6 +243,8 @@ setInterval(() => {
   masmorra.atualizarSalas(dt);
   pegarItens(dt);
   guerra.atualizarGuerra(dt);
+  mundial.atualizar(dt);
+  pontos.conferirSemana();
   const chefes = MAPAS.map((_, mapa) => monstros[mapa * POR_MAPA + POR_MAPA - 1]);
   const lista = [];                                            // só os vivos de mapas com gente
   monstros.forEach(({ x, y, chefe, tipo, mapa, vida, max, morto, espera, bx, by, gelado, perigos, mira }, id) => { if (!morto && porMapa.has(mapa)) lista.push({ id, x, y, chefe, tipo, mapa,
@@ -241,12 +257,12 @@ setInterval(() => {
     if (!eu) continue;
     const ve = (a, b) => Math.abs(a.x - b.x) < VISAO && Math.abs(a.y - b.y) < VISAO;
     const chefe = chefes[eu.mapa] || { morto: 1 };      // na masmorra não há minimapa
-    const outros = todos.filter(j => j !== eu && j.mapa === eu.mapa && ve(eu, j)).map(o => ({ id: o.id, x: o.x, y: o.y, classe: o.classe, nome: o.nome, nacao: o.nacao, vida: vidaEmPorcento(o) }));
+    const outros = todos.filter(j => j !== eu && !j.morto && j.mapa === eu.mapa && ve(eu, j)).map(o => ({ id: o.id, x: o.x, y: o.y, classe: o.classe, nome: o.nome, nacao: o.nacao, vida: vidaEmPorcento(o) }));
     // a mochila só é enviada quando muda
     const ficha = eu.ficha && { ...eu.ficha, mochila: undefined, materiais: undefined, vida: eu.vida, vidaMax: vidaMax(eu), classe: eu.classe };
     const marca = eu.ficha && `${eu.classe}:${eu.ficha.versao}`;
     if (marca && eu.mochilaEnviada !== marca) { eu.mochilaEnviada = marca; ficha.mochila = eu.ficha.mochila; ficha.materiais = eu.ficha.materiais; }
-    enviar(c, { guerra: guerra.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], chanceConjunto: ajustes.valores.chanceConjunto, diaria: raros.situacao(eu), historia: eu.historia, mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
+    enviar(c, { caido: !!eu.morto, guerra: guerra.resumo(eu), mundial: mundial.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], chanceConjunto: ajustes.valores.chanceConjunto, diaria: raros.situacao(eu), historia: eu.historia, mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
       lapide: eu.mapa === 0 && chefe.morto > 0 ? { x: chefe.x, y: chefe.y, tempo: Math.ceil(chefe.morto) } : null,   // onde o Chefe do Campo caiu
       chefao: { morto: chefe.morto > 0 }, jogadores: outros, eu: ficha,   // o lugar do chefe não é enviado
       itens: mundo.itens.filter(i => i.mapa === eu.mapa && ve(eu, i) && (i.tipo !== 'bau' || i.donos.has(chaveDe(eu))))
@@ -261,3 +277,16 @@ setInterval(() => {
 
 const porta = process.env.PORT || 3000;
 servidor.listen(porta, () => console.log('Jogo rodando em http://localhost:' + porta));
+
+// teste no PC: comandos de admin digitados no terminal do "npm start" (nunca no Render, nem com o bot ligado)
+if (!telegram.ativo && !process.env.RENDER) {
+  const responder = texto => console.log('\n' + texto + '\n');
+  require('readline').createInterface({ input: process.stdin }).on('line', linha => {
+    const texto = linha.trim();
+    if (!texto) return;
+    const achou = admin.executar({ text: texto, from: { id: 1 }, chat: { id: 1 } },
+      { admin: '1', responder, enviarMensagem: async () => {}, enviarArquivo: async () => false, menuDe: () => {} });
+    if (!achou) responder('Comando desconhecido. Digite /ajuda para ver a lista.');
+  });
+  console.log('Teste no PC: digite os comandos de admin aqui, por exemplo /mundial teste 10');
+}

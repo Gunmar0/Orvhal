@@ -1,5 +1,5 @@
 // ataques, duelos entre nações e habilidades
-const { BASES, naBase, dist } = require('./mapa');
+const { BASES, naBase, dist, naTregua } = require('./mapa');
 const { HABILIDADES, EVOLUCOES, BONUS } = require('./regras');
 const { jogadores, mundo, enviar, vidaMax } = require('./estado');
 const { darXP, avancar } = require('./progresso');
@@ -7,12 +7,14 @@ const { monstros, criar, premiar, esperaDoChefe } = require('./monstros');
 const { defesa } = require('./itens');
 const { companheiros } = require('./grupo');
 const guerra = require('./guerra');
+const mundial = require('./mundial');
+const { cair } = require('./morte');
 
 const abates = new Map();                       // evita ganhar XP do mesmo rival em sequência
 
 const poder = j => ((j.classe === 'mago' ? 10 : 8) + j.ficha.nivel * 2 + j.ficha.arma * 2) * BONUS.arma[j.ficha.arma_rara || 0] * BONUS.amuleto[j.ficha.amuleto_rara || 0] * (j.ficha.conj_dano || 1);
 const forca = j => Math.round(poder(j) * (Date.now() < (j.furia || 0) ? (j.furiaForte ? 1.9 : 1.6) : 1));   // Fúria: +60% (evoluída: +90%)
-const rivaisDe = j => [...jogadores].filter(([, o]) => o.classe && o.mapa === j.mapa && o.nacao !== j.nacao && !naBase(o.x, o.y));
+const rivaisDe = j => [...jogadores].filter(([, o]) => o.classe && !o.morto && o.mapa === j.mapa && o.nacao !== j.nacao && !naBase(o.x, o.y) && !naTregua(o) && !naTregua(j));
 
 function ferirRival(j, ws, o, dano) {   // entre jogadores o dano é metade
   o.vida -= defesa(o, dano / 2);
@@ -25,14 +27,12 @@ function ferirRival(j, ws, o, dano) {   // entre jogadores o dano é metade
     for (const [c, p] of jogadores) if (p === j) avancar(c, j, 'rival');
   }
   o.caiu = true;                   // perde a Chama, se estiver com ela
-  o.vida = vidaMax(o);             // na guerra, quem cai não perde XP
-  Object.assign(o, BASES[o.nacao]);
-  o.ignorar = Date.now() + 500;
   for (const [c, p] of jogadores) if (p === j) enviar(c, { abateu: o.nome });
-  enviar(ws, { morreu: true, por: j.nome });
+  cair(ws, o, { x: BASES[o.nacao].x, y: BASES[o.nacao].y }, { por: j.nome });      // entre jogadores não se perde XP
 }
 
 function ferirMonstro(ws, m, dano) {
+  if (m.mundial) { const j = jogadores.get(ws); return mundial.ferir(ws, j, dano / poder(j)); }
   m.vida -= dano;
   m.atacantes.add(ws);
   if (m.vida > 0) return;
@@ -56,7 +56,7 @@ function duelar(j) {             // devolve true se havia um rival ao alcance
 
 function atacar(ws, j, dt) {
   j.espera -= dt;
-  if (!j.classe || j.espera > 0 || naBase(j.x, j.y)) return;
+  if (!j.classe || j.morto || j.espera > 0 || naBase(j.x, j.y)) return;
   if (duelar(j)) return;          // rivais têm prioridade sobre monstros
   const mago = j.classe === 'mago';
   const m = monstros.find(m => m.mapa === j.mapa && !m.morto && !m.voltando && dist(j, m) < (mago ? 160 : 60));
@@ -79,7 +79,7 @@ function maisProximo(j, alcance) {
 }
 
 function usarHabilidade(ws, j, n) {
-  const h = j.classe && HABILIDADES[j.classe][n];
+  const h = j.classe && !j.morto && HABILIDADES[j.classe][n];
   if (!h || j.ficha.nivel < h.nivel) return;
   const chave = j.classe + n;
   if (Date.now() < (j.recargas[chave] || 0)) return;
@@ -90,7 +90,7 @@ function usarHabilidade(ws, j, n) {
     if (naBase(j.x, j.y)) return enviar(ws, { protegido: true });
     const gelo = j.classe === 'mago', raio = gelo ? (evo ? 190 : 140) : (evo ? 160 : 110);
     efeito.tipo = gelo ? 'gelo' : 'tremor';
-    for (const m of monstros) if (m.mapa === j.mapa && !m.morto && !m.voltando && dist(j, m) < raio)
+    for (const m of monstros) if (m.mapa === j.mapa && !m.morto && !m.voltando && !m.mundial && dist(j, m) < raio)
       m.gelado = ((gelo ? 3 : 2) + (evo ? 1 : 0)) * (m.chefe ? 0.5 : 1);   // chefes resistem: metade do tempo
     explodir(ws, j, j, raio, Math.round(forca(j) * (evo ? (gelo ? 1.5 : 1.6) : 1)));
   } else if (j.classe === 'guerreiro' && n === 3) {   // Fúria: mais dano por 8 s
@@ -124,7 +124,7 @@ function usarHabilidade(ws, j, n) {
     explodir(ws, j, { x: alvo.x, y: alvo.y }, evo ? 140 : 90, Math.round(forca(j) * (evo ? 2.8 : 2)));
   } else {                                            // Cura
     // cura você e os companheiros de grupo feridos que estão perto
-    const feridos = [j, ...companheiros(j).map(([, o]) => o).filter(o => o.mapa === j.mapa && dist(j, o) < (evo ? 220 : 160))].filter(o => o.vida < vidaMax(o));
+    const feridos = [j, ...companheiros(j).map(([, o]) => o).filter(o => !o.morto && o.mapa === j.mapa && dist(j, o) < (evo ? 220 : 160))].filter(o => o.vida < vidaMax(o));
     if (!feridos.length) return;
     for (const o of feridos) {
       o.vida = Math.min(vidaMax(o), o.vida + Math.round(vidaMax(o) * (evo ? 0.7 : 0.45)));

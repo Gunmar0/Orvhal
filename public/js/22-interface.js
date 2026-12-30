@@ -28,6 +28,7 @@ const DESENHOS = {
   diaria: ['...yy..yy...', '..y..yy..y..', '...yyyyyy...', '.rrrryyrrrr.', '.rrrryyrrrr.', '.RRRRyyRRRR.', '..rrryyrrr..', '..rrryyrrr..', '..rrryyrrr..', '..RRRyyRRR..'],
   mochila: ['....bbbb....', '...b....b...', '..BBBBBBBB..', '.BbbbbbbbbB.', '.BbbbyybbbB.', '.BBBBYYBBBB.', '.BbbbbbbbbB.', '.BbBBBBBBbB.', '.BbbbbbbbbB.', '..BBBBBBBB..'],
   livro: ['............', '.rrrrr.rrrrr', '.rwwwwrwwwwr', '.rwkkwrwkkwr', '.rwwwwrwwwwr', '.rwkkwrwkkwr', '.rwwwwrwwwwr', '.rRRRRrRRRRr', '..yy........', '............'],
+  martelo: ['............', '..gggggggg..', '.gcccccccgg.', '.gccccccccg.', '.gggggggggg.', '.....bb.....', '..o..bb..o..', '.....bb.....', '.y...bB...y.', '.....BB.....'],
   cadeado: ['....gggg....', '...g....g...', '...g....g...', '...g....g...', '..yyyyyyyy..', '..yyyyyyyy..', '..yyykkyyy..', '..yyyykyyy..', '..YYYYYYYY..', '..YYYYYYYY..']
 };
 const ICONES = {};

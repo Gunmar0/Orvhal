@@ -1,5 +1,5 @@
 // criação, movimento e prêmio dos monstros
-const { MEIO, POR_MAPA, VISAO, BASES, livre, limitar, zonaDaBase, naBase } = require('./mapa');
+const { MEIO, POR_MAPA, VISAO, BASES, livre, limitar, zonaDaBase, naBase, naTregua } = require('./mapa');
 const { MAPAS, TIPOS, MASMORRAS, xpPara } = require('./regras');
 const { jogadores, mundo, enviar, chaveDe, vidaMax } = require('./estado');
 const { darXP, avancar } = require('./progresso');
@@ -9,6 +9,8 @@ const { largar } = require('./raros');
 const inventario = require('./inventario');
 const ajustes = require('./ajustes');
 const historia = require('./historia');
+const pontos = require('./pontos');
+const { cair } = require('./morte');
 const { MATERIAIS } = require('./regras');
 
 const perto = (mapa, x, y, d) => [...jogadores.values()].some(j => j.classe && j.mapa === mapa && Math.hypot(x - j.x, y - j.y) < d);
@@ -41,7 +43,7 @@ function premiar(m) {            // todos que bateram no monstro ganham
       if (!ganhos.has(c) && o.mapa === m.mapa && Math.abs(o.x - m.x) < VISAO && Math.abs(o.y - m.y) < VISAO) ganhos.set(c, 0.5);
   for (const [ws, parte] of ganhos) {
     const j = jogadores.get(ws), premio = TIPOS[m.tipo];
-    const fator = parte * (m.fator || 1), ouro = Math.ceil(premio.ouro * fator);   // chefes de masmorra pagam menos
+    const fator = parte * (m.fator || 1) * pontos.bonusDe(j), ouro = Math.ceil(premio.ouro * fator);   // chefes de masmorra pagam menos
     darXP(j, Math.ceil(premio.xp * fator));
     j.ficha.ouro += ouro;
     enviar(ws, { caiuOuro: { x: m.x, y: m.y, valor: ouro } });
@@ -85,7 +87,7 @@ function atualizarMonstro(m, i, dt) {
     return;
   }
   if (m.chefe) {                                 // chefes do campo e das Criptas
-    const perto = [...jogadores].filter(([, j]) => j.classe && j.mapa === m.mapa && !naBase(j.x, j.y) &&
+    const perto = [...jogadores].filter(([, j]) => j.classe && !j.morto && j.mapa === m.mapa && !naBase(j.x, j.y) &&
       Math.hypot(j.x - m.x, j.y - m.y) < (m.vida < m.max ? 320 : 240));
     habilidadesDoChefe(m, perto, dt);
     if (m.conjurando > 0) return;                // parado enquanto prepara o pisão
@@ -93,7 +95,7 @@ function atualizarMonstro(m, i, dt) {
   // escolhe o jogador mais próximo que pode ser perseguido
   let alvo = null, ws = null, dist = Infinity;
   for (const [c, j] of jogadores) {
-    if (!j.classe || j.mapa !== m.mapa || naBase(j.x, j.y)) continue;   // a base protege
+    if (!j.classe || j.morto || j.mapa !== m.mapa || naBase(j.x, j.y)) continue;   // a base protege
     const d = Math.hypot(j.x - m.x, j.y - m.y);
     const dentro = j.x >= m.qx && j.x < m.qx + MEIO && j.y >= m.qy && j.y < m.qy + MEIO;
     if (d < dist && ((dentro && d < 220) || (m.vida < m.max && d < 320))) { alvo = j; ws = c; dist = d; }
@@ -117,7 +119,7 @@ function atualizarMonstro(m, i, dt) {
 
 // na masmorra: perseguem o mais próximo, são mais rápidos, espectros atiram e o chefe explode o chão
 function atualizarNaSala(m, dt) {
-  const dentro = [...jogadores].filter(([, j]) => j.classe && j.mapa === m.mapa);
+  const dentro = [...jogadores].filter(([, j]) => j.classe && !j.morto && j.mapa === m.mapa);
   if (!dentro.length) return;
   const [ws, alvo] = dentro.sort(([, a], [, b]) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0];
   const dist = Math.hypot(alvo.x - m.x, alvo.y - m.y);
@@ -171,22 +173,23 @@ const vidaMaxDaSala = m => {      // na masmorra o dano acompanha a vida de quem
   return dentro.length ? dentro.reduce((s, j) => s + vidaMax(j), 0) / dentro.length / 100 : 1;
 };
 function habilidadesDoChefe(m, perto, dt) {
-  const poderes = CHEFES[m.sala ? 'masmorra' : MAPAS[m.mapa].chave] || CHEFES.cidadela;
-  const forca = m.sala ? vidaMaxDaSala(m) : MAPAS[m.mapa].forca;
+  const poderes = m.poderes || CHEFES[m.sala ? 'masmorra' : MAPAS[m.mapa].chave] || CHEFES.cidadela;
+  // o chefe semanal tira uma parte da vida de cada um; os outros têm a força do mapa
+  const base = m.mundial ? 0 : m.sala ? vidaMaxDaSala(m) : MAPAS[m.mapa].forca, forca = j => m.mundial ? vidaMax(j) / 100 : base;
   const pressa = m.vida < m.max * 0.4 ? 0.65 : 1;          // ferido, usa mais vezes
   m.conjurando = Math.max(0, (m.conjurando || 0) - dt);
 
   if (m.perigos) {                                        // área marcada: explode quando o aviso acaba
     if ((m.avisoArea -= dt) <= 0) {
-      const { raio, tipo } = poderes.area, dano = poderes.area.dano * forca;
+      const { raio, tipo } = poderes.area;
       for (const [ws, j] of perto)
-        if (m.perigos.some(p => Math.hypot(j.x - p.x, j.y - p.y) < raio)) ferir(ws, j, dano);
+        if (m.perigos.some(p => Math.hypot(j.x - p.x, j.y - p.y) < raio)) poderes.area.acertar ? poderes.area.acertar(ws, j) : ferir(ws, j, poderes.area.dano * forca(j));
       for (const p of m.perigos) mundo.efeitos.push({ x: p.x, y: p.y, raio, mapa: m.mapa, tipo });
       m.perigos = null;
     }
   } else if (perto.length && (m.proximaArea = (m.proximaArea ?? 4) - dt) <= 0) {
-    const { raio, aviso, espera, varios, tipo } = poderes.area;
-    if (tipo === 'pisao') { m.perigos = [{ x: m.x, y: m.y, raio }]; m.conjurando = aviso; }
+    const { raio, aviso, espera, varios, tipo, emVolta } = poderes.area;
+    if (tipo === 'pisao' || emVolta) { const c = poderes.area.centro || m; m.perigos = [{ x: c.x, y: c.y, raio, ...poderes.area.marca }]; m.conjurando = aviso; }
     else m.perigos = [...perto].sort(() => Math.random() - 0.5).slice(0, varios || 1).map(([, j]) => ({ x: j.x, y: j.y, raio }));
     m.avisoArea = aviso;
     m.proximaArea = espera * pressa;
@@ -194,11 +197,11 @@ function habilidadesDoChefe(m, perto, dt) {
 
   if (m.mira) {                                           // um jogador marcado
     const j = jogadores.get(m.mira.ws);
-    if (!j || j.mapa !== m.mapa || !j.classe) m.mira = null;
+    if (!j || j.morto || j.mapa !== m.mapa || !j.classe) m.mira = null;
     else {
       m.mira.x = j.x; m.mira.y = j.y;
       if ((m.mira.tempo -= dt) <= 0) {
-        const { tipo } = poderes.alvo, dano = poderes.alvo.dano * forca;
+        const { tipo } = poderes.alvo, dano = poderes.alvo.dano * forca(j);
         if (Math.hypot(j.x - m.x, j.y - m.y) < ALCANCE_ALVO && (m.sala || !naBase(j.x, j.y))) {
           mundo.efeitos.push({ x0: m.x, y0: m.y, x: j.x, y: j.y, mapa: m.mapa, tipo });
           ferir(m.mira.ws, j, dano);
@@ -222,24 +225,24 @@ function morder(m, alvo, ws, dist) {
 }
 
 function ferir(ws, j, dano) {
+  if (j.morto) return;           // já está no chão
   j.vida -= defesa(j, dano);
   if (j.vida > 0) return;
   if (j.mapa >= 10) return mundo.caiuNaMasmorra(ws, j);
-  j.caiu = true;
-  j.vida = vidaMax(j);          // morreu: perde 10% do nível em XP e volta à base
-  j.ficha.xp = Math.max(0, j.ficha.xp - Math.round(xpPara(j.ficha.nivel) * 0.1));
-  Object.assign(j, BASES[j.nacao]);
-  j.ignorar = Date.now() + 500;
+  j.caiu = true;                 // morreu: perde 10% do nível em XP (menos contra o chefe semanal)
+  const perdeu = naTregua(j) ? 0 : Math.min(j.ficha.xp, Math.round(xpPara(j.ficha.nivel) * 0.1));
+  j.ficha.xp -= perdeu;
   j.mudou.add(j.classe);
-  enviar(ws, { morreu: true });
+  cair(ws, j, { x: BASES[j.nacao].x, y: BASES[j.nacao].y }, { xp: perdeu });
 }
 
 // para o servidor não trabalhar à toa: só se mexe quem está perto de alguém (ou já em combate)
 function precisaAtualizar(m, porMapa) {
+  if (m.mundial) return false;                         // quem cuida dele é o src/mundial.js
   if (m.morto > 0 || m.sala) return true;              // contagem para renascer e masmorra
   const gente = porMapa.get(m.mapa);
   if (m.voltando || m.atacantes.size || m.vida < m.max) return true;
   return !!gente && (m.chefe || gente.some(j => Math.abs(j.x - m.x) < 1000 && Math.abs(j.y - m.y) < 1000));
 }
 
-module.exports = { esperaDoChefe, monstros, criar, premiar, atualizarMonstro, precisaAtualizar };
+module.exports = { morder, habilidadesDoChefe, esperaDoChefe, monstros, criar, premiar, atualizarMonstro, precisaAtualizar };

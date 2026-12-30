@@ -95,6 +95,15 @@ async function salvarHistoria(telegramId, { cap, etapa, feito }) {
   await banco.query('INSERT INTO historias VALUES ($1, $2, $3, $4) ON CONFLICT (telegram_id) DO UPDATE SET cap = $2, etapa = $3, feito = $4', [telegramId, cap, etapa, feito]);
 }
 
+// ranking das nações e chefe semanal (src/pontos.js e src/mundial.js)
+const tabelaPontos = banco ? pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS pontos_nacoes (semana TEXT, nacao TEXT, origem TEXT, pontos DOUBLE PRECISION NOT NULL, PRIMARY KEY (semana, nacao, origem))')) : Promise.resolve();
+tabelaPontos.catch(e => console.error('Tabela de pontos:', e.message));
+const tabelaMundial = banco ? pronto.then(async () => {
+  await banco.query('CREATE TABLE IF NOT EXISTS chefe_mundial (id TEXT PRIMARY KEY, estado TEXT NOT NULL, fim BIGINT NOT NULL, vida DOUBLE PRECISION, max DOUBLE PRECISION, resultado TEXT)');
+  await banco.query('CREATE TABLE IF NOT EXISTS chefe_dano (id TEXT, telegram_id BIGINT, nome TEXT, nacao TEXT, dano DOUBLE PRECISION, premio TEXT, pago BOOLEAN NOT NULL DEFAULT false, PRIMARY KEY (id, telegram_id))');
+}) : Promise.resolve();
+tabelaMundial.catch(e => console.error('Tabela do chefe semanal:', e.message));
+
 // o reset geral precisa esperar os salvamentos já começados, senão eles regravam dados antigos
 const emAndamento = new Set();
 let geracao = 0;                                     // aumenta a cada reset
@@ -107,9 +116,9 @@ async function zerarTudo() {
   geracao++;
   await Promise.allSettled([...emAndamento]);
   if (!banco) return;
-  await Promise.all([pronto, prontoNacao, tabelaMissoes, tabelaLiberados, tabelaDiarias, tabelaHistorias]);
+  await Promise.all([pronto, prontoNacao, tabelaMissoes, tabelaLiberados, tabelaDiarias, tabelaHistorias, tabelaPontos, tabelaMundial]);
   // um comando só: ou apaga tudo, ou não apaga nada
-  const tabelas = ['fichas', 'nacoes', 'missoes', 'liberados', 'diarias', 'historias', 'portais', 'ermos', 'cidadelas'];
+  const tabelas = ['fichas', 'nacoes', 'missoes', 'liberados', 'diarias', 'historias', 'portais', 'ermos', 'cidadelas', 'pontos_nacoes', 'chefe_mundial', 'chefe_dano'];
   await banco.query(`WITH ${tabelas.map(t => `apaga_${t} AS (DELETE FROM ${t})`).join(', ')} SELECT 1`);
   for (const chave of Object.keys(guardado)) delete guardado[chave];      // ranking
 }
@@ -192,4 +201,4 @@ async function escolherNacao(telegramId, nacao) {   // vale a primeira escolha
   return carregarNacao(telegramId);
 }
 
-module.exports = { ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarLiberados, carregarDiaria, salvarDiaria, carregarHistoria, salvarHistoria: (id, h) => acompanhar(salvarHistoria(id, h)), escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking, zerarTudo, geracao: () => geracao };
+module.exports = { tabelaPontos, tabelaMundial, acompanhar, ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarLiberados, carregarDiaria, salvarDiaria, carregarHistoria, salvarHistoria: (id, h) => acompanhar(salvarHistoria(id, h)), escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking, zerarTudo, geracao: () => geracao };

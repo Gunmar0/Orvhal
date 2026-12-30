@@ -1,5 +1,25 @@
 # Cinzas de Orvhal
 
+## Chefe semanal (Forjador da Corrente)
+- Aparece no altar da Chama, no Campo, todo sábado às 21h30, por até 30 minutos. Dia e hora mudam pelo bot: `/horamundial sabado 21:30`.
+- Números da luta e prêmios: começo de `src/mundial.js` (vida por participante, golpes, prêmio). Desenho, placar e janela: `public/js/40-mundial.js`.
+- Ataques em área: martelada, brasas, onda de choque (lança todos para fora da trégua, `LANCADO` em `src/mundial.js`) e, abaixo de metade da vida, a fornalha.
+- A força é parecida para todos os níveis. Perto dele há trégua entre as nações (`tregua`, em `src/mapa.js` e `40-mundial.js`) e quem cai não perde XP.
+- A luta e os prêmios ficam nas tabelas `chefe_mundial` e `chefe_dano`: se o servidor reiniciar, a luta continua; quem caiu da conexão recebe o prêmio ao voltar.
+- No Render gratuito, o servidor precisa estar acordado por volta de 21h25 para o aviso sair. Se acordar depois, o chefe ainda aparece até 22h.
+- Admin: `/mundial`, `/mundial teste 10`, `/mundial valendo 30`, `/mundial parar`, `/horamundial`, `/vidamundial`.
+
+## Morte
+Quem cai fica no lugar, fora do combate, e vê a tela de morte: **Voltar à base** (grátis). O botão **Reviver aqui** está desligado, reservado para o VIP com diamantes. Admin: `/reviver nick`.
+
+## Testar no PC
+- `npm start` e abra `http://localhost:3000`. Os comandos de admin são digitados no próprio terminal (ex.: `/mundial teste 10`).
+- Sem banco no PC, funcionam só `/ajuda`, `/online`, `/anunciar`, `/guerra`, `/chefes`, `/renascer` e `/mundial`; o progresso não é salvo.
+
+## Ranking das nações
+- Menu → Ranking → Nações. A semana vai de segunda a domingo. Pontos em `PONTOS`, no começo de `src/pontos.js`; ficam na tabela `pontos_nacoes`.
+- A nação campeã ganha +5% de XP e ouro dos monstros na semana seguinte (`/bonusnacao`, 0 desliga). `/pontosnacao` mostra ou ajusta.
+
 ## Chefe do Campo
 - Volta 5 minutos depois de cair, em um ponto sorteado do mapa. Mude com `/tempochefe minutos`; `/renascer campo` traz na hora.
 - A lápide e o contador ficam em `public/js/39-lapide.js`. Se o servidor reiniciar, o chefe volta na hora.

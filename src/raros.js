@@ -59,4 +59,4 @@ function resgatar(ws, j) {                       // devolve true se deu o prêmi
   return true;
 }
 
-module.exports = { DIAS, largar, forjar, situacao, resgatar };
+module.exports = { DO_CHEFE, CHANCES, DIAS, largar, forjar, situacao, resgatar };

@@ -1,5 +1,6 @@
 // masmorra: cada grupo luta numa sala só sua, em 5 fases
 const { MEIO, SALA, PORTAL_MASMORRA } = require('./mapa');
+const { cair } = require('./morte');
 const { jogadores, mundo, enviar, chaveDe, vidaMax } = require('./estado');
 const { monstros } = require('./monstros');
 const { companheiros } = require('./grupo');
@@ -40,7 +41,7 @@ function mandar(j, mapa, lugar) {
 }
 
 function entrar(ws, j) {             // devolve o motivo, se não der
-  if (!j.classe || j.mapa >= 10) return null;
+  if (!j.classe || j.morto || j.mapa >= 10) return null;
   const d = MASMORRAS.find(d => d.mapa === j.mapa);
   if (!d || Math.hypot(j.x - PORTAL_MASMORRA.x, j.y - PORTAL_MASMORRA.y) > 90)
     return 'Vá até um portal verde, no centro do mapa';
@@ -65,20 +66,16 @@ function sair(ws, j) {
   if (!sala) return;
   sala.dentro.delete(ws);
   mandar(j, sala.d.mapa, SAIDA);
+  j.morto = null;
   j.vida = vidaMax(j);
 }
 
 mundo.caiuNaMasmorra = (ws, j) => {  // chamada quando alguém é derrotado lá dentro
   const sala = salas.get(j.mapa);
-  j.vida = vidaMax(j);
   if (sala && sala.vidas > 0) {
     sala.vidas--;
-    mandar(j, j.mapa, ENTRADA);
-    enviar(ws, { morreu: true, recado: `Você caiu! Restam ${sala.vidas} vidas ao grupo` });
-  } else {
-    sair(ws, j);
-    enviar(ws, { recado: 'Acabaram as vidas. O grupo foi expulso da masmorra' });
-  }
+    cair(ws, j, { x: ENTRADA.x, y: ENTRADA.y }, { texto: `Restam ${sala.vidas} vidas ao grupo.`, botao: 'Voltar à entrada' });
+  } else cair(ws, j, { sair: true }, { texto: 'Acabaram as vidas do grupo.', botao: 'Sair da masmorra' });
 };
 
 function criarFase(sala) {

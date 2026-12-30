@@ -4,6 +4,7 @@ const { jogadores, enviar, chaveDe } = require('./estado');
 const { darXP } = require('./progresso');
 const { monstros, criar } = require('./monstros');
 const { avisarGuerra } = require('./aviso');
+const nacoes = require('./pontos');
 
 // ---------- ajuste aqui ----------
 const HORA = 21, MINUTO = 0;       // horário de Brasília
@@ -69,7 +70,7 @@ function cuidarDaChama(dt) {
     return;
   }
   for (const j of jogadores.values()) {
-    if (!j.classe || j.mapa !== 0 || !naChama(j)) { j.pegando = 0; continue; }
+    if (!j.classe || j.morto || j.mapa !== 0 || !naChama(j)) { j.pegando = 0; continue; }
     j.pegando = (j.pegando || 0) + dt;
     if (j.pegando >= PEGAR) {
       soltar();
@@ -101,6 +102,9 @@ function terminar() {
   const [a, b] = [Math.floor(pontos.brasa), Math.floor(pontos.pacto)];
   const vencedor = a > b ? 'brasa' : b > a ? 'pacto' : null;
   const houveRival = ['brasa', 'pacto'].every(n => [...quem.values()].some(p => p.nacao === n));
+  if (quem.size && !String(guerra.id).startsWith('teste')) {      // ranking das nações (guerra de teste não vale)
+    for (const n of vencedor ? [vencedor] : ['brasa', 'pacto']) nacoes.somar(n, 'guerra', vencedor && houveRival ? nacoes.PONTOS.guerra : nacoes.PONTOS.guerraEmpate);
+  }
   for (const [ws, j] of jogadores) {
     const p = quem.get(chaveDe(j));
     if (!p || !j.ficha || (p.tempo < PARTICIPAR && !p.abates && !p.entregas)) continue;
@@ -127,7 +131,7 @@ function atualizarGuerra(dt) {
   if (!guerra) comecar(a.id);
   const dentro = { brasa: 0, pacto: 0 };
   for (const j of jogadores.values()) {
-    if (!j.classe || j.mapa !== 0 || !naChama(j)) continue;
+    if (!j.classe || j.morto || j.mapa !== 0 || !naChama(j)) continue;
     dentro[j.nacao]++;
     participante(j).tempo += dt;
   }

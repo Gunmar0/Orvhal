@@ -9,6 +9,14 @@
 </head>
 <body>
 <canvas id="tela"></canvas>
+<div id="telaMorte" hidden>
+  <div class="caixaMorte">
+    <h2>Você caiu</h2>
+    <div id="textoMorte"></div>
+    <button id="reviver" disabled>💎 Reviver aqui<small>Em breve: VIP, com diamantes</small></button>
+    <button id="voltarBase">Voltar à base<small>Grátis</small></button>
+  </div>
+</div>
 <p>Chegue perto dos Cinzentos para atacar</p>
 <div id="mensagens"></div>
 <button id="abrirLoja" hidden>Loja</button>
@@ -52,6 +60,7 @@
   <button id="abrirGrupo">Grupo</button>
   <button id="abrirMasmorra">Masmorra</button>
   <button id="abrirGuerra">Guerra</button>
+  <button id="abrirMundial">Chefe semanal</button>
   <button id="abrirItens">Equipamentos</button>
   <button id="abrirMochila">Mochila</button>
   <button id="abrirDiaria">Diária</button>
@@ -77,7 +86,7 @@
 </div>
 <div id="ranking" hidden>
   <h2>Heróis de Orvhal</h2>
-  <div class="filtros"><button data-filtro="todos">Todos</button><button data-filtro="brasa">Brasa</button><button data-filtro="pacto">Cinzas</button></div>
+  <div class="filtros"><button data-filtro="todos">Todos</button><button data-filtro="brasa">Brasa</button><button data-filtro="pacto">Cinzas</button><button data-filtro="nacoes">Nações</button></div>
   <ol id="listaRanking"></ol>
   <button id="fecharRanking">Fechar</button>
 </div>
@@ -125,6 +134,14 @@
   <button id="fecharMasmorra">Fechar</button>
 </div>
 <div id="guerraPlacar" hidden></div>
+<div id="mundialPlacar" hidden><i id="mundialVida"></i><span id="mundialTexto"></span></div>
+<div id="janelaMundial" hidden>
+  <canvas id="retratoMundial" width="176" height="120"></canvas>
+  <b id="quandoMundial"></b>
+  <p>O <b>Forjador da Corrente</b> sobe ao altar da Chama, ao norte da cripta do Campo, para refazer os elos que você quebrou. As duas nações têm até <b>30 minutos</b> para derrubá-lo. Perto dele há trégua: ninguém fere ninguém, e quem cai não perde XP.</p>
+  <p>A força é parecida para todos os níveis, então todo mundo ajuda. Saia dos círculos vermelhos! A onda de choque lança todos para fora da trégua, onde a nação rival pode atacar. Quem acertar uns 20 golpes ou mais ganha ouro, fragmentos, XP, poções e um item garantido. A nação que mais o ferir ganha 30% a mais.</p>
+  <div id="ultimoMundial"></div>
+</div>
 <div id="janelaGuerra" hidden>
   <p>Todo dia às <b>21h</b> (Brasília), por 15 minutos, as nações disputam a <b>Chama de Orvhal</b>, ao norte da cripta. A nação com mais heróis perto da Chama ganha 1 ponto a cada 5 segundos, e cada rival derrubado vale 5. Fique 30 segundos vivo na área para <b>pegar a Chama</b> e leve-a até a base da sua nação: vale 10 pontos. Se cair no caminho, ela volta ao altar. Para ganhar prêmio, fique 60 segundos na Chama, derrube 1 rival ou entregue a Chama: vitória 300 ouro, 200 XP e 2 poções; derrota 100 ouro e 50 XP. Esteja no jogo quando a guerra acabar.</p>
 </div>
@@ -219,5 +236,7 @@
 <script src="js/37-personagens.js"></script>
 <script src="js/38-historia.js"></script>
 <script src="js/39-lapide.js"></script>
+<script src="js/40-mundial.js"></script>
+<script src="js/41-morte.js"></script>
 </body>
 </html>

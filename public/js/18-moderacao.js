@@ -59,6 +59,7 @@ function desenharChat() {
     historico.scrollTop = historico.scrollHeight;
   }
   document.getElementById('escrever').hidden = canal === 'privado' && !privadoCom;
+  document.getElementById('desbloquear').hidden = canal !== 'privado';   // só na aba Privado, para sobrar espaço
 }
 function abrirCanal(nome) {
   canal = nome;

@@ -21,7 +21,7 @@ function pegarItens(dt) {
   mundo.itens = mundo.itens.filter(i => {
     if ((i.tempo -= dt) <= 0) return false;       // some após 1 minuto
     for (const [ws, j] of jogadores) {
-      if (!j.classe || j.mapa !== i.mapa || Math.hypot(i.x - j.x, i.y - j.y) > (i.tipo === 'bau' ? 52 : 28)) continue;
+      if (!j.classe || j.morto || j.mapa !== i.mapa || Math.hypot(i.x - j.x, i.y - j.y) > (i.tipo === 'bau' ? 52 : 28)) continue;
       if (i.tipo === 'bau') {
         if (i.donos.delete(chaveDe(j))) abrirBau(ws, j, i.mapa);
         if (!i.donos.size) return false;
