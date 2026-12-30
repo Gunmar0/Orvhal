@@ -13,6 +13,7 @@ const historia = require('./historia');
 const mundial = require('./mundial');
 const pontos = require('./pontos');
 const backup = require('./backup');
+const ritmo = require('./ritmo');
 const { POR_MAPA, BASES, BLOCO, TAMANHO, livre } = require('./mapa');
 const { monstros, criar } = require('./monstros');
 const { MAPAS, NIVEL_MAX, PECAS, MOCHILA, FAIXAS, MATERIAIS, faixaDe, totalDaFaixa, CONJUNTOS, nomeItem } = require('./regras');
@@ -547,6 +548,18 @@ const COMANDOS = {
   backup: { grupo: 'Consultar', uso: '', texto: 'recebe uma cópia do progresso de todos', async fazer(args, ctx) {
     return await enviarBackup(ctx, 'backup-orvhal') ? backup.AVISO : 'Não consegui enviar o arquivo.';
   } },
+  ritmo: { grupo: 'Eventos', uso: '[horas]', texto: 'mostra ou muda quantas horas leva até o nível 50', async fazer([valor]) {
+    if (valor !== undefined) {
+      const horas = inteiro(valor, ritmo.MINIMO, 300);
+      if (zerando) return 'Já há um reset ou uma restauração em andamento.';
+      zerando = true;                      // todos saem salvos, o XP é ajustado e o jogo abre de novo
+      try {
+        await esvaziar('O ritmo do jogo mudou. Abra o jogo de novo.');
+        await (banco.ativo ? banco.trocarTudo(pedir => ritmo.mudar(horas, pedir)) : ritmo.mudar(horas));
+      } finally { zerando = false; }
+    }
+    return `Ritmo: cerca de ${ajustes.valores.horasNivelMax} horas de caça até o nível 50 (guerreiro; o mago leva cerca de um terço a mais). Até o nível 10 nada muda.\nXP para subir: nível 10: ${ritmo.xpPara(10)}, nível 25: ${ritmo.xpPara(25)}, nível 49: ${ritmo.xpPara(49)}.${valor !== undefined ? '\nTodos continuam no mesmo nível e com a barra de XP na mesma porcentagem.' : '\nMudar tira todos do jogo por um instante.'}`;
+  } },
   backupauto: { grupo: 'Consultar', uso: '[ligar|desligar]', texto: 'mostra ou muda o backup automático de cada dia', async fazer([acao]) {
     if (acao !== undefined) {
       if (!['ligar', 'desligar'].includes(acao)) throw new Uso('Use ligar ou desligar.');
@@ -570,7 +583,9 @@ const COMANDOS = {
       try { await backup.aplicar(copia); } catch (e) { console.error('Restaurar:', e.message); return 'A restauração falhou e NADA mudou. O progresso continua como estava.'; }
       grupos.limpar();
       mundo.itens = [];
-      await Promise.all([ajustes.recarregar(), moderacao.recarregar(), pontos.recarregar(), mundial.recarregar()]);
+      await ajustes.recarregar();
+      await ritmo.conferir();
+      await Promise.all([moderacao.recarregar(), pontos.recarregar(), mundial.recarregar()]);
     } finally { zerando = false; }
     return `✅ Progresso restaurado: ${backup.gente(copia)} jogador(es), como em ${new Date(copia.feitoEm).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}. O backup de antes está acima, caso queira voltar atrás.`;
   } },

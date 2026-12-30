@@ -1,6 +1,7 @@
 // experiência, missões e portal
-const { MAPAS, MISSOES, NIVEL_MAX, xpPara, hoje, missoesNovas } = require('./regras');
+const { MAPAS, MISSOES, NIVEL_MAX, hoje, missoesNovas } = require('./regras');
 const { enviar, vidaMax } = require('./estado');
+const { xpPara } = require('./ritmo');
 const pontos = require('./pontos');
 
 // abre o portal de cada mapa cujas missões foram feitas; vale para sempre

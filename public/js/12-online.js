@@ -48,12 +48,12 @@ function receber(m) {
   }
   if (!classe) return;
   if (m.eu && m.eu.classe === classe) {          // o servidor manda a sua ficha
-    const { nivel, xp, arma, pocoes, vida, vidaMax, ouro, armadura } = m.eu;
+    const { nivel, xp, arma, pocoes, vida, vidaMax, ouro, armadura, xpMeta } = m.eu;
     if (aviso.tempo > 0 && aviso.texto.startsWith('Baú')) status.sinc = false;   // não cobre o aviso do baú
     if (status.sinc && pocoes > status.pocoes) aviso = { texto: 'Você pegou uma poção', tempo: 2 };
     if (status.sinc && arma > status.arma) aviso = { texto: `Sua arma melhorou: +${arma}`, tempo: 2 };
     status.sinc = true;
-    Object.assign(status, { nivel, xp, arma, pocoes, vida, vidaMax, ouro, armadura });
+    Object.assign(status, { nivel, xp, arma, pocoes, vida, vidaMax, ouro, armadura, xpMeta });
     mostrarPocoes();
   }
   if (m.corrigir) { heroi.x = m.corrigir.x; heroi.y = m.corrigir.y; }

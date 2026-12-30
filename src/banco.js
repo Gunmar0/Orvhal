@@ -245,4 +245,4 @@ async function escolherNacao(telegramId, nacao) {   // vale a primeira escolha
   return carregarNacao(telegramId);
 }
 
-module.exports = { trocarTudo, preparar, faltaPreparar, esperarPreparo, esperarGravacao, tabelaPontos, tabelaMundial, acompanhar, ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarLiberados, carregarDiaria, salvarDiaria, carregarHistoria, salvarHistoria: (id, h) => acompanhar(salvarHistoria(id, h)), escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking, zerarTudo, geracao: () => geracao };
+module.exports = { pronto, trocarTudo, preparar, faltaPreparar, esperarPreparo, esperarGravacao, tabelaPontos, tabelaMundial, acompanhar, ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarLiberados, carregarDiaria, salvarDiaria, carregarHistoria, salvarHistoria: (id, h) => acompanhar(salvarHistoria(id, h)), escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking, zerarTudo, geracao: () => geracao };

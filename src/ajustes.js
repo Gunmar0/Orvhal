@@ -7,6 +7,7 @@ const valores = { chanceConjunto: 2,           // % de cair peça de conjunto ao
   vidaMundial: 100,                            // % da vida do chefe semanal
   bonusNacao: 5,                               // % a mais de XP e ouro para a nação campeã da semana
   protecao: 10,                                // até este nível os rivais não atacam (0 desliga)
+  horasNivelMax: 0,                            // horas até o nível 50 (0 = ainda não escolhido, src/ritmo.js)
   backupAuto: 1,                               // 1 = manda um backup por dia para o dono
   visitantes: 0 };                             // 1 = deixa entrar pelo navegador, sem conta do Telegram
 const PADRAO = { ...valores };
@@ -22,4 +23,4 @@ async function guardar(chave, valor) {
   await banco.consultar('INSERT INTO ajustes VALUES ($1, $2) ON CONFLICT (chave) DO UPDATE SET valor = $2', [chave, valor]);
   valores[chave] = valor;
 }
-module.exports = { valores, guardar, recarregar };
+module.exports = { tabela, valores, guardar, recarregar };

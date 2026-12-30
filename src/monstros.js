@@ -229,7 +229,7 @@ function ferir(ws, j, dano) {
   j.vida -= defesa(j, dano);
   if (j.vida > 0) return;
   if (j.mapa >= 10) return mundo.caiuNaMasmorra(ws, j);
-  j.caiu = true;                 // morreu: perde 10% do nível em XP (menos contra o chefe semanal)
+  j.caiu = true;                 // morreu: perde 10% do nível em XP, sem contar o aumento do /ritmo (menos contra o chefe semanal)
   const perdeu = naTregua(j) ? 0 : Math.min(j.ficha.xp, Math.round(xpPara(j.ficha.nivel) * 0.1));
   j.ficha.xp -= perdeu;
   j.mudou.add(j.classe);

@@ -19,6 +19,9 @@ Quem cai fica no lugar, fora do combate, e vê a tela de morte: **Voltar à base
 - O login do Telegram vale 24 h. Depois disso, a tela pede para abrir o jogo de novo, em vez de entrar como visitante.
 - Admin: `/saude` mostra o banco, o tempo ligado e quem tentou andar rápido demais.
 
+## Ritmo até o nível 50
+- `/ritmo` mostra e `/ritmo 60` muda as horas estimadas de caça até o nível 50 (7 a 300). Começa em 60. O nível e a porcentagem da barra de cada jogador não mudam. Código: `src/ritmo.js`.
+
 ## Backup e restauração
 - Uma vez por dia, na primeira vez em que o servidor está acordado, o bot manda ao dono o arquivo de backup. `/backupauto desligar` para.
 - Para restaurar: envie o arquivo .json ao bot, confira o resumo e mande `/restaurar código`. Antes de trocar, o bot manda um backup do estado atual. Ou tudo volta, ou nada muda.

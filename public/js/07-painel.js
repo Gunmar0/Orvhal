@@ -16,7 +16,7 @@ function desenharMinimapa() {          // só a sua base, o portal da masmorra e
 const el = id => document.getElementById(id);
 function texto(id, valor) { const e = el(id); if (e.textContent !== valor) e.textContent = valor; }
 function atualizarHUD() {
-  const meta = DADOS.xpPara(status.nivel), noMaximo = status.nivel >= DADOS.NIVEL_MAX;
+  const meta = status.xpMeta || DADOS.xpPara(status.nivel), noMaximo = status.nivel >= DADOS.NIVEL_MAX;
   const vidaTotal = status.vidaMax || 100;
   const nomeClasse = classe === 'mago' ? 'Mago' : classe ? 'Guerreiro' : '';
   texto('titulo', `Nível ${status.nivel} ${nomeClasse}`);

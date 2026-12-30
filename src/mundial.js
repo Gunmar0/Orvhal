@@ -1,6 +1,7 @@
 // chefe semanal do mundo: o Forjador da Corrente aparece no altar da Chama, no Campo, e as duas nações lutam contra ele
 const { ARENA, MEIO, dist, naTregua, livre } = require('./mapa');
-const { MAPAS, TIPOS, PECAS, FRAGMENTOS_DESMONTE, xpPara, nomeItem, hoje } = require('./regras');
+const { MAPAS, TIPOS, PECAS, FRAGMENTOS_DESMONTE, nomeItem, hoje } = require('./regras');
+const { xpPara } = require('./ritmo');
 const { jogadores, enviar, chaveDe, vidaMax } = require('./estado');
 const { monstros, criar, morder, habilidadesDoChefe } = require('./monstros');
 const { darXP, avancar } = require('./progresso');
