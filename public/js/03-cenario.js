@@ -94,9 +94,7 @@ function desenhar() {
   desenharArvores(camX, camY);
   if (masmorra) desenharSala(camX, camY);
   if (!mapa && !masmorra) desenharCripta(CENTRO - camX, CENTRO - camY);
-  const x = tela.width / 2, y = tela.height / 2;
   desenharChefes(camX, camY);                  // antes dos heróis: o chefe é grande e não pode tapar ninguém
-  animado('eu', classe === 'mago' ? 'mago' : 'guerreiro', x, y - 4, heroi.x, heroi.y);
 }
 
 // árvores dos mapas, desenhadas por cima do chão

@@ -96,16 +96,27 @@ function desenharMonstros() {
     const x = Math.round(i.x - camX), y = Math.round(i.y - camY);
     sprite(i.tipo, x, y);
   }
+  // de cima para baixo: quem está mais embaixo na tela fica na frente, e a árvore cobre quem está atrás dela
+  const fila = [{ y: heroi.y, pintar: () =>
+    animado('eu', classe === 'mago' ? 'mago' : 'guerreiro', tela.width / 2, tela.height / 2 - 4, heroi.x, heroi.y) }];
   for (const [n, m] of monstros.entries()) {
-    if (m.morto > 0) continue;
+    if (m.morto > 0 || m.chefe) continue;      // o chefe já foi desenhado em desenharChefes
+    fila.push({ y: m.y, pintar: () =>
+      animado('m' + (m.id ?? n), m.tipo || 'cinzento', Math.round(m.x - camX), Math.round(m.y - camY), m.x, m.y, 3, m.bote) });
+  }
+  for (const j of outros) fila.push({ y: j.y, pintar: () =>
+    animado('j' + j.id, j.classe === 'mago' ? 'mago' : 'guerreiro', Math.round(j.x - camX), Math.round(j.y - camY) - 4, j.x, j.y) });
+  if (typeof arvoresNaFrente === 'function') fila.push(...arvoresNaFrente([heroi, ...outros, ...monstros.filter(m => !(m.morto > 0))]));
+  fila.sort((a, b) => a.y - b.y).forEach(f => f.pintar());
+
+  // barras de vida e nomes por cima de tudo
+  for (const m of monstros) {
+    if (m.morto > 0 || m.chefe) continue;
     const x = Math.round(m.x - camX), y = Math.round(m.y - camY);
-    if (m.chefe) continue;                     // já desenhado em desenharChefes
-    animado('m' + (m.id ?? n), m.tipo || 'cinzento', x, y, m.x, m.y, 3, m.bote);
     caixa('#c0392b', x - 14, y - (ALTO_BARRA[m.tipo || 'cinzento'] || 20), 28 * m.vida / m.max, 4);
   }
   for (const j of outros) {
     const x = Math.round(j.x - camX), y = Math.round(j.y - camY);
-    animado('j' + j.id, j.classe === 'mago' ? 'mago' : 'guerreiro', x, y - 4, j.x, j.y);
     ctx.fillStyle = BASES[j.nacao] ? BASES[j.nacao].cor : '#fff';
     ctx.font = '13px serif';
     ctx.fillText(j.nome, x - ctx.measureText(j.nome).width / 2, y - 46);

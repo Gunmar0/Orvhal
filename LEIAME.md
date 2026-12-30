@@ -67,6 +67,7 @@ Quem cai fica no lugar, fora do combate, e vê a tela de morte: **Voltar à base
 
 ## Objetos do Campo
 - `public/campo.png`: duas árvores, a pedra e a flor (4 desenhos de 54 x 65). O balanço do vento e as folhas caindo estão em `CAMPO`, `VENTO` e `folhasNoVento`, em `public/js/21-visual.js`. É só visual: o que bloqueia o caminho não muda.
+- Em todos os mapas, a árvore cobre quem está atrás dela (herói, jogadores, monstros e chefes) e fica meio transparente ali: `arvoresNaFrente` e `ARVORE_CLARA`, em `public/js/21-visual.js`. A ordem dos desenhos está em `desenharMonstros`, em `public/js/06-desenho-mundo.js`.
 
 ## Heróis animados
 - Uma imagem por classe e nação: `public/guerreiro-brasa.png`, `guerreiro-pacto.png`, `mago-brasa.png` e `mago-pacto.png`. O Pacto usa o mesmo desenho da Brasa com outras cores.

@@ -93,6 +93,11 @@ function pintarCampo(img, x, y) {               // x, y: o meio da base, no chã
   const { l, a, escala } = CAMPO;
   ctx.drawImage(img, Math.round(x - l * escala / 2), Math.round(y - a * escala), l * escala, a * escala);
 }
+function pintarArvore(c, l, camX, camY) {
+  if (!mapa && CAMPO.arvores) return pintarCampo(CAMPO.arvores[(c + (l >> 1)) % 2][balanco(c, l)], c * BLOCO + 24 - camX, l * BLOCO + 50 - camY);
+  const nome = (DADOS.MAPAS[mapa] || DADOS.MAPAS[0]).arvore;
+  ctx.drawImage({ arvore: arvoreViva, arvore_seca: arvoreSeca }[nome] || IMAGENS[nome], c * BLOCO - 15 - camX, l * BLOCO - 50 - camY, 78, 96);
+}
 function folhasNoVento(c, l, x, y) {            // de vez em quando uma folha se solta da árvore e cai
   const t = (performance.now() / 6000 + (c * 7 + l * 3) % 10 / 10) % 1;
   if (t > 0.5) return;
@@ -115,16 +120,34 @@ desenharArvores = (camX, camY) => {
       ctx.drawImage(e, c * BLOCO + 6 + (c * 7) % 14 - camX, l * BLOCO + 8 + (l * 5) % 16 - camY, e.width * 3, e.height * 3);
     }
   }
-  const nomeArvore = (DADOS.MAPAS[mapa] || DADOS.MAPAS[0]).arvore;
-  const arvore = { arvore: arvoreViva, arvore_seca: arvoreSeca }[nomeArvore] || IMAGENS[nomeArvore];
   for (let l = l0; l <= l1; l++) for (let c = c0; c <= c1; c++)        // de cima para baixo, para se sobreporem certo
     if (temArvore(c, l)) {
-      if (!noCampo) { ctx.drawImage(arvore, c * BLOCO - 15 - camX, l * BLOCO - 50 - camY, 78, 96); continue; }
-      const x = c * BLOCO + 24 - camX, y = l * BLOCO + 50 - camY;
-      pintarCampo(CAMPO.arvores[(c + (l >> 1)) % 2][balanco(c, l)], x, y);
-      folhasNoVento(c, l, x, y);
+      pintarArvore(c, l, camX, camY);
+      if (noCampo) folhasNoVento(c, l, c * BLOCO + 24 - camX, l * BLOCO + 50 - camY);
     }
 };
+// as árvores que cobrem alguém são pintadas de novo por cima, meio transparentes, para ele não sumir
+const ARVORE_CLARA = 0.7;                       // 1 = esconde de vez quem está atrás; menor = mostra mais
+function arvoresNaFrente(seres) {
+  if (masmorra) return [];
+  const camX = Math.round(heroi.x - tela.width / 2), camY = Math.round(heroi.y - tela.height / 2), achadas = new Map();
+  for (const s of seres) {
+    if (Math.abs(s.x - heroi.x) > tela.width / 2 + 100 || Math.abs(s.y - heroi.y) > tela.height / 2 + 150) continue;
+    const c0 = Math.floor(s.x / BLOCO), l0 = Math.floor((s.y + 24) / BLOCO);
+    for (let l = l0; l <= l0 + 2; l++) for (let c = c0 - 2; c <= c0 + 2; c++) {
+      const base = l * BLOCO + 24;              // o tronco: quem está acima desta linha está atrás da árvore
+      if (s.y >= base || !temArvore(c, l) || achadas.has(c + ',' + l)) continue;
+      achadas.set(c + ',' + l, { y: base, pintar: () => {
+        ctx.save();
+        ctx.globalAlpha = ARVORE_CLARA;
+        ctx.imageSmoothingEnabled = false;
+        pintarArvore(c, l, camX, camY);
+        ctx.restore();
+      } });
+    }
+  }
+  return [...achadas.values()];
+}
 
 // ---------- bases: portaria de pedra com a cor da nação e tenda do mercador ----------
 function portaria(cor, clara) {                // 44 x 52; o vão do portal fica no meio
