@@ -17,7 +17,12 @@ function darXP(j, xp) {
   const f = j.ficha;
   if (f.nivel >= NIVEL_MAX) return;
   f.xp += xp;
-  if (f.xp >= xpPara(f.nivel)) { f.xp = 0; f.nivel++; j.vida = vidaMax(j); }
+  while (f.nivel < NIVEL_MAX && f.xp >= xpPara(f.nivel)) {      // o que sobra vale para o próximo nível
+    f.xp -= xpPara(f.nivel);
+    f.nivel++;
+    j.vida = vidaMax(j);
+  }
+  if (f.nivel >= NIVEL_MAX) f.xp = 0;
   j.mudou.add(j.classe);
 }
 
