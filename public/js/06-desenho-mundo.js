@@ -113,14 +113,7 @@ function desenharMonstros() {
     caixa('#000', x - 18, y - 64, 36, 4);
     caixa('#c0392b', x - 18, y - 64, 36 * j.vida / 100, 4);
   }
-  for (const g of golpes) {
-    if (g.fim < performance.now() || g.mago) continue;   // o mago usa a bola de fogo (35-herois.js)
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(g.x - camX, g.y - camY, 20, -1, 1);     // corte de espada
-    ctx.stroke();
-  }
+  // o corte da espada e a bola de fogo são desenhados em 35-herois.js
   if (typeof desenharDisparos === 'function') desenharDisparos(camX, camY);
   desenharEfeitos(camX, camY);
   desenharMoedas(camX, camY);

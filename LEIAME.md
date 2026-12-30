@@ -66,9 +66,9 @@ Quem cai fica no lugar, fora do combate, e vê a tela de morte: **Voltar à base
 - Chefes têm 1/4 a mais que a altura do herói: `ALTURA_CHEFE`, em `public/js/06-desenho-mundo.js`. É só visual.
 
 ## Heróis animados
-- Os quadros de andar e atacar estão em `public/js/35-herois.js` (cores por nação em `CORES_NACAO`).
-- O guerreiro é desenhado por código. O mago usa as imagens `public/mago-*.png` (ataque e caminhada, uma de cada por nação).
-- Mago: tamanho em `MAGO_ESCALA`, velocidade dos passos em `TEMPO_PASSO_MAGO`, bola de fogo em `DISPARO_EM` e `VOO_DISPARO`, no mesmo arquivo.
+- Uma imagem por classe e nação: `public/guerreiro-brasa.png`, `guerreiro-pacto.png`, `mago-brasa.png` e `mago-pacto.png`. O Pacto usa o mesmo desenho da Brasa com outras cores.
+- Cada imagem tem 8 colunas e 5 linhas: andando, parado, atacando parado, só o corpo atacando e só as pernas andando.
+- Em `public/js/35-herois.js`: tamanho dos quadros e tempo do golpe em `ARTE_NOVA`, velocidade dos passos em `TEMPO_PASSO`, bola de fogo em `DISPARO_EM` e `VOO_DISPARO`. O desenho por código só aparece enquanto a imagem carrega.
 
 ## Onde mexer
 | Quero mudar... | Arquivo |

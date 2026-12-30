@@ -27,7 +27,7 @@ const QUADROS_HEROI = {
     ["................A","..........AAAAAARA",".........ARRRRRRRA","..........AARRRRRRA","............ARRRRRA","............ARRRGGRA","...........ARRRRGGRA","...........ARRRRRRRRAA","..........ARGGGGGGGGGGAA",".........ARRRRRRRRRRRRRRA","..........AAATTIIIIIIAAA","............ATTAIIAIIA..AAA","............ATTAIIAIIA.AFEFA","............AEEEEEEEEEAYFFFZ.LL","............AECCEEEEEEAYSaSZ.LLX","...........AVACCEEEEAA.AAaA...X","...........AVAEEEEEARAAUUUA","..........AVVAEEEEARRRAAUA","..........AVVVAEEARRRIIIA","..........AVVVVAEEAARIIIA","..........AVVVVAEEEAAIIIA",".........AVVVVRRAEAAUAAA",".........AVGGGGGGAAUUUAA",".........AVVVVRRGRRAUARA",".........AVVVVRRGRRRARRA","........AVVVVVRRGRRRRRRRA","........AVVVVVRRGRRRRRRRA","........AAAAAAAAAAAAAAAAA","........AJJJJA.....AJJJJA",".........AAAA.......AAAA"]
   ]
 };
-const ESCALA_HEROI = 2, TEMPO_ATAQUE = 360;
+const ESCALA_HEROI = 2;
 const quadrosProntos = {};                      // desenha cada quadro uma vez só
 function quadrosDe(nome, lado) {
   const chave = nome + lado;
@@ -47,22 +47,27 @@ function quadrosDe(nome, lado) {
   return quadrosProntos[chave];
 }
 
-// Mago: arte nova (16 quadros de ataque em uma tira). Enquanto a imagem carrega, usa o desenho antigo.
-const FOLHA_MAGO = { brasa: new Image(), pacto: new Image() };
-FOLHA_MAGO.brasa.src = 'mago-brasa.png';
-FOLHA_MAGO.pacto.src = 'mago-pacto.png';
-const PASSOS_MAGO = { brasa: new Image(), pacto: new Image() };   // tira de passos (o jogo conta os quadros sozinho)
-PASSOS_MAGO.brasa.src = 'mago-brasa-andar.png';
-PASSOS_MAGO.pacto.src = 'mago-pacto-andar.png';
-const MAGO_LARGURA = 131, MAGO_ALTURA = 115, MAGO_PE_X = 54, MAGO_PE_Y = 113;   // pés dentro do quadro
-const MAGO_ESCALA = 0.65;                       // aumente para o mago ficar maior
-const TEMPO_ATAQUE_MAGO = 600;                  // o mago ataca a cada 900 ms
+// Arte nova: uma imagem por classe e nação (guerreiro-brasa.png, mago-pacto.png...). Enquanto ela carrega, usa o desenho antigo.
+// Cada imagem tem 8 colunas e 5 linhas: 0 andando, 1 parado (4 quadros), 2 atacando parado,
+// 3 só o corpo atacando e 4 só as pernas andando (3 por cima de 4 = atacar sem parar de andar).
+// l e a: tamanho do quadro. x e y: onde ficam os pés dentro dele. ataque: até que ms cada quadro do golpe fica na tela.
+const ARTE_NOVA = {
+  guerreiro: { l: 102, a: 72, x: 45, y: 67, ataque: [45, 115, 145, 180, 215, 290, 370, 480] },     // ataca a cada 600 ms
+  mago: { l: 112, a: 74, x: 38, y: 70, ataque: [50, 100, 150, 230, 350, 450, 530, 600] }          // ataca a cada 900 ms
+};
+for (const [nome, arte] of Object.entries(ARTE_NOVA)) {
+  arte.tempo = arte.ataque[arte.ataque.length - 1];
+  for (const lado of ['brasa', 'pacto']) {
+    arte[lado] = new Image();
+    arte[lado].src = `${nome}-${lado}.png`;
+  }
+}
+const TEMPO_PASSO = 80, TEMPO_PARADO = 280;     // ms por quadro: maior = mais devagar
 const DISPARO_EM = 150, VOO_DISPARO = 160;      // ms: quando o fogo sai do cajado e quanto leva até o alvo
-// [quadro da folha, até que ms ele fica na tela]
-const ATAQUE_MAGO = [[3, 50], [5, 100], [7, DISPARO_EM], [8, 230], [12, 360], [13, 460], [14, 600]];
 const CORES_DISPARO = { brasa: ['#d9381e', '#ff8c2a', '#ffe58a'], pacto: ['#5b2fc4', '#9b6bff', '#eadcff'] };
 let disparos = [];
 function desenharDisparos(camX, camY) {
+  desenharCortes();
   const agora = performance.now();
   disparos = disparos.filter(d => agora < d.inicio + VOO_DISPARO);
   for (const d of disparos) {
@@ -78,7 +83,25 @@ function desenharDisparos(camX, camY) {
     }
   }
 }
-const TEMPO_PASSO_MAGO = 200;                   // ms por passo: maior = mais devagar
+
+// Um pedaço da imagem, a partir da coluna "corte" do quadro (0 = quadro inteiro)
+function pintarHeroi(arte, folha, coluna, linha, corte = 0) {
+  const { l, a, x, y } = arte;
+  ctx.drawImage(folha, coluna * l + corte, linha * a, l - corte, a, corte - x, -y, l - corte, a);
+}
+const LAMINA = 13;                              // desta distância dos pés para a frente ficam a lâmina e o rastro
+const cortes = new Map();                       // golpes de espada para repintar por cima dos monstros
+function desenharCortes() {
+  ctx.imageSmoothingEnabled = false;
+  for (const c of cortes.values()) {
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.scale(c.lado, 1);
+    pintarHeroi(c.arte, c.folha, c.q, c.linha, c.arte.x + LAMINA);
+    ctx.restore();
+  }
+  cortes.clear();
+}
 
 const herois = new Map();                       // onde cada herói estava e quando atacou
 const animadoAntigo = animado;
@@ -102,34 +125,39 @@ animado = (chave, nome, x, y, mx, my, escala = 3, bote = null) => {
     else p.atqLado = p.lado;
     if (nome === 'mago') {                      // bola de fogo saindo da ponta do cajado
       const dono = chave === 'eu' ? nacao : (outros.find(o => 'j' + o.id === chave) || {}).nacao;
-      disparos.push({ inicio: agora + DISPARO_EM, x0: golpe.x0 + p.atqLado * 36, y0: golpe.y0 - 22,
+      disparos.push({ inicio: agora + DISPARO_EM, x0: golpe.x0 + p.atqLado * 44, y0: golpe.y0 - 13,
         x: golpe.x, y: golpe.y, lado: dono === 'pacto' ? 'pacto' : 'brasa' });
     }
   }
-  const fase = (agora - p.atq) / (nome === 'mago' ? TEMPO_ATAQUE_MAGO : TEMPO_ATAQUE);
+  const fase = (agora - p.atq) / ARTE_NOVA[nome].tempo;
   let n = 0;
   if (fase < 1) {
     n = 5 + Math.floor(fase * 4);
     p.lado = p.atqLado;
-    const forca = Math.sin(fase * Math.PI) * (nome === 'guerreiro' ? 8 : 3);    // passo à frente
+    const forca = Math.sin(fase * Math.PI) * 3;    // passo à frente
     x += p.bote.x * forca; y += p.bote.y * forca;
   } else if (agora < p.ate) n = 1 + Math.floor(agora / 130) % 4;
 
   const nacaoDele = chave === 'eu' ? nacao : (outros.find(o => 'j' + o.id === chave) || {}).nacao;
-  const folha = nome === 'mago' && (FOLHA_MAGO[nacaoDele] || FOLHA_MAGO.brasa);
+  const arte = ARTE_NOVA[nome], folha = arte[nacaoDele] || arte.brasa;
   ctx.save();
-  ctx.translate(Math.round(x), Math.round(y + 21));     // os pés ficam no mesmo lugar de antes
-  if (folha && folha.complete && folha.naturalWidth) {
-    const q = fase < 1 ? ATAQUE_MAGO.find(a => fase * TEMPO_ATAQUE_MAGO < a[1])[0] : 0;   // quadro 0 = parado
-    const passos = PASSOS_MAGO[nacaoDele] || PASSOS_MAGO.brasa;
-    const andando = fase >= 1 && agora < p.ate && passos.complete && passos.naturalWidth;
-    ctx.imageSmoothingEnabled = true;
-    ctx.scale(p.lado * MAGO_ESCALA, MAGO_ESCALA);
-    const coluna = andando ? Math.floor(agora / TEMPO_PASSO_MAGO) % (passos.naturalWidth / MAGO_LARGURA) : q;
-    ctx.drawImage(andando ? passos : folha, coluna * MAGO_LARGURA, 0, MAGO_LARGURA, MAGO_ALTURA, -MAGO_PE_X, -MAGO_PE_Y, MAGO_LARGURA, MAGO_ALTURA);
+  if (folha.complete && folha.naturalWidth) {
+    const px = Math.round(x), py = Math.round(y + 24);  // os pés
+    const andando = agora < p.ate, passo = Math.floor(agora / TEMPO_PASSO) % 8;
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(px, py);
+    ctx.scale(p.lado, 1);
+    if (fase < 1) {
+      const q = arte.ataque.findIndex(ms => agora - p.atq < ms), linha = andando ? 3 : 2;
+      if (andando) pintarHeroi(arte, folha, passo, 4);
+      pintarHeroi(arte, folha, q, linha);
+      if (nome === 'guerreiro') cortes.set(chave, { x: px, y: py, lado: p.lado, arte, folha, q, linha });
+    } else if (andando) pintarHeroi(arte, folha, passo, 0);
+    else pintarHeroi(arte, folha, Math.floor(agora / TEMPO_PARADO) % 4, 1);
     ctx.restore();
     return;
   }
+  ctx.translate(Math.round(x), Math.round(y + 21));
   ctx.imageSmoothingEnabled = false;
   ctx.scale(p.lado * ESCALA_HEROI, ESCALA_HEROI);
   ctx.drawImage(quadrosDe(nome, nacaoDele)[n], -16, -30);
