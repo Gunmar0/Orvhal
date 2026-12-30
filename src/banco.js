@@ -151,6 +151,23 @@ async function zerarTudo() {
   for (const chave of Object.keys(guardado)) delete guardado[chave];      // ranking
 }
 
+// troca os dados de todos de uma vez (restauração): tudo em uma transação
+async function trocarTudo(tarefa) {
+  geracao++;                                         // quem estava entrando precisa entrar de novo
+  await Promise.allSettled([...emAndamento]);
+  await Promise.all(preparos.map(p => p.fim));
+  const c = await banco.connect();
+  try {
+    await c.query('BEGIN');
+    await tarefa((texto, valores) => c.query(texto, valores));
+    await c.query('COMMIT');
+  } catch (e) {
+    await c.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally { c.release(); }
+  for (const chave of Object.keys(guardado)) delete guardado[chave];      // ranking
+}
+
 async function gravar(j) {
   if (!banco || !j.telegramId) return;
   if (j.abertosMudou) {
@@ -228,4 +245,4 @@ async function escolherNacao(telegramId, nacao) {   // vale a primeira escolha
   return carregarNacao(telegramId);
 }
 
-module.exports = { preparar, faltaPreparar, esperarPreparo, esperarGravacao, tabelaPontos, tabelaMundial, acompanhar, ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarLiberados, carregarDiaria, salvarDiaria, carregarHistoria, salvarHistoria: (id, h) => acompanhar(salvarHistoria(id, h)), escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking, zerarTudo, geracao: () => geracao };
+module.exports = { trocarTudo, preparar, faltaPreparar, esperarPreparo, esperarGravacao, tabelaPontos, tabelaMundial, acompanhar, ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarLiberados, carregarDiaria, salvarDiaria, carregarHistoria, salvarHistoria: (id, h) => acompanhar(salvarHistoria(id, h)), escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking, zerarTudo, geracao: () => geracao };

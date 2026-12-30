@@ -319,4 +319,6 @@ const situacao = () => {
 };
 const limpar = () => { feitos = new Set(); ultimo = fimRecente = null; };
 
-module.exports = { NOME, DIAS, DURACAO, conflito, atualizar, ferir, resumo, info, temPremio, guardar, iniciar, parar, situacao, limpar, premioDe, emAndamento: () => !!luta };
+const recarregar = () => { limpar(); pronto = false; return tentarCarregar(); };
+
+module.exports = { recarregar, NOME, DIAS, DURACAO, conflito, atualizar, ferir, resumo, info, temPremio, guardar, iniciar, parar, situacao, limpar, premioDe, emAndamento: () => !!luta };

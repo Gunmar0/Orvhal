@@ -7,13 +7,19 @@ const valores = { chanceConjunto: 2,           // % de cair peça de conjunto ao
   vidaMundial: 100,                            // % da vida do chefe semanal
   bonusNacao: 5,                               // % a mais de XP e ouro para a nação campeã da semana
   protecao: 10,                                // até este nível os rivais não atacam (0 desliga)
+  backupAuto: 1,                               // 1 = manda um backup por dia para o dono
   visitantes: 0 };                             // 1 = deixa entrar pelo navegador, sem conta do Telegram
+const PADRAO = { ...valores };
 const tabela = banco.preparar('Ajustes', () => banco.consultar('CREATE TABLE IF NOT EXISTS ajustes (chave TEXT PRIMARY KEY, valor REAL)')
-  .then(() => banco.consultar('SELECT chave, valor FROM ajustes'))
-  .then(r => { for (const l of r.rows) valores[l.chave] = Number(l.valor); }), true);
+  .then(recarregar), true);
+async function recarregar() {
+  const r = await banco.consultar('SELECT chave, valor FROM ajustes');
+  Object.assign(valores, PADRAO);
+  for (const l of r.rows) valores[l.chave] = Number(l.valor);
+}
 async function guardar(chave, valor) {
   await tabela;
   await banco.consultar('INSERT INTO ajustes VALUES ($1, $2) ON CONFLICT (chave) DO UPDATE SET valor = $2', [chave, valor]);
   valores[chave] = valor;
 }
-module.exports = { valores, guardar };
+module.exports = { valores, guardar, recarregar };

@@ -4,3 +4,4 @@ backup/
 .env
 .env.*
 *.zip
+backup*.json

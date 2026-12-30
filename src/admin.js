@@ -12,6 +12,7 @@ const ajustes = require('./ajustes');
 const historia = require('./historia');
 const mundial = require('./mundial');
 const pontos = require('./pontos');
+const backup = require('./backup');
 const { POR_MAPA, BASES, BLOCO, TAMANHO, livre } = require('./mapa');
 const { monstros, criar } = require('./monstros');
 const { MAPAS, NIVEL_MAX, PECAS, MOCHILA, FAIXAS, MATERIAIS, faixaDe, totalDaFaixa, CONJUNTOS, nomeItem } = require('./regras');
@@ -138,13 +139,25 @@ async function mudarHistoria(id, nova) {
 }
 
 let pedido = null, zerando = false;       // confirmação do /resetgeral
-async function enviarBackup(ctx, nome) {
-  for (const [, j] of jogadores) await banco.salvar(j);
-  const copia = { feitoEm: new Date().toISOString() };
-    for (const t of ['nomes', 'nacoes', 'fichas', 'missoes', 'liberados', 'diarias', 'historias', 'pontos_nacoes', 'chefe_mundial', 'chefe_dano', 'bloqueios', 'denuncias', 'silenciados', 'banidos', 'moderadores', 'ajustes'])
-      copia[t] = await sql(`SELECT * FROM ${t}`).then(r => r.rows, () => []);    // tabela que ainda não existe
-    const texto = JSON.stringify(copia, (k, v) => typeof v === 'bigint' ? String(v) : v, 1);
-  return ctx.enviarArquivo(`${nome}-${copia.feitoEm.slice(0, 10)}.json`, texto);
+const enviarBackup = (ctx, nome) => backup.enviar(ctx.enviarArquivo, nome).catch(e => { console.error('Backup:', e.message); return null; });
+
+// restauração: o dono manda o arquivo do backup ao bot, confere o resumo e confirma com o código
+let guardada = null;                      // { copia, codigo, ate }
+async function receberArquivo(arquivo, { baixar, responder }) {
+  try {
+    if (!banco.ativo) return responder('Sem banco de dados.');
+    if (!/\.json$/i.test(arquivo.file_name || '')) return responder('Para restaurar, envie o arquivo .json que o bot mandou no backup.');
+    if (arquivo.file_size > 19000000) return responder('O arquivo passa de 19 MB, e o Telegram não deixa o bot baixar.');
+    const copia = backup.ler(await baixar(arquivo.file_id).catch(() => { throw new Error('Não consegui baixar o arquivo. Tente de novo.'); }));
+    guardada = { copia, codigo: String(1000 + Math.floor(Math.random() * 9000)), ate: Date.now() + 10 * 60000 };
+    const agora = (await sql('SELECT COUNT(DISTINCT telegram_id) AS n FROM fichas')).rows[0].n;
+    const melhores = [...copia.fichas].sort((a, b) => b.nivel - a.nivel).slice(0, 3).map(f => `${copia.nomes.find(n => String(n.telegram_id) === String(f.telegram_id))?.nome || 'Viajante'} nv ${f.nivel}`);
+    responder(`📦 Backup de ${new Date(copia.feitoEm).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}\n${backup.gente(copia)} jogador(es) com progresso (hoje são ${agora}). Maiores níveis: ${melhores.join(', ')}.\n\nRestaurar TROCA o progresso de todos pelo que está no arquivo. O que foi feito depois dessa data se perde. Banidos, silenciados e moderadores atuais continuam. Antes, o bot manda um backup do estado de agora.\n\nPara confirmar em até 10 minutos, envie:\n/restaurar ${guardada.codigo}`);
+  } catch (e) { responder(e.message); }
+}
+async function esvaziar(motivo) {         // tira todos do jogo, já salvando
+  for (const id of new Set([...jogadores.values()].map(j => j.telegramId))) if (id) await derrubar(String(id), motivo);
+  for (const [ws] of jogadores) { jogadores.delete(ws); ws.close(4000); }      // visitantes
 }
 
 // ---------- os comandos ----------
@@ -532,7 +545,34 @@ const COMANDOS = {
     return `Bônus da nação campeã: +${ajustes.valores.bonusNacao}% de XP e ouro dos monstros na semana seguinte.`;
   } },
   backup: { grupo: 'Consultar', uso: '', texto: 'recebe uma cópia do progresso de todos', async fazer(args, ctx) {
-    return await enviarBackup(ctx, 'backup-orvhal') ? 'Guarde o arquivo só com você: ele tem os números do Telegram dos jogadores. Não envie ao GitHub.' : 'Não consegui enviar o arquivo.';
+    return await enviarBackup(ctx, 'backup-orvhal') ? backup.AVISO : 'Não consegui enviar o arquivo.';
+  } },
+  backupauto: { grupo: 'Consultar', uso: '[ligar|desligar]', texto: 'mostra ou muda o backup automático de cada dia', async fazer([acao]) {
+    if (acao !== undefined) {
+      if (!['ligar', 'desligar'].includes(acao)) throw new Uso('Use ligar ou desligar.');
+      await ajustes.guardar('backupAuto', acao === 'ligar' ? 1 : 0);
+    }
+    const u = await backup.ultimo();
+    return `Backup automático: ${ajustes.valores.backupAuto ? 'ligado, uma vez por dia, quando o servidor acorda' : 'desligado'}.\nÚltimo: ${u ? new Date(u).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : 'nenhum ainda'}.\nPara restaurar, envie ao bot o arquivo .json de um backup.`;
+  } },
+  restaurar: { grupo: 'Perigo', uso: '[código]', texto: 'volta o progresso de todos para um backup (envie antes o arquivo)', async fazer([codigo], ctx) {
+    if (!guardada || Date.now() > guardada.ate) { guardada = null; return 'Envie primeiro o arquivo .json do backup nesta conversa. Eu mostro o que há nele e peço a confirmação.'; }
+    if (codigo !== guardada.codigo) return `O código não confere. Envie /restaurar ${guardada.codigo} para confirmar.`;
+    if (guerra.emAndamento()) return 'Há uma guerra em andamento. Espere acabar (ou use /guerra parar, se for teste).';
+    if (mundial.emAndamento()) return 'O chefe semanal está no mapa. Espere acabar (ou use /mundial parar).';
+    if (zerando) return 'Já há um reset ou uma restauração em andamento.';
+    const { copia } = guardada;
+    guardada = null;
+    zerando = true;                        // ninguém entra enquanto troca
+    try {
+      await esvaziar('O progresso foi restaurado de um backup. Abra o jogo de novo.');
+      if (!await enviarBackup(ctx, 'backup-antes-de-restaurar')) return 'Não consegui enviar o backup de agora, então NADA mudou. Tente de novo.';
+      try { await backup.aplicar(copia); } catch (e) { console.error('Restaurar:', e.message); return 'A restauração falhou e NADA mudou. O progresso continua como estava.'; }
+      grupos.limpar();
+      mundo.itens = [];
+      await Promise.all([ajustes.recarregar(), moderacao.recarregar(), pontos.recarregar(), mundial.recarregar()]);
+    } finally { zerando = false; }
+    return `✅ Progresso restaurado: ${backup.gente(copia)} jogador(es), como em ${new Date(copia.feitoEm).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}. O backup de antes está acima, caso queira voltar atrás.`;
   } },
   resetgeral: { grupo: 'Perigo', uso: '[código]', texto: 'zera o progresso de TODOS os jogadores', async fazer([codigo], ctx) {
     if (ctx.mod) throw new Uso('Só o dono do jogo pode fazer isso.');
@@ -546,8 +586,7 @@ const COMANDOS = {
     pedido = null;
     zerando = true;                        // ninguém entra enquanto apaga
     try {
-      for (const id of new Set([...jogadores.values()].map(j => j.telegramId))) if (id) await derrubar(String(id), 'O servidor foi zerado. Abra o jogo de novo.');
-      for (const [ws] of jogadores) { jogadores.delete(ws); ws.close(4000); }      // visitantes
+      await esvaziar('O servidor foi zerado. Abra o jogo de novo.');
       if (!await enviarBackup(ctx, 'backup-antes-do-reset')) return 'Não consegui enviar o backup, então NADA foi apagado. Tente de novo.';
       await banco.zerarTudo();
       grupos.limpar();
@@ -620,4 +659,4 @@ function executar(msg, { admin, responder, enviarMensagem, enviarArquivo, menuDe
 }
 const menu = mod => permitidos(mod).map(([command, c]) => ({ command, description: c.texto }));
 
-module.exports = { executar, banido, menu, zerando: () => zerando };
+module.exports = { receberArquivo, executar, banido, menu, zerando: () => zerando };

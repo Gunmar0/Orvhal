@@ -32,14 +32,15 @@ function campeaDe(s) {                        // null = empate ou ninguém pontu
 
 // ---------- banco ----------
 let pendentes = [];                           // o que ainda não foi gravado
-const carregado = banco.preparar('Placar das nações', () => banco.tabelaPontos.then(async () => {
+async function carregar() {
   if (!banco.ativo) return;
   const r = await banco.consultar('SELECT semana, nacao, origem, pontos FROM pontos_nacoes WHERE semana >= $1', [somarDias(semanaAtual(), -63)]);
   for (const l of r.rows) {
     const p = placarDe(l.semana)[l.nacao];
     if (p) p[l.origem] = (p[l.origem] || 0) + Number(l.pontos);
   }
-}), true);
+}
+const carregado = banco.preparar('Placar das nações', () => banco.tabelaPontos.then(carregar), true);
 let gravando = Promise.resolve();
 const guardar = () => gravando = gravando.then(async () => {
   if (!banco.ativo || !pendentes.length) return;
@@ -91,4 +92,6 @@ function resumo() {                           // o que aparece em Menu → Ranki
 }
 const limpar = () => { semanas.clear(); pendentes = []; };
 
-module.exports = { PONTOS, NOMES_NACAO, somar, valePonto, bonusDe, conferirSemana, resumo, guardar, limpar, carregado };
+async function recarregar() { limpar(); await carregar(); }
+
+module.exports = { recarregar, PONTOS, NOMES_NACAO, somar, valePonto, bonusDe, conferirSemana, resumo, guardar, limpar, carregado };

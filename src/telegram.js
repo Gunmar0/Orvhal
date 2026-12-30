@@ -18,10 +18,11 @@ async function bot(metodo, dados) {
     console.error('Bot:', metodo, 'sem resposta');   // sem detalhes, para não expor o token
   }
 }
-async function enviarArquivo(chat, nome, conteudo) {
+async function enviarArquivo(chat, nome, conteudo, legenda) {
   try {
     const form = new FormData();
     form.append('chat_id', String(chat));
+    if (legenda) form.append('caption', legenda);
     form.append('document', new Blob([conteudo], { type: 'application/json' }), nome);
     const r = await fetch(`${API}/bot${TOKEN}/sendDocument`, { method: 'POST', body: form });
     return (await r.json()).ok;
@@ -30,12 +31,18 @@ async function enviarArquivo(chat, nome, conteudo) {
     return false;
   }
 }
+async function baixarArquivo(id) {         // arquivo que o dono mandou ao bot
+  const r = await (await fetch(`${API}/bot${TOKEN}/getFile?file_id=${encodeURIComponent(id)}`)).json().catch(() => ({}));
+  if (!r.ok) throw new Error('getFile');
+  return (await fetch(`${API}/file/bot${TOKEN}/${r.result.file_path}`)).text();
+}
 function avisarAdmin(texto) {
   if (TOKEN && ADMIN) bot('sendMessage', { chat_id: ADMIN, text: texto });
 }
 function comandoAdmin(msg) {               // /meuid para todos; os outros (em admin.js) para você e os moderadores
   const responder = text => bot('sendMessage', { chat_id: msg.chat.id, text });
   if (/^\/meuid/.test(msg.text || '')) return responder(`Seu número do Telegram: ${msg.from.id}`), true;
+  if (msg.document && ADMIN && String(msg.from.id) === String(ADMIN)) return require('./admin').receberArquivo(msg.document, { baixar: baixarArquivo, responder }), true;
   return require('./admin').executar(msg, { admin: ADMIN, responder,
     enviarMensagem: (id, text) => bot('sendMessage', { chat_id: id, text }),
     menuDe: (id, comandos) => {                  // lista de comandos na conversa do moderador (null = tirar)
@@ -87,4 +94,4 @@ function validar(initData) {     // confere a assinatura enviada pelo Telegram
 // a pessoa veio do Telegram, mas o login não vale mais (passa de 24 h com o jogo aberto)
 const vencido = initData => !!TOKEN && !!initData && !validar(initData);
 
-module.exports = { vencido, bot, site: SITE, ativo: !!TOKEN, receberDoBot, validar, avisarAdmin };
+module.exports = { dono: ADMIN, enviarArquivo, vencido, bot, site: SITE, ativo: !!TOKEN, receberDoBot, validar, avisarAdmin };

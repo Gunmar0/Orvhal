@@ -19,6 +19,11 @@ Quem cai fica no lugar, fora do combate, e vê a tela de morte: **Voltar à base
 - O login do Telegram vale 24 h. Depois disso, a tela pede para abrir o jogo de novo, em vez de entrar como visitante.
 - Admin: `/saude` mostra o banco, o tempo ligado e quem tentou andar rápido demais.
 
+## Backup e restauração
+- Uma vez por dia, na primeira vez em que o servidor está acordado, o bot manda ao dono o arquivo de backup. `/backupauto desligar` para.
+- Para restaurar: envie o arquivo .json ao bot, confira o resumo e mande `/restaurar código`. Antes de trocar, o bot manda um backup do estado atual. Ou tudo volta, ou nada muda.
+- Banidos, silenciados, moderadores, bloqueios e denúncias só são restaurados se estiverem vazios (banco novo). Código: `src/backup.js`. Tabela nova? Acrescente em `PROGRESSO` ou `MODERACAO`.
+
 ## Proteção de iniciantes
 - Até o nível 10 ninguém ataca nem é atacado por rivais. Não vale perto da Chama nem para quem a carrega. Regra: `protegido`, em `src/combate.js`; desenho e avisos: `public/js/42-protecao.js`.
 - Admin: `/protecao 10` muda o nível, `/protecao 0` desliga.
