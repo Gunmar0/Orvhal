@@ -6,6 +6,7 @@ const valores = { chanceConjunto: 2,           // % de cair peça de conjunto ao
   forcaCampo: 100,                             // força extra dos monstros do Campo, em % (0 = todos fracos; src/monstros.js)
   diaMundial: 6, horaMundial: 21 * 60 + 30,    // chefe semanal: dia (0 = domingo, 6 = sábado) e minutos desde a meia-noite
   vidaMundial: 100,                            // % da vida do chefe semanal
+  zonaMundial: 680,                            // tamanho da zona do chefe semanal em volta da Chama
   bonusNacao: 5,                               // % a mais de XP e ouro para a nação campeã da semana
   protecao: 10,                                // até este nível os rivais não atacam (0 desliga)
   horasNivelMax: 0,                            // horas até o nível 50 (0 = ainda não escolhido, src/ritmo.js)

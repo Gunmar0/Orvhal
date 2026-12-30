@@ -64,14 +64,13 @@ function mostrarMundial() {
 
 // ---------- chão da luta, minimapa e seta ----------
 const lutaAqui = () => mundial && mundial.fase === 'ativa' && !mapa && !masmorra && classe;
-const TREGUA = 420;                             // igual a ARENA.tregua, em src/mapa.js
 const arvoresSemMundial = desenharArvores;
 desenharArvores = (camX, camY) => {
   arvoresSemMundial(camX, camY);
   if (!lutaAqui()) return;
   ctx.save();                                   // dentro deste círculo as nações não lutam entre si
   ctx.strokeStyle = 'rgba(255, 211, 90, .35)'; ctx.lineWidth = 3; ctx.setLineDash([6, 14]);
-  ctx.beginPath(); ctx.arc(CHAMA.x - camX, CHAMA.y - camY, TREGUA, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.arc(CHAMA.x - camX, CHAMA.y - camY, mundial.zona || 680, 0, 7); ctx.stroke();
   const x = mundial.x - camX, y = mundial.y - camY + 28, pulso = 1 + Math.sin(performance.now() / 300) * 0.06;
   for (const [r, cor] of [[74, 'rgba(255, 122, 47, .13)'], [52, 'rgba(255, 154, 47, .18)'], [32, 'rgba(255, 226, 138, .2)']]) {
     ctx.fillStyle = cor; ctx.beginPath(); ctx.ellipse(x, y, r * pulso, r * 0.42 * pulso, 0, 0, 7); ctx.fill();      // brilho da fornalha no chão

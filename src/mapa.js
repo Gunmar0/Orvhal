@@ -16,7 +16,7 @@ const naCripta = (c, l) => c >= 44 && c <= 55 && l >= 44 && l <= 53;   // terren
 const predioDaCripta = (c, l) => c >= 48 && c <= 51 && l >= 46 && l <= 49;  // não dá para atravessar
 // Chama de Orvhal: onde acontece a guerra das 21h, na mesma distância das duas bases
 const ARENA = { x: MEIO, y: MEIO - 600, raio: 170, semMonstros: 250, fechada: false,
-  mundial: false, tregua: 420 };       // mundial: o chefe semanal está no altar; em volta dele as nações não lutam entre si
+  mundial: false, tregua: 680 };       // tregua: tamanho da zona, muda com /zonachefe. mundial: o chefe semanal está no altar; em volta dele as nações não lutam entre si
 const naArena = (c, l) => Math.hypot(c * BLOCO + 24 - ARENA.x, l * BLOCO + 24 - ARENA.y) < 200;   // sem pedras nem árvores
 function temPedra(c, l) {
   if (naCripta(c, l) || naArena(c, l)) return false;

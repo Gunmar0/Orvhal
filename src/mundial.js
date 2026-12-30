@@ -19,18 +19,20 @@ const DURACAO = 30;                   // minutos para derrotá-lo; depois ele es
 const AVISO = 5;                      // minutos de aviso antes
 const VIDA = 80000;                   // para cada participante
 const MINIMO = 0.03;                  // parte dessa vida que cada um precisa tirar para ganhar prêmio (3%)
-const PASSEIO = 110;                  // até onde ele se afasta do altar
+const PASSO = 70, RONDA = 45;         // velocidade dele: atrás de alguém e passeando sozinho (o herói anda 160)
+const FOLGA = 110;                    // ele anda por toda a zona, menos esta faixa na borda
 const MORDIDA = 12;                   // % da vida de quem fica colado nele
 // o dano é em % da vida máxima de cada um, antes da armadura: o risco é parecido em qualquer nível
 const ALVO = { tipo: 'fogo', aviso: 1.1, dano: 28, espera: 4.5 };                                   // ferro derretido em um jogador
 const MARTELO = { tipo: 'pisao', emVolta: true, raio: 190, aviso: 1.6, dano: 42, espera: 5 };        // martelada em volta dele
 const BRASAS = { tipo: 'solar', raio: 120, aviso: 1.5, dano: 38, espera: 5, varios: 6 };              // brasas sob até 6 jogadores
 const FORNALHA = { tipo: 'supernova', emVolta: true, raio: 300, aviso: 2.6, dano: 70, espera: 6 };   // só com menos da metade da vida
-const LANCADO = 680;                  // a que distância do altar o empurrão joga os heróis (a trégua vai até 420)
+const FORA = 60;                      // o empurrão joga os heróis esta distância além da borda da zona
 // onda de choque: pega toda a zona de trégua, não tira vida e lança cada um para fora, onde a nação rival pode atacar
-const EMPURRAO = { tipo: 'empurrao', emVolta: true, centro: ARENA, raio: ARENA.tregua, aviso: 2, dano: 0, espera: 5, marca: { empurra: true }, acertar: lancar };
+const EMPURRAO = { tipo: 'empurrao', emVolta: true, centro: ARENA, get raio() { return ARENA.tregua; }, aviso: 2, dano: 0, espera: 5, marca: { empurra: true }, acertar: lancar };
 const golpesDele = m => m.vida > m.max / 2 ? [MARTELO, BRASAS, EMPURRAO] : [MARTELO, BRASAS, EMPURRAO, FORNALHA];
 function lancar(ws, j) {
+  const LANCADO = ARENA.tregua + FORA;
   const base = Math.hypot(j.x - ARENA.x, j.y - ARENA.y) > 1 ? Math.atan2(j.y - ARENA.y, j.x - ARENA.x) : Math.random() * 7;
   for (const giro of [0, 0.2, -0.2, 0.4, -0.4, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 3.14]) {      // desvia de pedras e árvores
     const x = ARENA.x + Math.cos(base + giro) * LANCADO, y = ARENA.y + Math.sin(base + giro) * LANCADO;
@@ -142,6 +144,28 @@ function ferir(ws, j, golpes) {
   if (m.vida <= 0) terminar(true);
 }
 
+// a cripta fica dentro da zona: ele dá a volta no prédio em vez de passar por cima
+const naCripta = (x, y) => Math.abs(x - MEIO) < 140 && y > MEIO - 225 && y < MEIO + 30;
+function andar(m, destino, passo) {
+  const d = dist(destino, m);
+  if (d < 0.01) return;
+  passo = Math.min(passo, d);
+  const x = m.x + (destino.x - m.x) / d * passo, y = m.y + (destino.y - m.y) / d * passo;
+  if (!naCripta(x, y)) { m.x = x; m.y = y; m.volta = null; return; }
+  const eixo = Math.abs(m.x - MEIO) < 140 ? 'x' : 'y';      // de frente para o prédio: segue a parede até a quina
+  if (m.volta?.eixo !== eixo) m.volta = { eixo, lado: destino[eixo] >= m[eixo] ? 1 : -1 };
+  m[eixo] += m.volta.lado * passo;
+}
+// sem ninguém por perto, ele passeia pela zona
+function ronda(m, dt) {
+  if (!m.rota || dist(m.rota, m) < 6 || (m.rota.tempo -= dt) <= 0) {
+    const giro = Math.random() * 7, longe = Math.sqrt(Math.random()) * (ARENA.tregua - FOLGA);
+    m.rota = { x: ARENA.x + Math.cos(giro) * longe, y: ARENA.y + Math.sin(giro) * longe, tempo: 15 };
+    if (naCripta(m.rota.x, m.rota.y)) m.rota = { x: ARENA.x, y: ARENA.y + 40, tempo: 15 };
+  }
+  andar(m, m.rota, RONDA * dt);
+}
+
 function mover(dt) {
   const { m } = luta;
   const perto = [...jogadores].filter(([, j]) => j.classe && !j.morto && naTregua(j));
@@ -155,9 +179,11 @@ function mover(dt) {
   if (preparando && !m.perigos) m.golpe++;
   if (m.conjurando > 0 || luta?.m !== m) return;
   const ordem = perto.sort(([, a], [, b]) => dist(a, m) - dist(b, m)), [ws, alvo] = ordem[0] || [];
-  const destino = alvo && dist(alvo, ARENA) < PASSEIO + 60 ? alvo : { x: ARENA.x, y: ARENA.y + 40 };
-  const d = dist(destino, m), passo = Math.min(55 * dt, d);
-  if (d > (alvo === destino ? 34 : 2)) { m.x += (destino.x - m.x) / d * passo; m.y += (destino.y - m.y) / d * passo; }
+  if (!alvo) return ronda(m, dt);
+  m.rota = null;
+  const longe = dist(alvo, ARENA), borda = Math.min(1, (ARENA.tregua - FOLGA) / longe);      // quem foge para a borda não o tira da zona
+  const destino = borda < 1 ? { x: ARENA.x + (alvo.x - ARENA.x) * borda, y: ARENA.y + (alvo.y - ARENA.y) * borda } : alvo;
+  if (dist(alvo, m) > 34 && dist(destino, m) > 2) andar(m, destino, PASSO * dt);
   if (alvo && dist(alvo, m) < 40) { m.dano = vidaMax(alvo) * MORDIDA / 100; morder(m, alvo, ws, dist(alvo, m)); }
 }
 
@@ -261,6 +287,7 @@ const falta = () => {                 // minutos até a hora marcada, contando s
   return diaDaSemana() === ajustes.valores.diaMundial ? ajustes.valores.horaMundial - relogio() : null;
 };
 function atualizar(dt) {
+  ARENA.tregua = ajustes.valores.zonaMundial;      // o /zonachefe vale na hora
   if (!pronto) return;
   if ((conferir -= dt) <= 0) {        // uma vez por segundo
     conferir = 1;
@@ -284,7 +311,7 @@ function resumo(eu) {                 // o que vai para a tela de cada jogador
     for (const p of luta.quem.values()) if (p.nacao in soma) soma[p.nacao] += p.dano;
     const tudo = soma.brasa + soma.pacto, meu = luta.quem.get(conta(eu))?.dano || 0;
     const brasa = tudo ? Math.round(soma.brasa / tudo * 100) : 0;
-    return { fase: 'ativa', teste: luta.teste, resta: Math.max(0, Math.ceil((luta.fim - Date.now()) / 1000)), vida: Math.ceil(luta.m.vida / luta.m.max * 1000) / 10,
+    return { fase: 'ativa', zona: ARENA.tregua, teste: luta.teste, resta: Math.max(0, Math.ceil((luta.fim - Date.now()) / 1000)), vida: Math.ceil(luta.m.vida / luta.m.max * 1000) / 10,
       brasa, pacto: tudo ? 100 - brasa : 0, meu: tudo ? Math.round(meu / tudo * 1000) / 10 : 0, premio: meu >= vidaBase() * MINIMO,
       x: Math.round(luta.m.x), y: Math.round(luta.m.y) };
   }

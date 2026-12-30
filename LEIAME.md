@@ -3,11 +3,12 @@
 ## Chefe semanal (Forjador da Corrente)
 - Aparece no altar da Chama, no Campo, todo sábado às 21h30, por até 30 minutos. Dia e hora mudam pelo bot: `/horamundial sabado 21:30`.
 - Números da luta e prêmios: começo de `src/mundial.js` (vida por participante, golpes, prêmio). Desenho, placar e janela: `public/js/40-mundial.js`.
-- Ataques em área: martelada, brasas, onda de choque (lança todos para fora da trégua, `LANCADO` em `src/mundial.js`) e, abaixo de metade da vida, a fornalha.
+- Ataques em área: martelada, brasas, onda de choque (lança todos para fora da trégua, `FORA` em `src/mundial.js`) e, abaixo de metade da vida, a fornalha.
 - A força é parecida para todos os níveis. Perto dele há trégua entre as nações (`tregua`, em `src/mapa.js` e `40-mundial.js`) e quem cai não perde XP.
 - A luta e os prêmios ficam nas tabelas `chefe_mundial` e `chefe_dano`: se o servidor reiniciar, a luta continua; quem caiu da conexão recebe o prêmio ao voltar.
 - No Render gratuito, o servidor precisa estar acordado por volta de 21h25 para o aviso sair. Se acordar depois, o chefe ainda aparece até 22h.
-- Admin: `/mundial`, `/mundial teste 10`, `/mundial valendo 30`, `/mundial parar`, `/horamundial`, `/vidamundial`.
+- A zona de trégua vai até 680 do altar (`/zonachefe 400 a 900`). Ele anda por ela toda: persegue o herói mais perto, dá a volta na cripta e passeia quando não há ninguém (`mover`, `andar` e `ronda`, em `src/mundial.js`).
+- Admin: `/zonachefe`, `/mundial`, `/mundial teste 10`, `/mundial valendo 30`, `/mundial parar`, `/horamundial`, `/vidamundial`.
 
 ## Morte
 Quem cai fica no lugar, fora do combate, e vê a tela de morte: **Voltar à base** (grátis). O botão **Reviver aqui** está desligado, reservado para o VIP com diamantes. Admin: `/reviver nick`.
@@ -51,7 +52,7 @@ Quem cai fica no lugar, fora do combate, e vê a tela de morte: **Voltar à base
 
 ## Testar no PC
 - `npm start` e abra `http://localhost:3000`. Os comandos de admin são digitados no próprio terminal (ex.: `/mundial teste 10`).
-- Sem banco no PC, funcionam só `/ajuda`, `/online`, `/anunciar`, `/guerra`, `/chefes`, `/renascer`, `/mundial` e `/forcacampo`; o progresso não é salvo.
+- Sem banco no PC, funcionam só `/ajuda`, `/online`, `/anunciar`, `/guerra`, `/chefes`, `/renascer`, `/mundial`, `/forcacampo` e `/zonachefe`; o progresso não é salvo.
 
 ## Ranking das nações
 - Menu → Ranking → Nações. A semana vai de segunda a domingo. Pontos em `PONTOS`, no começo de `src/pontos.js`; ficam na tabela `pontos_nacoes`.
