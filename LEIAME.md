@@ -1,5 +1,9 @@
 # Cinzas de Orvhal
 
+## Monstros animados e tamanho dos chefes
+- Cinzento, Esqueleto, Espectro, Chefe do Campo e Rei das Criptas andam e atacam em `public/js/36-monstros.js`.
+- Chefes têm 1/4 a mais que a altura do herói: `ALTURA_CHEFE`, em `public/js/06-desenho-mundo.js`. É só visual.
+
 ## Heróis animados
 - Os quadros de andar e atacar estão em `public/js/35-herois.js` (cores por nação em `CORES_NACAO`).
 - O guerreiro é desenhado por código. O mago usa as imagens `public/mago-*.png` (ataque e caminhada, uma de cada por nação).

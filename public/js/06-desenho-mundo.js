@@ -73,6 +73,22 @@ function atualizar(dt) {
   }
 }
 
+// Chefes: 1/4 mais altos que o herói (60 pontos). O tamanho é só visual; alcance e dano estão no servidor.
+const ALTURA_CHEFE = 75;                       // para os animados, mude também TAMANHO_DESENHO em 36-monstros.js
+const ALTO_BARRA = { cinzento: 46, esqueleto: 46, espectro: 48 };   // altura da barra de vida dos comuns animados
+const CHEFES_ANIMADOS = ['chefe', 'rei'];      // lista própria: a tela já desenha antes de o 36-monstros.js carregar
+function desenharChefes(camX, camY) {
+  for (const [n, m] of monstros.entries()) {
+    if (!m.chefe || m.morto > 0) continue;
+    const x = Math.round(m.x - camX), y = Math.round(m.y - camY), tipo = m.tipo || 'chefe';
+    const alto = IMAGENS[tipo].height, pe = y - 4 + alto * 2;          // os pés ficam onde sempre ficaram
+    if (CHEFES_ANIMADOS.includes(tipo)) animado('m' + (m.id ?? n), tipo, x, y - 4, m.x, m.y, 4, m.bote);
+    else animado('m' + (m.id ?? n), tipo, x, pe - ALTURA_CHEFE / 2, m.x, m.y, ALTURA_CHEFE / alto, m.bote);
+    caixa('#0b0609', x - 31, pe - ALTURA_CHEFE - 13, 62, 7);
+    caixa('#c0392b', x - 30, pe - ALTURA_CHEFE - 12, 60 * m.vida / m.max, 5);
+  }
+}
+
 function desenharMonstros() {
   const camX = heroi.x - tela.width / 2, camY = heroi.y - tela.height / 2;
   for (const b of Object.values(BASES)) if (online) desenharBase(b, camX, camY);
@@ -83,13 +99,9 @@ function desenharMonstros() {
   for (const [n, m] of monstros.entries()) {
     if (m.morto > 0) continue;
     const x = Math.round(m.x - camX), y = Math.round(m.y - camY);
-    if (m.chefe) {
-      animado('m' + (m.id ?? n), m.tipo || 'chefe', x, y - 4, m.x, m.y, 4, m.bote);
-      caixa('#c0392b', x - 25, y - 40, 50 * m.vida / m.max, 5);
-      continue;
-    }
+    if (m.chefe) continue;                     // já desenhado em desenharChefes
     animado('m' + (m.id ?? n), m.tipo || 'cinzento', x, y, m.x, m.y, 3, m.bote);
-    caixa('#c0392b', x - 14, y - 20, 28 * m.vida / m.max, 4);
+    caixa('#c0392b', x - 14, y - (ALTO_BARRA[m.tipo || 'cinzento'] || 20), 28 * m.vida / m.max, 4);
   }
   for (const j of outros) {
     const x = Math.round(j.x - camX), y = Math.round(j.y - camY);
