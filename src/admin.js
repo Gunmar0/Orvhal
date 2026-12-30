@@ -435,6 +435,20 @@ const COMANDOS = {
     const { caiu } = await mudarMochila(j.id, c, f => pecas.forEach(p => inventario.adicionar(f, p, CONJUNTOS[conj].grau, conj)));
     return `${j.nome} (${c}) recebeu: ${pecas.map(p => nomeItem(c, p, CONJUNTOS[conj].grau, conj)).join(', ')}.${nota(caiu)}`;
   } },
+  visitantes: { grupo: 'Moderação', uso: '[permitir|bloquear]', texto: 'mostra ou muda se dá para jogar sem conta do Telegram', async fazer([acao]) {
+    if (acao !== undefined) {
+      if (!['permitir', 'bloquear'].includes(acao)) throw new Uso('Use permitir ou bloquear.');
+      await ajustes.guardar('visitantes', acao === 'permitir' ? 1 : 0);
+      if (acao === 'bloquear') for (const [ws, j] of [...jogadores]) if (!j.telegramId) {
+        jogadores.delete(ws);
+        grupos.sair(j);
+        j.caiu = true;
+        enviar(ws, { soTelegram: true });
+        ws.close(4002);
+      }
+    }
+    return ajustes.valores.visitantes ? 'Visitantes: permitidos. Quem abre o link no navegador joga sem salvar, e pontua na guerra.' : 'Visitantes: bloqueados. Só entra quem abre o jogo pelo Telegram.';
+  } },
   banir: { grupo: 'Moderação', uso: 'nick', texto: 'impede de entrar no jogo', async fazer([quem], ctx) {
     const j = await jogadorDe(quem, ctx);
     if (j.id === String(ctx.admin)) throw new Uso('Você não pode banir a si mesmo.');

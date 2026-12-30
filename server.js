@@ -78,6 +78,10 @@ wss.on('connection', ws => {
           return ws.close(4001);
         }
         const user = telegram.validar(m.auth);
+        if (!user && telegram.ativo && !ajustes.valores.visitantes) {      // sem conta do Telegram (no PC, sem o bot, pode)
+          enviar(ws, { soTelegram: true });
+          return ws.close(4002);
+        }
         const telegramId = user ? user.id : null;
         await banco.esperarPreparo();
         await naVez(telegramId, async () => {

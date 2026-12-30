@@ -67,6 +67,7 @@ if (online) {
     const m = JSON.parse(e.data);
     if (m.atualizando) { atualizacaoNoServidor = true; mostrarAtualizando(); }
     if (m.outroAparelho) parada = { titulo: 'Jogo aberto em outro lugar', texto: 'Sua conta entrou em outra tela ou aparelho. Seu progresso foi salvo.', botao: 'Jogar aqui', acao: () => location.reload() };
+    if (m.soTelegram) parada = { titulo: 'Jogue pelo Telegram', texto: 'Cinzas de Orvhal precisa da sua conta do Telegram para salvar o progresso. Abra o bot @CinzasDeOrvhalBot e toque em Jogar.', botao: 'Abrir o bot', acao: () => { location.href = 'https://t.me/CinzasDeOrvhalBot'; } };
     if (m.loginVencido) parada = { titulo: 'Abra o jogo de novo', texto: 'O jogo ficou aberto por mais de um dia e o Telegram pede uma nova entrada. Feche e toque em Jogar no bot. Seu progresso está salvo.', botao: 'Fechar', acao: () => tg && tg.close && tg.close() };
   });
   ws.addEventListener('close', mostrarAtualizando);
