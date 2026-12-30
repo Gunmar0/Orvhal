@@ -56,7 +56,28 @@ PASSOS_MAGO.brasa.src = 'mago-brasa-andar.png';
 PASSOS_MAGO.pacto.src = 'mago-pacto-andar.png';
 const MAGO_LARGURA = 131, MAGO_ALTURA = 115, MAGO_PE_X = 54, MAGO_PE_Y = 113;   // pés dentro do quadro
 const MAGO_ESCALA = 0.65;                       // aumente para o mago ficar maior
-const TEMPO_ATAQUE_MAGO = 700;                  // o mago ataca a cada 900 ms
+const TEMPO_ATAQUE_MAGO = 600;                  // o mago ataca a cada 900 ms
+const DISPARO_EM = 150, VOO_DISPARO = 160;      // ms: quando o fogo sai do cajado e quanto leva até o alvo
+// [quadro da folha, até que ms ele fica na tela]
+const ATAQUE_MAGO = [[3, 50], [5, 100], [7, DISPARO_EM], [8, 230], [12, 360], [13, 460], [14, 600]];
+const CORES_DISPARO = { brasa: ['#d9381e', '#ff8c2a', '#ffe58a'], pacto: ['#5b2fc4', '#9b6bff', '#eadcff'] };
+let disparos = [];
+function desenharDisparos(camX, camY) {
+  const agora = performance.now();
+  disparos = disparos.filter(d => agora < d.inicio + VOO_DISPARO);
+  for (const d of disparos) {
+    if (agora < d.inicio) continue;
+    const t = (agora - d.inicio) / VOO_DISPARO;
+    for (let i = 3; i >= 0; i--) {              // cauda primeiro, a bola por cima
+      const tt = Math.max(0, t - i * 0.09);
+      const x = d.x0 + (d.x - d.x0) * tt - camX, y = d.y0 + (d.y - d.y0) * tt - camY;
+      (i ? [7 - i * 1.5] : [8, 5.5, 3]).forEach((r, c) => {
+        ctx.fillStyle = CORES_DISPARO[d.lado][i ? 0 : c];
+        ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+      });
+    }
+  }
+}
 const TEMPO_PASSO_MAGO = 200;                   // ms por passo: maior = mais devagar
 
 const herois = new Map();                       // onde cada herói estava e quando atacou
@@ -79,6 +100,11 @@ animado = (chave, nome, x, y, mx, my, escala = 3, bote = null) => {
     p.bote = { x: (golpe.x - mx) / d, y: (golpe.y - my) / d };
     if (Math.abs(golpe.x - mx) > 4) p.atqLado = golpe.x < mx ? -1 : 1;
     else p.atqLado = p.lado;
+    if (nome === 'mago') {                      // bola de fogo saindo da ponta do cajado
+      const dono = chave === 'eu' ? nacao : (outros.find(o => 'j' + o.id === chave) || {}).nacao;
+      disparos.push({ inicio: agora + DISPARO_EM, x0: golpe.x0 + p.atqLado * 36, y0: golpe.y0 - 22,
+        x: golpe.x, y: golpe.y, lado: dono === 'pacto' ? 'pacto' : 'brasa' });
+    }
   }
   const fase = (agora - p.atq) / (nome === 'mago' ? TEMPO_ATAQUE_MAGO : TEMPO_ATAQUE);
   let n = 0;
@@ -94,7 +120,7 @@ animado = (chave, nome, x, y, mx, my, escala = 3, bote = null) => {
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y + 21));     // os pés ficam no mesmo lugar de antes
   if (folha && folha.complete && folha.naturalWidth) {
-    const q = fase < 1 ? Math.floor(fase * 16) : 0;     // quadro 0 = parado
+    const q = fase < 1 ? ATAQUE_MAGO.find(a => fase * TEMPO_ATAQUE_MAGO < a[1])[0] : 0;   // quadro 0 = parado
     const passos = PASSOS_MAGO[nacaoDele] || PASSOS_MAGO.brasa;
     const andando = fase >= 1 && agora < p.ate && passos.complete && passos.naturalWidth;
     ctx.imageSmoothingEnabled = true;

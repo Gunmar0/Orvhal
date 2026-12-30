@@ -101,14 +101,14 @@ function desenharMonstros() {
     caixa('#c0392b', x - 18, y - 64, 36 * j.vida / 100, 4);
   }
   for (const g of golpes) {
-    if (g.fim < performance.now()) continue;
-    ctx.strokeStyle = g.mago ? '#6fd3ff' : '#ffffff';
+    if (g.fim < performance.now() || g.mago) continue;   // o mago usa a bola de fogo (35-herois.js)
+    ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 4;
     ctx.beginPath();
-    if (g.mago) { ctx.moveTo(g.x0 - camX, g.y0 - camY); ctx.lineTo(g.x - camX, g.y - camY); }
-    else ctx.arc(g.x - camX, g.y - camY, 20, -1, 1);     // corte de espada
+    ctx.arc(g.x - camX, g.y - camY, 20, -1, 1);     // corte de espada
     ctx.stroke();
   }
+  if (typeof desenharDisparos === 'function') desenharDisparos(camX, camY);
   desenharEfeitos(camX, camY);
   desenharMoedas(camX, camY);
   if (raio) {
