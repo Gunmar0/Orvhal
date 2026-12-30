@@ -24,8 +24,7 @@ const CLASSES = ['guerreiro', 'mago'];
 const NACOES = { brasa: 'Brasa', pacto: 'Cinzas', cinzas: 'Cinzas' };
 const pausa = ms => new Promise(ok => setTimeout(ok, ms));
 
-const tabela = banco.ativo ? sql('CREATE TABLE IF NOT EXISTS banidos (telegram_id BIGINT PRIMARY KEY)') : Promise.resolve();
-tabela.catch(e => console.error('Tabela de banidos:', e.message));
+const tabela = banco.preparar('Banidos', () => sql('CREATE TABLE IF NOT EXISTS banidos (telegram_id BIGINT PRIMARY KEY)'));
 async function banido(id) {
   if (!banco.ativo || !id) return false;
   await tabela;
@@ -34,8 +33,7 @@ async function banido(id) {
 
 // ---------- moderadores ----------
 const DO_MODERADOR = ['ajuda', 'online', 'jogadores', 'denuncias', 'silenciar', 'liberar', 'expulsar', 'ir'];
-const tabelaModeradores = banco.ativo ? sql('CREATE TABLE IF NOT EXISTS moderadores (telegram_id BIGINT PRIMARY KEY)') : Promise.resolve();
-tabelaModeradores.catch(e => console.error('Tabela de moderadores:', e.message));
+const tabelaModeradores = banco.preparar('Moderadores', () => sql('CREATE TABLE IF NOT EXISTS moderadores (telegram_id BIGINT PRIMARY KEY)'), true);
 async function moderador(id) {
   if (!banco.ativo || !id) return false;
   await tabelaModeradores;
@@ -172,6 +170,21 @@ const COMANDOS = {
     const linhas = CLASSES.map(c => { const f = fichas[c]; return `${c}: nv ${f.nivel} (${f.xp} XP) · ouro ${f.ouro} · arma +${f.arma} · armadura +${f.armadura} · poções ${f.pocoes} · fragmentos ${f.fragmentos} · itens: ${f.mochila.length} (veja /inventario)`; });
     const mudo = moderacao.minutosSilenciado(j.id);
     return `${j.nome} · ${j.id}\n${NACOES[nacao] || 'sem nação'} · ${online(j.id).length ? 'online' : 'offline'} · portais: ${MAPAS.filter((_, i) => abertos.has(i)).map(m => m.chave).join(', ') || 'nenhum'}${mudo ? ` · silenciado ${mudo} min` : ''}${await banido(j.id) ? ' · BANIDO' : ''}\n${linhas.join('\n')}`;
+  } },
+  saude: { grupo: 'Consultar', uso: '', texto: 'mostra se o servidor e o banco estão bem', async fazer(args, ctx) {
+    const min = Math.floor(process.uptime() / 60), inicio = Date.now();
+    let estado = 'não usado neste servidor';
+    if (banco.ativo) {
+      let relogio;
+      const limite = new Promise((ok, erro) => { relogio = setTimeout(erro, 5000, new Error('demorou')); });
+      estado = await Promise.race([sql('SELECT 1'), limite]).then(() => `respondeu em ${Date.now() - inicio} ms`, () => '⚠️ não respondeu');
+      clearTimeout(relogio);
+    }
+    const falta = banco.faltaPreparar();
+    const rapidos = [...jogadores.values()].filter(j => j.apressado >= 20).sort((a, b) => b.apressado - a.apressado).slice(0, 5);
+    return `Servidor ligado há ${Math.floor(min / 60)} h ${min % 60} min · ${jogadores.size} online\nBanco: ${estado}` +
+      (falta.length ? `\nAinda preparando: ${falta.join(', ')}` : '') +
+      (rapidos.length ? `\n\nTentaram andar rápido demais (pode ser só internet ruim):\n${rapidos.map(j => `${j.nome}: ${j.apressado} vezes`).join('\n')}` : '');
   } },
   denuncias: { grupo: 'Consultar', uso: '', texto: 'últimas 10 denúncias do chat', async fazer(args, ctx) {
     const r = await sql('SELECT denunciado, nome, texto FROM denuncias ORDER BY quando DESC LIMIT 10');
@@ -569,7 +582,7 @@ function executar(msg, { admin, responder, enviarMensagem, enviarArquivo, menuDe
     const eu = String(msg.from.id), dono = !!admin && eu === String(admin);
     const mod = !dono && DO_MODERADOR.includes(nome) && await moderador(eu) && !await banido(eu);
     if (!dono && !mod) return null;                              // ignora os outros
-    const semBanco = !banco.ativo && !['ajuda', 'online', 'anunciar', 'guerra', 'chefes', 'renascer', 'mundial'].includes(nome);
+    const semBanco = !banco.ativo && !['ajuda', 'saude', 'online', 'anunciar', 'guerra', 'chefes', 'renascer', 'mundial'].includes(nome);
     if (semBanco) return 'Sem banco de dados.';
     console.log(mod ? 'Comando de moderador:' : 'Comando de admin:', nome);
     let args = resto ? resto.split(/\s+/) : [];

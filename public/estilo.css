@@ -55,6 +55,8 @@
   #forja { width: 256px; height: 192px; image-rendering: pixelated; }
   #atualizando h2 { margin: 0; color: #ffb35a; }
   #atualizando p { display: block; position: static; margin: 0; max-width: 300px; line-height: 1.5; color: inherit; font: inherit; background: none; }
+  #atualizando button { padding: 12px 28px; border: 0; border-radius: 8px; background: #8e2f28; color: #fff; font: 18px serif; }
+  #atualizando button[hidden], #atualizando small[hidden] { display: none; }
   #contador { font-size: 44px; color: #ffd35a; }
   /* ---------- ranking ---------- */
   #ranking { position: fixed; left: 8px; right: 8px; top: 8%; max-width: 340px; max-height: 80%; overflow-y: auto; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #241a20; border: 2px solid #ffd35a; border-radius: 12px; color: #f2efe6; font: 15px serif; text-align: center; z-index: 8; }

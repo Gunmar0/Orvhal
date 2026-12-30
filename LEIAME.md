@@ -12,6 +12,13 @@
 ## Morte
 Quem cai fica no lugar, fora do combate, e vê a tela de morte: **Voltar à base** (grátis). O botão **Reviver aqui** está desligado, reservado para o VIP com diamantes. Admin: `/reviver nick`.
 
+## Conexão, velocidade e banco
+- Cada conta tem uma conexão só: abrir em outro lugar fecha a primeira (`naVez`, em `server.js`). As gravações de uma conta vão em fila (`salvar`, em `src/banco.js`).
+- Velocidade: `RITMO` e `RESERVA`, em `server.js`. Se a velocidade do herói mudar, mude `RITMO` também.
+- Se o banco falhar quando o servidor liga, ele tenta de novo sozinho (`preparar`, em `src/banco.js`).
+- O login do Telegram vale 24 h. Depois disso, a tela pede para abrir o jogo de novo, em vez de entrar como visitante.
+- Admin: `/saude` mostra o banco, o tempo ligado e quem tentou andar rápido demais.
+
 ## Testar no PC
 - `npm start` e abra `http://localhost:3000`. Os comandos de admin são digitados no próprio terminal (ex.: `/mundial teste 10`).
 - Sem banco no PC, funcionam só `/ajuda`, `/online`, `/anunciar`, `/guerra`, `/chefes`, `/renascer` e `/mundial`; o progresso não é salvo.

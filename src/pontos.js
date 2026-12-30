@@ -32,15 +32,14 @@ function campeaDe(s) {                        // null = empate ou ninguém pontu
 
 // ---------- banco ----------
 let pendentes = [];                           // o que ainda não foi gravado
-const carregado = banco.tabelaPontos.then(async () => {
+const carregado = banco.preparar('Placar das nações', () => banco.tabelaPontos.then(async () => {
   if (!banco.ativo) return;
   const r = await banco.consultar('SELECT semana, nacao, origem, pontos FROM pontos_nacoes WHERE semana >= $1', [somarDias(semanaAtual(), -63)]);
   for (const l of r.rows) {
     const p = placarDe(l.semana)[l.nacao];
     if (p) p[l.origem] = (p[l.origem] || 0) + Number(l.pontos);
   }
-});
-carregado.catch(e => console.error('Pontos das nações:', e.message));
+}), true);
 let gravando = Promise.resolve();
 const guardar = () => gravando = gravando.then(async () => {
   if (!banco.ativo || !pendentes.length) return;

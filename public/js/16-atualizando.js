@@ -1,6 +1,7 @@
 // tela de atualização: aparece quando o servidor vai reiniciar ou a conexão cai
 const telaAtualizando = document.getElementById('atualizando');
 let atualizacaoNoServidor = false, contando = false;
+let parada = null;                       // quando não adianta tentar de novo sozinho: { titulo, texto, botao, acao }
 
 const forja = document.getElementById('forja').getContext('2d');
 function bloco(cor, x, y, l, a) { forja.fillStyle = cor; forja.fillRect(Math.round(x), Math.round(y), l, a); }
@@ -32,7 +33,19 @@ function mostrarAtualizando() {
     : 'Tentando voltar ao mundo de Orvhal. Confira sua internet.';
   telaAtualizando.hidden = false;
   requestAnimationFrame(desenharForja);
+  if (parada) return mostrarParada();
   contar(20);
+}
+
+function mostrarParada() {                // espera a pessoa tocar no botão
+  const botao = document.getElementById('botaoAtualizando');
+  document.getElementById('tituloAtualizando').textContent = parada.titulo;
+  document.getElementById('textoAtualizando').textContent = parada.texto;
+  document.getElementById('voltaSozinho').hidden = true;
+  document.getElementById('contador').textContent = '';
+  botao.textContent = parada.botao;
+  botao.onclick = parada.acao;
+  botao.hidden = false;
 }
 
 function contar(segundos) {
@@ -50,7 +63,10 @@ function contar(segundos) {
 
 if (online) {
   ws.addEventListener('message', e => {
-    if (JSON.parse(e.data).atualizando) { atualizacaoNoServidor = true; mostrarAtualizando(); }
+    const m = JSON.parse(e.data);
+    if (m.atualizando) { atualizacaoNoServidor = true; mostrarAtualizando(); }
+    if (m.outroAparelho) parada = { titulo: 'Jogo aberto em outro lugar', texto: 'Sua conta entrou em outra tela ou aparelho. Seu progresso foi salvo.', botao: 'Jogar aqui', acao: () => location.reload() };
+    if (m.loginVencido) parada = { titulo: 'Abra o jogo de novo', texto: 'O jogo ficou aberto por mais de um dia e o Telegram pede uma nova entrada. Feche e toque em Jogar no bot. Seu progresso está salvo.', botao: 'Fechar', acao: () => tg && tg.close && tg.close() };
   });
   ws.addEventListener('close', mostrarAtualizando);
 }

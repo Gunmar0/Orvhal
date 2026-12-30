@@ -84,4 +84,7 @@ function validar(initData) {     // confere a assinatura enviada pelo Telegram
   try { return JSON.parse(dados.get('user')); } catch (e) { return null; }
 }
 
-module.exports = { bot, site: SITE, ativo: !!TOKEN, receberDoBot, validar, avisarAdmin };
+// a pessoa veio do Telegram, mas o login não vale mais (passa de 24 h com o jogo aberto)
+const vencido = initData => !!TOKEN && !!initData && !validar(initData);
+
+module.exports = { vencido, bot, site: SITE, ativo: !!TOKEN, receberDoBot, validar, avisarAdmin };

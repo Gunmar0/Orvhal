@@ -19,12 +19,11 @@ function filtrar(texto) {                  // só palavras inteiras: "computador
 
 // ---------- o que fica guardado ----------
 const silencios = new Map();               // número do Telegram -> até quando
-const pronto = banco.ativo ? banco.consultar('CREATE TABLE IF NOT EXISTS bloqueios (telegram_id BIGINT, bloqueado BIGINT, PRIMARY KEY (telegram_id, bloqueado))')
+const pronto = banco.preparar('Moderação', () => banco.consultar('CREATE TABLE IF NOT EXISTS bloqueios (telegram_id BIGINT, bloqueado BIGINT, PRIMARY KEY (telegram_id, bloqueado))')
   .then(() => banco.consultar('CREATE TABLE IF NOT EXISTS denuncias (quando TIMESTAMPTZ DEFAULT now(), denunciante BIGINT, denunciado BIGINT, nome TEXT, texto TEXT)'))
   .then(() => banco.consultar('CREATE TABLE IF NOT EXISTS silenciados (telegram_id BIGINT PRIMARY KEY, ate BIGINT)'))
   .then(() => banco.consultar('SELECT telegram_id, ate FROM silenciados'))
-  .then(r => r.rows.forEach(l => silencios.set(String(l.telegram_id), Number(l.ate)))) : Promise.resolve();
-pronto.catch(e => console.error('Tabelas de moderação:', e.message));
+  .then(r => r.rows.forEach(l => silencios.set(String(l.telegram_id), Number(l.ate)))));
 
 const minutosSilenciado = id => Math.max(0, Math.ceil(((silencios.get(String(id)) || 0) - Date.now()) / 60000));
 

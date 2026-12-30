@@ -4,8 +4,7 @@ const telegram = require('./telegram');
 
 const TEXTO = '🔥 A guerra começa às 21h! Venha disputar a Chama de Orvhal pela sua nação.';
 
-const tabelas = banco.ativo ? banco.consultar('CREATE TABLE IF NOT EXISTS avisos_enviados (dia TEXT PRIMARY KEY)') : Promise.resolve();
-tabelas.catch(e => console.error('Tabelas de aviso:', e.message));
+const tabelas = banco.preparar('Avisos', () => banco.consultar('CREATE TABLE IF NOT EXISTS avisos_enviados (dia TEXT PRIMARY KEY)'), true);
 
 const enviarPara = (id, texto = TEXTO) => telegram.bot('sendMessage', { chat_id: id, text: texto,
   reply_markup: { inline_keyboard: [[{ text: '⚔️ Jogar', web_app: { url: telegram.site } }]] } });

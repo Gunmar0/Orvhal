@@ -6,10 +6,9 @@ const valores = { chanceConjunto: 2,           // % de cair peça de conjunto ao
   diaMundial: 6, horaMundial: 21 * 60 + 30,    // chefe semanal: dia (0 = domingo, 6 = sábado) e minutos desde a meia-noite
   vidaMundial: 100,                            // % da vida do chefe semanal
   bonusNacao: 5 };                             // % a mais de XP e ouro para a nação campeã da semana
-const tabela = banco.ativo ? banco.consultar('CREATE TABLE IF NOT EXISTS ajustes (chave TEXT PRIMARY KEY, valor REAL)')
+const tabela = banco.preparar('Ajustes', () => banco.consultar('CREATE TABLE IF NOT EXISTS ajustes (chave TEXT PRIMARY KEY, valor REAL)')
   .then(() => banco.consultar('SELECT chave, valor FROM ajustes'))
-  .then(r => { for (const l of r.rows) valores[l.chave] = Number(l.valor); }) : Promise.resolve();
-tabela.catch(e => console.error('Ajustes:', e.message));
+  .then(r => { for (const l of r.rows) valores[l.chave] = Number(l.valor); }), true);
 async function guardar(chave, valor) {
   await tabela;
   await banco.consultar('INSERT INTO ajustes VALUES ($1, $2) ON CONFLICT (chave) DO UPDATE SET valor = $2', [chave, valor]);

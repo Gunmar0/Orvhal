@@ -45,6 +45,27 @@ const servidor = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server: servidor, maxPayload: 4096 });
 let proximoId = 1;
 
+// uma entrada de cada vez por conta: a segunda só começa quando a primeira terminou, e então a derruba
+const entradas = new Map();                    // conta -> última entrada pedida
+async function naVez(conta, entrar) {
+  if (!conta) return entrar();
+  const chave = String(conta), antes = entradas.get(chave) || Promise.resolve();
+  const vez = antes.catch(() => {}).then(entrar);
+  entradas.set(chave, vez);
+  try { return await vez; } finally { if (entradas.get(chave) === vez) entradas.delete(chave); }
+}
+
+// limite de velocidade: cada herói tem uma reserva de passos que enche com o tempo.
+// O herói anda 160 por segundo; a reserva cobre até 2 segundos de internet atrasada
+const RITMO = 200, RESERVA = 320;
+function podeAndar(j, distancia, agora) {
+  j.reserva = Math.min(RESERVA, (j.reserva ?? RESERVA) + RITMO * (agora - (j.reservaEm ?? agora)) / 1000);
+  j.reservaEm = agora;
+  if (distancia > j.reserva) { j.apressado = (j.apressado || 0) + 1; return false; }
+  j.reserva -= distancia;
+  return true;
+}
+
 setInterval(() => jogadores.forEach(banco.salvar), 10000);
 process.on('SIGTERM', async () => {             // salva antes de o Render reiniciar
   wss.clients.forEach(c => { if (c.readyState === 1) c.send(JSON.stringify({ atualizando: true })); });
@@ -64,38 +85,49 @@ wss.on('connection', ws => {
       if (!j) {                                   // primeira mensagem: identificação
         if (typeof m.auth !== 'string' || entrando) return;
         entrando = true;
-        const geracao = banco.geracao();
-        if (admin.zerando()) return ws.close();
+        if (telegram.vencido(m.auth)) {           // nunca vira visitante sem avisar
+          enviar(ws, { loginVencido: true });
+          return ws.close(4001);
+        }
         const user = telegram.validar(m.auth);
         const telegramId = user ? user.id : null;
-        if (await admin.banido(telegramId)) {
-          enviar(ws, { expulso: 'Sua conta foi bloqueada neste jogo.' });
-          return ws.close(4000);
-        }
-        for (const [outra, o] of jogadores) {     // mesma conta em outro aparelho
-          if (!telegramId || o.telegramId !== telegramId) continue;
-          jogadores.delete(outra);
-          await banco.salvar(o);
-          outra.close(4000);
-        }
-        const fichas = await banco.carregar(telegramId);
-        const nacao = await banco.carregarNacao(telegramId);
-        const missoes = await banco.carregarMissoes(telegramId);
-        const abertos = await banco.carregarLiberados(telegramId);
-        const diaria = await banco.carregarDiaria(telegramId);
-        const progressoHistoria = await banco.carregarHistoria(telegramId);
-        const premioMundial = await mundial.temPremio(telegramId);
-        const bloqueados = await moderacao.carregarBloqueios(telegramId);
-        if (ws.readyState !== 1) return;
-        if (geracao !== banco.geracao() || admin.zerando()) return ws.close();     // houve um reset no meio
-        jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, abertos, diaria, historia: progressoHistoria, premioMundial, mapa: 0, recargas: {}, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
-          espera: 0, ignorar: 0, classe: null, ficha: null,
-          bloqueados, denunciadas: new Set(),
-          nome: moderacao.filtrar(String((user && user.first_name) || 'Viajante').slice(0, 16)) });
-        banco.salvarNome(telegramId, jogadores.get(ws).nome).catch(e => console.error('Erro ao salvar nome:', e.message));
-        enviar(ws, { entrou: { nacao } });
-        liberarPortal(ws, jogadores.get(ws));
-        if (!telegramId || !banco.ativo) enviar(ws, { convidado: true });
+        await banco.esperarPreparo();
+        await naVez(telegramId, async () => {
+          if (ws.readyState !== 1) return;
+          const geracao = banco.geracao();
+          if (admin.zerando()) return ws.close();
+          if (await admin.banido(telegramId)) {
+            enviar(ws, { expulso: 'Sua conta foi bloqueada neste jogo.' });
+            return ws.close(4000);
+          }
+          for (const [outra, o] of jogadores) {     // mesma conta em outro aparelho
+            if (!telegramId || o.telegramId !== telegramId) continue;
+            jogadores.delete(outra);
+            o.caiu = true;
+            enviar(outra, { outroAparelho: true });
+            outra.close(4000);
+            await banco.salvar(o);
+          }
+          if (telegramId) await banco.esperarGravacao(telegramId);      // o que ainda estava sendo salvo
+          const fichas = await banco.carregar(telegramId);
+          const nacao = await banco.carregarNacao(telegramId);
+          const missoes = await banco.carregarMissoes(telegramId);
+          const abertos = await banco.carregarLiberados(telegramId);
+          const diaria = await banco.carregarDiaria(telegramId);
+          const progressoHistoria = await banco.carregarHistoria(telegramId);
+          const premioMundial = await mundial.temPremio(telegramId);
+          const bloqueados = await moderacao.carregarBloqueios(telegramId);
+          if (ws.readyState !== 1) return;
+          if (geracao !== banco.geracao() || admin.zerando()) return ws.close();     // houve um reset no meio
+          jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, abertos, diaria, historia: progressoHistoria, premioMundial, mapa: 0, recargas: {}, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
+            espera: 0, ignorar: 0, classe: null, ficha: null,
+            bloqueados, denunciadas: new Set(),
+            nome: moderacao.filtrar(String((user && user.first_name) || 'Viajante').slice(0, 16)) });
+          banco.salvarNome(telegramId, jogadores.get(ws).nome).catch(e => console.error('Erro ao salvar nome:', e.message));
+          enviar(ws, { entrou: { nacao } });
+          liberarPortal(ws, jogadores.get(ws));
+          if (!telegramId || !banco.ativo) enviar(ws, { convidado: true });
+        });
         return;
       }
       if (m.nacao) {                              // a escolha é feita uma única vez
@@ -214,9 +246,10 @@ wss.on('connection', ws => {
       if (classe !== j.classe) { j.morto = null; j.caiu = true; j.classe = classe; j.ficha = classe && j.fichas[classe]; j.vida = vidaMax(j); j.mapa = 0; if (classe) Object.assign(j, BASES[j.nacao]); j.ignorar = Date.now() + 500; j.ultimo = Date.now(); }
       const agora = Date.now();
       if (classe && !j.morto && agora > j.ignorar) {
-        // ninguém anda mais rápido que o herói (160 por segundo, com folga para atrasos)
+        // ninguém salta longe em uma mensagem só, nem passa da reserva de passos (podeAndar)
         const limite = 240 * Math.min((agora - (j.ultimo || agora)) / 1000, 1) + 40;
-        if (Math.hypot(m.x - j.x, m.y - j.y) <= limite && livre(m.x, m.y, j.mapa)) { j.x = m.x; j.y = m.y; }
+        const passo = Math.hypot(m.x - j.x, m.y - j.y);
+        if (passo <= limite && livre(m.x, m.y, j.mapa) && podeAndar(j, passo, agora)) { j.x = m.x; j.y = m.y; }
         else enviar(ws, { corrigir: { x: j.x, y: j.y } });
         j.ultimo = agora;
       }

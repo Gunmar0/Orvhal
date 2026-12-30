@@ -5,10 +5,37 @@ const inventario = require('./inventario');
 const { HISTORIA, NOVA_HISTORIA } = require('../public/historia');
 
 // a senha vem do Render (Environment), nunca do código
-const banco = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL }) : null;
+const banco = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 10000, query_timeout: 20000 }) : null;
 if (banco) banco.on('error', e => console.error('Banco:', e.message));
 
-const pronto = banco ? banco.query(`CREATE TABLE IF NOT EXISTS fichas (
+// prepara tabelas e dados na partida. Se o banco não responder, tenta de novo até conseguir.
+// opcional = ninguém precisa disso para entrar no jogo
+const preparos = [];
+function preparar(nome, tarefa, opcional = false) {
+  if (!banco) return Promise.resolve();
+  const p = (async () => {
+    for (let vez = 1; ; vez++) {
+      try { return await tarefa(); } catch (e) {
+        if (vez === 1 || vez % 10 === 0) console.error(`${nome} (tentativa ${vez}):`, e.message);
+        await new Promise(ok => setTimeout(ok, Math.min(vez, 5) * 1000));
+      }
+    }
+  })();
+  const item = { nome, opcional, feito: false };
+  preparos.push(item);
+  return item.fim = p.then(r => { item.feito = true; return r; });
+}
+const faltaPreparar = () => preparos.filter(p => !p.feito).map(p => p.nome);
+// quem entra espera um pouco; se o banco ainda não voltou, a tela do jogo tenta de novo sozinha
+async function esperarPreparo(ms = 8000) {
+  const falta = preparos.filter(p => !p.feito && !p.opcional);
+  if (!falta.length) return;
+  let relogio;
+  const limite = new Promise((ok, erro) => { relogio = setTimeout(() => erro(new Error('banco ainda não está pronto')), ms); });
+  try { await Promise.race([Promise.all(falta.map(p => p.fim)), limite]); } finally { clearTimeout(relogio); }
+}
+
+const pronto = preparar('Fichas', () => banco.query(`CREATE TABLE IF NOT EXISTS fichas (
   telegram_id BIGINT, classe TEXT, nivel INT, xp INT, arma INT, pocoes INT,
   PRIMARY KEY (telegram_id, classe))`)
   .then(() => banco.query('ALTER TABLE fichas ADD COLUMN IF NOT EXISTS ouro INT NOT NULL DEFAULT 0'))
@@ -17,16 +44,14 @@ const pronto = banco ? banco.query(`CREATE TABLE IF NOT EXISTS fichas (
   .then(() => banco.query('ALTER TABLE fichas ADD COLUMN IF NOT EXISTS arma_rara INT NOT NULL DEFAULT 0'))
   .then(() => banco.query('ALTER TABLE fichas ADD COLUMN IF NOT EXISTS armadura_rara INT NOT NULL DEFAULT 0'))
   .then(() => banco.query('ALTER TABLE fichas ADD COLUMN IF NOT EXISTS mochila TEXT'))
-  .then(() => banco.query('ALTER TABLE fichas ADD COLUMN IF NOT EXISTS materiais TEXT')) : Promise.resolve();
-const prontoNacao = banco ? pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS nacoes (telegram_id BIGINT PRIMARY KEY, nacao TEXT)')) : Promise.resolve();
-prontoNacao.catch(e => console.error('Tabela de nações:', e.message));
+  .then(() => banco.query('ALTER TABLE fichas ADD COLUMN IF NOT EXISTS materiais TEXT')));
+const prontoNacao = preparar('Nações', () => pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS nacoes (telegram_id BIGINT PRIMARY KEY, nacao TEXT)')));
 async function carregarNacao(telegramId) {
   if (!banco || !telegramId) return null;
   await prontoNacao;
   const r = await banco.query('SELECT nacao FROM nacoes WHERE telegram_id = $1', [telegramId]);
   return r.rows[0] ? r.rows[0].nacao : null;
 }
-pronto.catch(e => console.error('Não consegui abrir o banco:', e.message));
 const nova = () => ({ nivel: 1, xp: 0, arma: 0, pocoes: 0, ouro: 0, armadura: 0, fragmentos: 0, arma_rara: 0, armadura_rara: 0 });
 
 function lerMateriais(texto) {
@@ -41,8 +66,7 @@ async function carregar(telegramId) {
   return fichas;
 }
 
-const tabelaMissoes = banco ? pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS missoes (telegram_id BIGINT PRIMARY KEY, progresso TEXT)')) : Promise.resolve();
-tabelaMissoes.catch(e => console.error('Tabela de missões:', e.message));
+const tabelaMissoes = preparar('Missões', () => pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS missoes (telegram_id BIGINT PRIMARY KEY, progresso TEXT)')));
 async function carregarMissoes(telegramId) {
   if (!banco || !telegramId) return missoesNovas();
   await tabelaMissoes;
@@ -52,7 +76,7 @@ async function carregarMissoes(telegramId) {
 }
 
 // portais liberados: uma linha por mapa. Na primeira vez, copia as três tabelas antigas.
-const tabelaLiberados = banco ? pronto.then(async () => {
+const tabelaLiberados = preparar('Portais', () => pronto.then(async () => {
   for (const t of ['portais', 'ermos', 'cidadelas']) await banco.query(`CREATE TABLE IF NOT EXISTS ${t} (telegram_id BIGINT PRIMARY KEY)`);
   await banco.query('CREATE TABLE IF NOT EXISTS liberados (telegram_id BIGINT, mapa INT, PRIMARY KEY (telegram_id, mapa))');
   await banco.query('CREATE TABLE IF NOT EXISTS migracoes (nome TEXT PRIMARY KEY)');
@@ -60,8 +84,7 @@ const tabelaLiberados = banco ? pronto.then(async () => {
     INSERT INTO liberados SELECT antigos.telegram_id, antigos.mapa FROM (
       SELECT telegram_id, 1 AS mapa FROM portais UNION ALL SELECT telegram_id, 2 FROM ermos UNION ALL SELECT telegram_id, 3 FROM cidadelas) antigos
     WHERE EXISTS (SELECT 1 FROM primeira) ON CONFLICT DO NOTHING`);
-}) : Promise.resolve();
-tabelaLiberados.catch(e => console.error('Tabela de portais:', e.message));
+}));
 async function carregarLiberados(telegramId) {
   if (!banco || !telegramId) return new Set();
   await tabelaLiberados;
@@ -69,8 +92,7 @@ async function carregarLiberados(telegramId) {
   return new Set(r.rows.map(l => l.mapa));
 }
 
-const tabelaDiarias = banco ? pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS diarias (telegram_id BIGINT PRIMARY KEY, dia TEXT, seguidos INT)')) : Promise.resolve();
-tabelaDiarias.catch(e => console.error('Tabela de recompensas:', e.message));
+const tabelaDiarias = preparar('Recompensas', () => pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS diarias (telegram_id BIGINT PRIMARY KEY, dia TEXT, seguidos INT)')));
 async function carregarDiaria(telegramId) {
   if (!banco || !telegramId) return null;
   await tabelaDiarias;
@@ -82,8 +104,7 @@ async function gravarDiaria(telegramId, { dia, seguidos }) {
 }
 
 // história: um capítulo por mapa, guardado por conta (vale para as duas classes)
-const tabelaHistorias = banco ? pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS historias (telegram_id BIGINT PRIMARY KEY, cap INT NOT NULL, etapa INT NOT NULL, feito INT NOT NULL)')) : Promise.resolve();
-tabelaHistorias.catch(e => console.error('Tabela da história:', e.message));
+const tabelaHistorias = preparar('História', () => pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS historias (telegram_id BIGINT PRIMARY KEY, cap INT NOT NULL, etapa INT NOT NULL, feito INT NOT NULL)')));
 async function carregarHistoria(telegramId) {
   if (!banco || !telegramId) return NOVA_HISTORIA();
   await tabelaHistorias;
@@ -96,13 +117,11 @@ async function salvarHistoria(telegramId, { cap, etapa, feito }) {
 }
 
 // ranking das nações e chefe semanal (src/pontos.js e src/mundial.js)
-const tabelaPontos = banco ? pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS pontos_nacoes (semana TEXT, nacao TEXT, origem TEXT, pontos DOUBLE PRECISION NOT NULL, PRIMARY KEY (semana, nacao, origem))')) : Promise.resolve();
-tabelaPontos.catch(e => console.error('Tabela de pontos:', e.message));
-const tabelaMundial = banco ? pronto.then(async () => {
+const tabelaPontos = preparar('Pontos das nações', () => pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS pontos_nacoes (semana TEXT, nacao TEXT, origem TEXT, pontos DOUBLE PRECISION NOT NULL, PRIMARY KEY (semana, nacao, origem))')), true);
+const tabelaMundial = preparar('Chefe semanal', () => pronto.then(async () => {
   await banco.query('CREATE TABLE IF NOT EXISTS chefe_mundial (id TEXT PRIMARY KEY, estado TEXT NOT NULL, fim BIGINT NOT NULL, vida DOUBLE PRECISION, max DOUBLE PRECISION, resultado TEXT)');
   await banco.query('CREATE TABLE IF NOT EXISTS chefe_dano (id TEXT, telegram_id BIGINT, nome TEXT, nacao TEXT, dano DOUBLE PRECISION, premio TEXT, pago BOOLEAN NOT NULL DEFAULT false, PRIMARY KEY (id, telegram_id))');
-}) : Promise.resolve();
-tabelaMundial.catch(e => console.error('Tabela do chefe semanal:', e.message));
+}));
 
 // o reset geral precisa esperar os salvamentos já começados, senão eles regravam dados antigos
 const emAndamento = new Set();
@@ -111,7 +130,16 @@ function acompanhar(promessa) {
   emAndamento.add(promessa);
   return promessa.finally(() => emAndamento.delete(promessa));
 }
-const salvar = j => acompanhar(gravar(j));
+// uma gravação de cada vez por conta, na ordem; quem entra espera a última terminar
+const filas = new Map();                             // conta -> última gravação pedida
+function salvar(j) {
+  if (!banco || !j.telegramId) return Promise.resolve();
+  const chave = String(j.telegramId);
+  const p = acompanhar((filas.get(chave) || Promise.resolve()).then(() => gravar(j)));
+  filas.set(chave, p);
+  return p.finally(() => { if (filas.get(chave) === p) filas.delete(chave); });
+}
+const esperarGravacao = telegramId => filas.get(String(telegramId)) || Promise.resolve();
 async function zerarTudo() {
   geracao++;
   await Promise.allSettled([...emAndamento]);
@@ -171,8 +199,7 @@ async function gravar(j) {
   }
 }
 
-const tabelaNomes = banco ? prontoNacao.then(() => banco.query('CREATE TABLE IF NOT EXISTS nomes (telegram_id BIGINT PRIMARY KEY, nome TEXT)')) : Promise.resolve();
-tabelaNomes.catch(e => console.error('Tabela de nomes:', e.message));
+const tabelaNomes = preparar('Nomes', () => prontoNacao.then(() => banco.query('CREATE TABLE IF NOT EXISTS nomes (telegram_id BIGINT PRIMARY KEY, nome TEXT)')));
 async function salvarNome(telegramId, nome) {       // usado só para mostrar no ranking
   if (!banco || !telegramId) return;
   await tabelaNomes;
@@ -201,4 +228,4 @@ async function escolherNacao(telegramId, nacao) {   // vale a primeira escolha
   return carregarNacao(telegramId);
 }
 
-module.exports = { tabelaPontos, tabelaMundial, acompanhar, ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarLiberados, carregarDiaria, salvarDiaria, carregarHistoria, salvarHistoria: (id, h) => acompanhar(salvarHistoria(id, h)), escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking, zerarTudo, geracao: () => geracao };
+module.exports = { preparar, faltaPreparar, esperarPreparo, esperarGravacao, tabelaPontos, tabelaMundial, acompanhar, ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarLiberados, carregarDiaria, salvarDiaria, carregarHistoria, salvarHistoria: (id, h) => acompanhar(salvarHistoria(id, h)), escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking, zerarTudo, geracao: () => geracao };
