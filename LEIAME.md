@@ -2,6 +2,8 @@
 
 ## Heróis animados
 - Os quadros de andar e atacar estão em `public/js/35-herois.js` (cores por nação em `CORES_NACAO`).
+- O guerreiro é desenhado por código. O mago usa as imagens `public/mago-*.png` (ataque e caminhada, uma de cada por nação).
+- Mago: tamanho em `MAGO_ESCALA`, velocidade dos passos em `TEMPO_PASSO_MAGO`, bola de fogo em `DISPARO_EM` e `VOO_DISPARO`, no mesmo arquivo.
 
 ## Onde mexer
 | Quero mudar... | Arquivo |
