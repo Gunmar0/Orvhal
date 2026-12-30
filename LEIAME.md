@@ -19,6 +19,10 @@ Quem cai fica no lugar, fora do combate, e vê a tela de morte: **Voltar à base
 - O login do Telegram vale 24 h. Depois disso, a tela pede para abrir o jogo de novo, em vez de entrar como visitante.
 - Admin: `/saude` mostra o banco, o tempo ligado e quem tentou andar rápido demais.
 
+## Controles no celular
+- Um dedo anda e os outros usam os botões. O dedo que anda é guardado em `toque` (`public/js/01-base.js`).
+- Botões de luta (habilidades e poção) agem quando o dedo encosta: `aoTocar`, no mesmo arquivo.
+
 ## Testar no PC
 - `npm start` e abra `http://localhost:3000`. Os comandos de admin são digitados no próprio terminal (ex.: `/mundial teste 10`).
 - Sem banco no PC, funcionam só `/ajuda`, `/online`, `/anunciar`, `/guerra`, `/chefes`, `/renascer` e `/mundial`; o progresso não é salvo.

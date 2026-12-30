@@ -14,7 +14,7 @@ function usarHabilidade(n) {
   if (classe === 'mago' && n === 1 && status.vida >= (status.vidaMax || 100) && !(typeof grupo === 'object' && grupo)) { aviso = { texto: 'Sua vida está cheia', tempo: 2 }; return; }
   if (ws && ws.readyState === 1) ws.send(JSON.stringify({ habilidade: n }));
 }
-botoesHabilidade.forEach((b, n) => b.onclick = () => usarHabilidade(n));
+botoesHabilidade.forEach((b, n) => aoTocar(b, () => usarHabilidade(n)));
 addEventListener('keydown', e => {          // no PC: teclas 1 a 4
   if (e.target.tagName !== 'INPUT' && !e.repeat && ['1', '2', '3', '4'].includes(e.key)) usarHabilidade(Number(e.key) - 1);
 });

@@ -51,11 +51,23 @@ const teclas = {};
 addEventListener('keydown', e => { if (e.target.tagName !== 'INPUT') teclas[e.key.toLowerCase()] = true; });
 addEventListener('keyup', e => teclas[e.key.toLowerCase()] = false);
 
-let toque = null;
-tela.addEventListener('pointerdown', e => toque = { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY });
-tela.addEventListener('pointermove', e => { if (toque) { toque.x = e.clientX; toque.y = e.clientY; } });
-addEventListener('pointerup', () => toque = null);
-addEventListener('pointercancel', () => toque = null);
+let toque = null;         // o dedo que faz o herói andar; os outros dedos ficam livres para os botões
+tela.addEventListener('pointerdown', e => {
+  if (toque && !e.isPrimary) return;
+  toque = { dedo: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
+});
+tela.addEventListener('pointermove', e => { if (toque && toque.dedo === e.pointerId) { toque.x = e.clientX; toque.y = e.clientY; } });
+const soltarDedo = e => { if (toque && toque.dedo === e.pointerId) toque = null; };
+addEventListener('pointerup', soltarDedo);
+addEventListener('pointercancel', soltarDedo);
+
+// botão de luta: age assim que o dedo encosta, mesmo com outro dedo andando
+// (com dois dedos na tela o celular não gera o "click"; ele fica só para o teclado)
+function aoTocar(botao, acao) {
+  let quando = -Infinity;
+  botao.addEventListener('pointerdown', e => { if (e.button) return; quando = performance.now(); acao(); });
+  botao.onclick = () => { if (performance.now() - quando > 1000) acao(); };
+}
 
 function direcao() {
   let x = (teclas.d || teclas.arrowright ? 1 : 0) - (teclas.a || teclas.arrowleft ? 1 : 0);
