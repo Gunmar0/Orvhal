@@ -6,6 +6,7 @@ const valores = { chanceConjunto: 2,           // % de cair peça de conjunto ao
   diaMundial: 6, horaMundial: 21 * 60 + 30,    // chefe semanal: dia (0 = domingo, 6 = sábado) e minutos desde a meia-noite
   vidaMundial: 100,                            // % da vida do chefe semanal
   bonusNacao: 5,                               // % a mais de XP e ouro para a nação campeã da semana
+  protecao: 10,                                // até este nível os rivais não atacam (0 desliga)
   visitantes: 0 };                             // 1 = deixa entrar pelo navegador, sem conta do Telegram
 const tabela = banco.preparar('Ajustes', () => banco.consultar('CREATE TABLE IF NOT EXISTS ajustes (chave TEXT PRIMARY KEY, valor REAL)')
   .then(() => banco.consultar('SELECT chave, valor FROM ajustes'))

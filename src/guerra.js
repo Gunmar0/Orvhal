@@ -154,4 +154,5 @@ const testar = minutos => { teste = { fim: Date.now() + minutos * 60000 }; };
 const pararTeste = () => { const havia = !!teste; teste = null; return havia; };
 
 const emGuerra = () => agenda()?.fase === 'ativa';
-module.exports = { emAndamento: () => !!guerra, atualizarGuerra, resumo, abate, testar, pararTeste, emGuerra };
+const carrega = j => guerra?.portador === j;      // está levando a Chama
+module.exports = { carrega, emAndamento: () => !!guerra, atualizarGuerra, resumo, abate, testar, pararTeste, emGuerra };

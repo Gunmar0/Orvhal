@@ -109,6 +109,7 @@ function desenharMonstros() {
     ctx.fillStyle = BASES[j.nacao] ? BASES[j.nacao].cor : '#fff';
     ctx.font = '13px serif';
     ctx.fillText(j.nome, x - ctx.measureText(j.nome).width / 2, y - 46);
+    if (j.protegido && typeof desenharProtecao === 'function') desenharProtecao(x - ctx.measureText(j.nome).width / 2 - 17, y - 57);
     caixa('#000', x - 18, y - 64, 36, 4);
     caixa('#c0392b', x - 18, y - 64, 36 * j.vida / 100, 4);
   }

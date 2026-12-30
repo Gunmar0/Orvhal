@@ -435,6 +435,11 @@ const COMANDOS = {
     const { caiu } = await mudarMochila(j.id, c, f => pecas.forEach(p => inventario.adicionar(f, p, CONJUNTOS[conj].grau, conj)));
     return `${j.nome} (${c}) recebeu: ${pecas.map(p => nomeItem(c, p, CONJUNTOS[conj].grau, conj)).join(', ')}.${nota(caiu)}`;
   } },
+  protecao: { grupo: 'Eventos', uso: '[nível]', texto: 'mostra ou muda até que nível o iniciante fica protegido dos rivais (0 desliga)', async fazer([valor]) {
+    if (valor !== undefined) await ajustes.guardar('protecao', inteiro(valor, 0, 50));
+    const n = ajustes.valores.protecao;
+    return n ? `Até o nível ${n}, ninguém ataca nem é atacado por rivais, menos perto da Chama ou carregando-a.` : 'Proteção de iniciantes desligada.';
+  } },
   visitantes: { grupo: 'Moderação', uso: '[permitir|bloquear]', texto: 'mostra ou muda se dá para jogar sem conta do Telegram', async fazer([acao]) {
     if (acao !== undefined) {
       if (!['permitir', 'bloquear'].includes(acao)) throw new Uso('Use permitir ou bloquear.');

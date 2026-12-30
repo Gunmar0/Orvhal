@@ -9,7 +9,7 @@ const { jogadores, mundo, enviar, chaveDe, vidaMax, vidaEmPorcento } = require('
 const { liberarPortal } = require('./src/progresso');
 const { monstros, atualizarMonstro, precisaAtualizar } = require('./src/monstros');
 const { pegarItens } = require('./src/itens');
-const { atacar, usarHabilidade } = require('./src/combate');
+const { atacar, usarHabilidade, protegido } = require('./src/combate');
 const banco = require('./src/banco');
 const telegram = require('./src/telegram');
 const moderacao = require('./src/moderacao');
@@ -282,9 +282,9 @@ setInterval(() => {
     if (!eu || !podeEnviar(c)) continue;
     const ve = (a, b) => Math.abs(a.x - b.x) < VISAO && Math.abs(a.y - b.y) < VISAO;
     const chefe = chefes[eu.mapa] || { morto: 1 };      // na masmorra não há minimapa
-    const outros = todos.filter(j => j !== eu && !j.morto && j.mapa === eu.mapa && ve(eu, j)).map(o => ({ id: o.id, x: o.x, y: o.y, classe: o.classe, nome: o.nome, nacao: o.nacao, vida: vidaEmPorcento(o) }));
+    const outros = todos.filter(j => j !== eu && !j.morto && j.mapa === eu.mapa && ve(eu, j)).map(o => ({ id: o.id, x: o.x, y: o.y, classe: o.classe, nome: o.nome, nacao: o.nacao, vida: vidaEmPorcento(o), protegido: protegido(o) }));
     // a mochila só é enviada quando muda
-    const ficha = eu.ficha && { ...eu.ficha, mochila: undefined, materiais: undefined, vida: eu.vida, vidaMax: vidaMax(eu), classe: eu.classe };
+    const ficha = eu.ficha && { ...eu.ficha, mochila: undefined, materiais: undefined, vida: eu.vida, vidaMax: vidaMax(eu), classe: eu.classe, protegido: protegido(eu) };
     const marca = eu.ficha && `${eu.classe}:${eu.ficha.versao}`;
     if (marca && eu.mochilaEnviada !== marca) { eu.mochilaEnviada = marca; ficha.mochila = eu.ficha.mochila; ficha.materiais = eu.ficha.materiais; }
     enviarEstado(c, eu, { caido: !!eu.morto, guerra: guerra.resumo(eu), mundial: mundial.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], chanceConjunto: ajustes.valores.chanceConjunto, diaria: raros.situacao(eu), historia: eu.historia, mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),

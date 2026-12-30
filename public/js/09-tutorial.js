@@ -5,7 +5,7 @@ const PASSOS = [
   ['Sua base', 'O piso calçado protege você dos ataques. O Mercador vende poções e o Ferreiro cuida de armas e armaduras. Portal azul avança, amarelo volta, cinza está fechado.'],
   ['História', 'Em cada mapa há alguém esperando por você na base, com um ! dourado sobre a cabeça. Chegue perto e toque em Falar: cada conversa revela um pedaço do que aconteceu com o sol, e dá um bom prêmio. No Menu, a História lembra o que fazer.'],
   ['Missões e portal', 'Veja as missões no Menu. Para abrir o portal das Criptas: nível 3, 10 Cinzentos e o chefe, no mesmo dia. O Ermo Gelado pede nível 8, 8 Esqueletos e 8 Espectros; a Cidadela, nível 15, 8 Lobos e 6 Golems. As próximas regiões seguem a mesma regra: veja as Missões.'],
-  ['Guerra e grupo', 'Fora das bases, rivais da outra nação atacam você. Use as habilidades e a Poção na barra de baixo e o Chat para chamar aliados.']
+  ['Guerra e grupo', 'Até o nível 10, um escudo protege você dos rivais. Depois disso, e sempre perto da Chama, eles atacam fora das bases. Use as habilidades e a Poção na barra de baixo e o Chat para chamar aliados.']
 ];
 let passo = 0;
 function mostrarPasso(n) {

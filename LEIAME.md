@@ -19,6 +19,10 @@ Quem cai fica no lugar, fora do combate, e vê a tela de morte: **Voltar à base
 - O login do Telegram vale 24 h. Depois disso, a tela pede para abrir o jogo de novo, em vez de entrar como visitante.
 - Admin: `/saude` mostra o banco, o tempo ligado e quem tentou andar rápido demais.
 
+## Proteção de iniciantes
+- Até o nível 10 ninguém ataca nem é atacado por rivais. Não vale perto da Chama nem para quem a carrega. Regra: `protegido`, em `src/combate.js`; desenho e avisos: `public/js/42-protecao.js`.
+- Admin: `/protecao 10` muda o nível, `/protecao 0` desliga.
+
 ## Visitantes
 - Só entra quem abre pelo Telegram. `/visitantes permitir` libera o navegador, `/visitantes bloquear` fecha de novo (o padrão).
 - No PC, com `npm start` e sem o token do bot, continua dando para testar sem conta.

@@ -277,3 +277,5 @@
 /* andar com um dedo e tocar nos botões com outro: sem zoom, sem seleção de texto e sem menu de toque longo */
 #barraAcoes { touch-action: none; }
 #barraAcoes button { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#meuEscudo { position: absolute; top: 9px; right: 10px; width: 18px; height: 15px; image-rendering: pixelated; }
+#meuEscudo[hidden] { display: none; }
