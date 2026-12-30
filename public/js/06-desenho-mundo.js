@@ -75,6 +75,7 @@ function atualizar(dt) {
 
 // Chefes: 1/4 mais altos que o herói (60 pontos). O tamanho é só visual; alcance e dano estão no servidor.
 const ALTURA_CHEFE = 75;                       // para os animados, mude também TAMANHO_DESENHO em 36-monstros.js
+const ALTO_CHEFE = { chefe: 98 };              // o Demônio da Brasa é maior que os outros chefes (tamanho na imagem)
 const ALTO_BARRA = { cinzento: 46, esqueleto: 46, espectro: 48 };   // altura da barra de vida dos comuns animados
 const CHEFES_ANIMADOS = ['chefe', 'rei'];      // lista própria: a tela já desenha antes de o 36-monstros.js carregar
 function desenharChefes(camX, camY) {
@@ -84,8 +85,9 @@ function desenharChefes(camX, camY) {
     const alto = IMAGENS[tipo].height, pe = y - 4 + alto * 2;          // os pés ficam onde sempre ficaram
     if (CHEFES_ANIMADOS.includes(tipo)) animado('m' + (m.id ?? n), tipo, x, y - 4, m.x, m.y, 4, m.bote);
     else animado('m' + (m.id ?? n), tipo, x, pe - ALTURA_CHEFE / 2, m.x, m.y, ALTURA_CHEFE / alto, m.bote);
-    caixa('#0b0609', x - 31, pe - ALTURA_CHEFE - 13, 62, 7);
-    caixa('#c0392b', x - 30, pe - ALTURA_CHEFE - 12, 60 * m.vida / m.max, 5);
+    const topo = pe - (ALTO_CHEFE[tipo] || ALTURA_CHEFE);
+    caixa('#0b0609', x - 31, topo - 13, 62, 7);
+    caixa('#c0392b', x - 30, topo - 12, 60 * m.vida / m.max, 5);
   }
 }
 

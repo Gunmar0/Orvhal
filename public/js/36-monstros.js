@@ -209,6 +209,22 @@ function quadroMonstro(nome, q, gelo) {
   }
   return guarda[chave];
 }
+// Cinzento e Demônio da Brasa: desenhos em imagem, 1 ponto da imagem = 1 ponto do jogo.
+// linhas: 0 = andando (8 quadros), 1 = parado (4), 2 = atacando (5: puxa, ergue, bate, bate com menos fogo, volta)
+const FOLHA_MONSTRO = { l: 146, a: 116, peX: 68, peY: 111, imagens: {}, golpe: [[0, 70], [1, 150], [2, 240], [3, 310], [4, 430]] };
+for (const nome of ['cinzento', 'chefe']) { const i = new Image(); i.src = 'monstro-' + nome + '.png'; FOLHA_MONSTRO.imagens[nome] = i; }
+function quadroDaFolha(nome, linha, coluna, gelo) {
+  const f = FOLHA_MONSTRO, guarda = gelo ? geladosMonstro : folhasMonstro, chave = nome + '-' + linha + '-' + coluna;
+  if (!guarda[chave]) {
+    const c = document.createElement('canvas');
+    c.width = f.l; c.height = f.a;
+    const g = c.getContext('2d');
+    g.drawImage(f.imagens[nome], coluna * f.l, linha * f.a, f.l, f.a, 0, 0, f.l, f.a);
+    if (gelo) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(120, 200, 255, .6)'; g.fillRect(0, 0, f.l, f.a); }
+    guarda[chave] = c;
+  }
+  return guarda[chave];
+}
 const ATAQUE_MONSTRO = [[5, 70], [6, 140], [7, 290], [8, 430]];    // [quadro, até que ms]
 const memoriaMonstros = new Map();              // só guarda o lado e o tempo; a posição é sempre a do servidor
 const animadoSemMonstros = animado;
@@ -240,9 +256,21 @@ animado = (chave, nome, x, y, mx, my, escala = 3, bote = null) => {
   ctx.imageSmoothingEnabled = false;
   ctx.translate(Math.round(x), pe);
   ctx.fillStyle = 'rgba(0, 0, 0, .28)';
-  ctx.beginPath(); ctx.ellipse(0, 0, m.chefe ? 27 : 19, m.chefe ? 7 : 5, 0, 0, 7); ctx.fill();
-  ctx.scale(p.lado * 2, 2);
-  ctx.drawImage(quadroMonstro(nome, q, m.gelado), -MONSTRO_PE_X, -MONSTRO_PE_Y);
+  ctx.beginPath(); ctx.ellipse(0, 0, nome === 'chefe' ? 37 : m.chefe ? 27 : 19, nome === 'chefe' ? 9 : m.chefe ? 7 : 5, 0, 0, 7); ctx.fill();
+  const folha = FOLHA_MONSTRO.imagens[nome];
+  if (folha && folha.complete && folha.naturalWidth) {
+    const passo = agora + (m.id || 0) * 97, bate = FOLHA_MONSTRO.golpe.find(a => t < a[1]);
+    let linha = 1, coluna = Math.floor(passo / 260) % 4;
+    if (m.gelado) coluna = 0;
+    else if (bate) { linha = 2; coluna = bate[0]; }
+    else if (preparo) { linha = 2; coluna = 1; }
+    else if (agora < p.ate) { linha = 0; coluna = Math.floor(passo / (m.chefe ? 105 : 95)) % 8; }
+    ctx.scale(p.lado, 1);
+    ctx.drawImage(quadroDaFolha(nome, linha, coluna, m.gelado), -FOLHA_MONSTRO.peX, -FOLHA_MONSTRO.peY);
+  } else {                                        // os outros monstros (e estes dois enquanto a imagem não chega)
+    ctx.scale(p.lado * 2, 2);
+    ctx.drawImage(quadroMonstro(nome, q, m.gelado), -MONSTRO_PE_X, -MONSTRO_PE_Y);
+  }
   ctx.restore();
-  if (m.gelado) { const l = m.chefe ? 78 : 58; ctx.imageSmoothingEnabled = false; ctx.drawImage(ESTACAS, Math.round(x - l / 2), Math.round(pe - l * 0.42), l, l / 2); }
+  if (m.gelado) { const l = nome === 'chefe' ? 102 : m.chefe ? 78 : 58; ctx.imageSmoothingEnabled = false; ctx.drawImage(ESTACAS, Math.round(x - l / 2), Math.round(pe - l * 0.42), l, l / 2); }
 };
