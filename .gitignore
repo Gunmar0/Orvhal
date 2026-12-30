@@ -1,0 +1,6 @@
+node_modules/
+backup/
+*.csv
+.env
+.env.*
+*.zip
