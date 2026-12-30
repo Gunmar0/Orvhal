@@ -9,6 +9,7 @@ const aviso = require('./aviso');
 const raros = require('./raros');
 const inventario = require('./inventario');
 const ajustes = require('./ajustes');
+const historia = require('./historia');
 const { POR_MAPA, BASES, BLOCO, TAMANHO, livre } = require('./mapa');
 const { monstros, criar } = require('./monstros');
 const { MAPAS, NIVEL_MAX, PECAS, MOCHILA, FAIXAS, MATERIAIS, faixaDe, totalDaFaixa, CONJUNTOS, nomeItem } = require('./regras');
@@ -128,11 +129,19 @@ async function mudarMochila(id, classe, mudar) {
   return { caiu, resultado };
 }
 
+// história: muda na hora, mesmo com a pessoa jogando
+const lerHistoria = async id => online(id)[0]?.[1].historia || banco.carregarHistoria(id);
+async function mudarHistoria(id, nova) {
+  for (const [, j] of online(id)) { j.historia = { ...nova }; j.historiaMudou = false; }
+  await banco.salvarHistoria(id, nova);
+  return nova;
+}
+
 let pedido = null, zerando = false;       // confirmação do /resetgeral
 async function enviarBackup(ctx, nome) {
   for (const [, j] of jogadores) await banco.salvar(j);
   const copia = { feitoEm: new Date().toISOString() };
-    for (const t of ['nomes', 'nacoes', 'fichas', 'missoes', 'liberados', 'diarias', 'bloqueios', 'denuncias', 'silenciados', 'banidos', 'moderadores', 'ajustes'])
+    for (const t of ['nomes', 'nacoes', 'fichas', 'missoes', 'liberados', 'diarias', 'historias', 'bloqueios', 'denuncias', 'silenciados', 'banidos', 'moderadores', 'ajustes'])
       copia[t] = await sql(`SELECT * FROM ${t}`).then(r => r.rows, () => []);    // tabela que ainda não existe
     const texto = JSON.stringify(copia, (k, v) => typeof v === 'bigint' ? String(v) : v, 1);
   return ctx.enviarArquivo(`${nome}-${copia.feitoEm.slice(0, 10)}.json`, texto);
@@ -329,6 +338,20 @@ const COMANDOS = {
     const r = await sql('SELECT n.nome FROM moderadores m JOIN nomes n ON n.telegram_id = m.telegram_id ORDER BY 1');
     return r.rows.length ? `Moderadores:\n${r.rows.map(l => l.nome).join('\n')}` : 'Nenhum moderador.';
   } },
+  historia: { grupo: 'História', uso: 'nick', texto: 'mostra em que capítulo da história o jogador está', async fazer([quem], ctx) {
+    const j = await jogadorDe(quem, ctx);
+    return `${j.nome}: ${historia.resumo(await lerHistoria(j.id))}`;
+  } },
+  capitulo: { grupo: 'História', uso: `nick 1 a ${historia.TOTAL + 1}`, texto: `põe o jogador no começo de um capítulo (${historia.TOTAL + 1} = história concluída)`, async fazer([quem, valor], ctx) {
+    const j = await jogadorDe(quem, ctx), n = inteiro(valor, 1, historia.TOTAL + 1);
+    return `${j.nome}: ${historia.resumo(await mudarHistoria(j.id, { cap: n - 1, etapa: 0, feito: 0 }))}`;
+  } },
+  pularetapa: { grupo: 'História', uso: 'nick', texto: 'conclui a etapa atual da história (sem dar o prêmio)', async fazer([quem], ctx) {
+    const j = await jogadorDe(quem, ctx), h = await lerHistoria(j.id);
+    if (h.cap >= historia.TOTAL) return `${j.nome} já concluiu a história.`;
+    const nova = h.etapa < 3 ? { cap: h.cap, etapa: h.etapa + 1, feito: 0 } : { cap: h.cap + 1, etapa: 0, feito: 0 };
+    return `${j.nome}: ${historia.resumo(await mudarHistoria(j.id, nova))}`;
+  } },
   recarregar: { grupo: 'Personagem', uso: 'nick', texto: 'zera a recarga das habilidades e enche a vida', async fazer([quem], ctx) {
     const j = await jogadorDe(quem, ctx), alvos = online(j.id).filter(([, o]) => o.classe);
     if (!alvos.length) return `${j.nome} não está no jogo agora.`;
@@ -422,7 +445,7 @@ const COMANDOS = {
     if (!codigo || !pedido || codigo !== pedido.codigo || Date.now() > pedido.ate) {
       const r = await sql('SELECT COUNT(DISTINCT telegram_id) AS n FROM fichas').then(x => x.rows[0].n, () => 0);
       pedido = { codigo: String(1000 + Math.floor(Math.random() * 9000)), ate: Date.now() + 5 * 60000 };
-      return `⚠️ RESET GERAL (${r} jogador(es) com progresso)\n\nAPAGA de todos: nível, XP, ouro, poções, arma, armadura, itens, materiais, fragmentos, nação, missões, portais e recompensa diária.\nMANTÉM: nicks, moderadores, banidos, silenciados, bloqueios, denúncias e as chances de queda.\n\nNão dá para desfazer pelo bot. Para confirmar em até 5 minutos, envie:\n/resetgeral ${pedido.codigo}`;
+      return `⚠️ RESET GERAL (${r} jogador(es) com progresso)\n\nAPAGA de todos: nível, XP, ouro, poções, arma, armadura, itens, materiais, fragmentos, nação, missões, portais, história e recompensa diária.\nMANTÉM: nicks, moderadores, banidos, silenciados, bloqueios, denúncias e as chances de queda.\n\nNão dá para desfazer pelo bot. Para confirmar em até 5 minutos, envie:\n/resetgeral ${pedido.codigo}`;
     }
     pedido = null;
     zerando = true;                        // ninguém entra enquanto apaga

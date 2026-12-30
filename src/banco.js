@@ -2,6 +2,7 @@
 const { Pool } = require('pg');
 const { NIVEL_MAX, hoje, missoesNovas } = require('./regras');
 const inventario = require('./inventario');
+const { HISTORIA, NOVA_HISTORIA } = require('../public/historia');
 
 // a senha vem do Render (Environment), nunca do código
 const banco = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL }) : null;
@@ -80,6 +81,20 @@ async function gravarDiaria(telegramId, { dia, seguidos }) {
   await banco.query('INSERT INTO diarias VALUES ($1, $2, $3) ON CONFLICT (telegram_id) DO UPDATE SET dia = $2, seguidos = $3', [telegramId, dia, seguidos]);
 }
 
+// história: um capítulo por mapa, guardado por conta (vale para as duas classes)
+const tabelaHistorias = banco ? pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS historias (telegram_id BIGINT PRIMARY KEY, cap INT NOT NULL, etapa INT NOT NULL, feito INT NOT NULL)')) : Promise.resolve();
+tabelaHistorias.catch(e => console.error('Tabela da história:', e.message));
+async function carregarHistoria(telegramId) {
+  if (!banco || !telegramId) return NOVA_HISTORIA();
+  await tabelaHistorias;
+  const h = (await banco.query('SELECT cap, etapa, feito FROM historias WHERE telegram_id = $1', [telegramId])).rows[0];
+  return h && h.cap >= 0 && h.cap <= HISTORIA.length ? h : NOVA_HISTORIA();
+}
+async function salvarHistoria(telegramId, { cap, etapa, feito }) {
+  await tabelaHistorias;
+  await banco.query('INSERT INTO historias VALUES ($1, $2, $3, $4) ON CONFLICT (telegram_id) DO UPDATE SET cap = $2, etapa = $3, feito = $4', [telegramId, cap, etapa, feito]);
+}
+
 // o reset geral precisa esperar os salvamentos já começados, senão eles regravam dados antigos
 const emAndamento = new Set();
 let geracao = 0;                                     // aumenta a cada reset
@@ -92,9 +107,9 @@ async function zerarTudo() {
   geracao++;
   await Promise.allSettled([...emAndamento]);
   if (!banco) return;
-  await Promise.all([pronto, prontoNacao, tabelaMissoes, tabelaLiberados, tabelaDiarias]);
+  await Promise.all([pronto, prontoNacao, tabelaMissoes, tabelaLiberados, tabelaDiarias, tabelaHistorias]);
   // um comando só: ou apaga tudo, ou não apaga nada
-  const tabelas = ['fichas', 'nacoes', 'missoes', 'liberados', 'diarias', 'portais', 'ermos', 'cidadelas'];
+  const tabelas = ['fichas', 'nacoes', 'missoes', 'liberados', 'diarias', 'historias', 'portais', 'ermos', 'cidadelas'];
   await banco.query(`WITH ${tabelas.map(t => `apaga_${t} AS (DELETE FROM ${t})`).join(', ')} SELECT 1`);
   for (const chave of Object.keys(guardado)) delete guardado[chave];      // ranking
 }
@@ -110,6 +125,15 @@ async function gravar(j) {
     } catch (e) {
       j.abertosMudou = true;
       console.error('Erro ao salvar portais:', e.message);
+    }
+  }
+  if (j.historiaMudou) {
+    j.historiaMudou = false;
+    try {
+      await salvarHistoria(j.telegramId, j.historia);
+    } catch (e) {
+      j.historiaMudou = true;
+      console.error('Erro ao salvar história:', e.message);
     }
   }
   if (j.missoesMudou) {
@@ -168,4 +192,4 @@ async function escolherNacao(telegramId, nacao) {   // vale a primeira escolha
   return carregarNacao(telegramId);
 }
 
-module.exports = { ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarLiberados, carregarDiaria, salvarDiaria, escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking, zerarTudo, geracao: () => geracao };
+module.exports = { ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarLiberados, carregarDiaria, salvarDiaria, carregarHistoria, salvarHistoria: (id, h) => acompanhar(salvarHistoria(id, h)), escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking, zerarTudo, geracao: () => geracao };

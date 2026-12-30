@@ -1,5 +1,11 @@
 # Cinzas de Orvhal
 
+## História
+- Textos, metas e prêmios dos 10 capítulos: `public/historia.js`. As regras ficam em `src/historia.js`, a tela em `public/js/38-historia.js`.
+- Desenhos dos 10 personagens: `public/js/37-personagens.js`. Eles ficam no meio da base (`PERSONAGEM`, em `src/mapa.js` e `38-historia.js`).
+- O progresso é por conta e fica na tabela `historias` (criada sozinha). Não muda missões nem portais.
+- Admin: `/historia nick`, `/capitulo nick 1 a 11`, `/pularetapa nick`.
+
 ## Monstros animados e tamanho dos chefes
 - Cinzento, Esqueleto, Espectro, Chefe do Campo e Rei das Criptas andam e atacam em `public/js/36-monstros.js`.
 - Chefes têm 1/4 a mais que a altura do herói: `ALTURA_CHEFE`, em `public/js/06-desenho-mundo.js`. É só visual.

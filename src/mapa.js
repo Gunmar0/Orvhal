@@ -32,6 +32,7 @@ const naBase = (x, y) => naArea(x, y, MEIA_BASE);
 const perTo = (j, dy, raio, dx = 0) => Math.hypot(j.x - (BASES[j.nacao].x + dx), j.y - (BASES[j.nacao].y + dy)) < raio;
 // lugares dentro da praça, contados a partir do centro (repetidos em public/js/11-portal-loja.js)
 const MERCADOR = -90, FERREIRO = 90;                 // os dois ficam 80 abaixo do centro
+const PERSONAGEM = { dx: 0, dy: 128 };               // quem conta a história (igual em public/js/38-historia.js)
 const dxDoPortal = (mapa, subindo) => !subindo ? -80 : mapa ? 80 : 0;   // azul à direita, amarelo à esquerda
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-module.exports = { MERCADOR, FERREIRO, dxDoPortal, ARENA, PORTAL_MASMORRA, SALA, BLOCO, TAMANHO, MEIO, POR_MAPA, VISAO, temPedra, livre, limitar, BASES, zonaDaBase, naBase, perTo, dist };
+module.exports = { PERSONAGEM, MERCADOR, FERREIRO, dxDoPortal, ARENA, PORTAL_MASMORRA, SALA, BLOCO, TAMANHO, MEIO, POR_MAPA, VISAO, temPedra, livre, limitar, BASES, zonaDaBase, naBase, perTo, dist };

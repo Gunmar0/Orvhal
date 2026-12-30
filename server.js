@@ -21,6 +21,7 @@ const masmorra = require('./src/masmorra');
 const guerra = require('./src/guerra');
 const admin = require('./src/admin');
 const raros = require('./src/raros');
+const historia = require('./src/historia');
 
 // só os arquivos da pasta public podem ser baixados
 const TIPOS_ARQUIVO = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png' };
@@ -79,10 +80,11 @@ wss.on('connection', ws => {
         const missoes = await banco.carregarMissoes(telegramId);
         const abertos = await banco.carregarLiberados(telegramId);
         const diaria = await banco.carregarDiaria(telegramId);
+        const progressoHistoria = await banco.carregarHistoria(telegramId);
         const bloqueados = await moderacao.carregarBloqueios(telegramId);
         if (ws.readyState !== 1) return;
         if (geracao !== banco.geracao() || admin.zerando()) return ws.close();     // houve um reset no meio
-        jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, abertos, diaria, mapa: 0, recargas: {}, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
+        jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, abertos, diaria, historia: progressoHistoria, mapa: 0, recargas: {}, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
           espera: 0, ignorar: 0, classe: null, ficha: null,
           bloqueados, denunciadas: new Set(),
           nome: moderacao.filtrar(String((user && user.first_name) || 'Viajante').slice(0, 16)) });
@@ -180,6 +182,7 @@ wss.on('connection', ws => {
         if (j.ficha && perTo(j, 80, 90, FERREIRO)) raros.forjar(ws, j, String(m.forjar));
         return;
       }
+      if (m.historia !== undefined) return historia.conversar(ws, j, Object(m.historia));
       if (m.diaria) {
         if (raros.resgatar(ws, j)) await banco.salvarDiaria(j.telegramId, j.diaria);
         return;
@@ -243,7 +246,7 @@ setInterval(() => {
     const ficha = eu.ficha && { ...eu.ficha, mochila: undefined, materiais: undefined, vida: eu.vida, vidaMax: vidaMax(eu), classe: eu.classe };
     const marca = eu.ficha && `${eu.classe}:${eu.ficha.versao}`;
     if (marca && eu.mochilaEnviada !== marca) { eu.mochilaEnviada = marca; ficha.mochila = eu.ficha.mochila; ficha.materiais = eu.ficha.materiais; }
-    enviar(c, { guerra: guerra.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], chanceConjunto: ajustes.valores.chanceConjunto, diaria: raros.situacao(eu), mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
+    enviar(c, { guerra: guerra.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], chanceConjunto: ajustes.valores.chanceConjunto, diaria: raros.situacao(eu), historia: eu.historia, mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
       chefao: { morto: chefe.morto > 0 }, jogadores: outros, eu: ficha,   // o lugar do chefe não é enviado
       itens: mundo.itens.filter(i => i.mapa === eu.mapa && ve(eu, i) && (i.tipo !== 'bau' || i.donos.has(chaveDe(eu))))
         .map(({ x, y, tipo }) => ({ x, y, tipo })),

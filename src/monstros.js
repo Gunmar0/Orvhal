@@ -8,6 +8,7 @@ const { companheiros } = require('./grupo');
 const { largar } = require('./raros');
 const inventario = require('./inventario');
 const ajustes = require('./ajustes');
+const historia = require('./historia');
 const { MATERIAIS } = require('./regras');
 
 const perto = (mapa, x, y, d) => [...jogadores.values()].some(j => j.classe && j.mapa === mapa && Math.hypot(x - j.x, y - j.y) < d);
@@ -50,6 +51,7 @@ function premiar(m) {            // todos que bateram no monstro ganham
       enviar(ws, { material: m.tipo });
     }
     if (m.chefe) enviar(ws, { chefeCaiu: true });
+    historia.abate(ws, j, m);        // depois do aviso do chefe, para a fala dele ficar na tela
   }
   if (m.sala) return;            // na masmorra o prêmio é o baú do final
   const soltar = (x, y, tipo) => mundo.itens.push({ x, y, tipo, mapa: m.mapa, tempo: 60 });

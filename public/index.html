@@ -25,6 +25,15 @@
   <button id="abrirVender">💰 Vender materiais</button>
   <button id="fecharLoja">Fechar</button>
 </div>
+<button id="falarPersonagem" hidden>Falar</button>
+<div id="janelaConversa" hidden>
+  <div class="fala"><canvas id="retratoPersonagem" width="40" height="42"></canvas><div><b id="nomePersonagem"></b><div id="textoConversa"></div></div></div>
+  <div id="premioConversa"></div>
+  <button id="continuarConversa">Continuar</button>
+</div>
+<div id="janelaHistoria" hidden>
+  <div id="listaHistoria"></div>
+</div>
 <div id="missoes" hidden>Abra o jogo online para ver as missões</div>
 <div id="status">
   <div id="titulo">Nível 1</div>
@@ -38,6 +47,7 @@
 <div id="alerta"></div>
 <div id="painelMenu" hidden>
   <button id="abrirMissoes">Missões</button>
+  <button id="abrirHistoria">História</button>
   <button id="abrirRanking">Ranking</button>
   <button id="abrirGrupo">Grupo</button>
   <button id="abrirMasmorra">Masmorra</button>
@@ -169,6 +179,7 @@
   </div>
 </div>
 <script src="mapas.js"></script>
+<script src="historia.js"></script>
 <script src="js/01-base.js"></script>
 <script src="js/02-arte.js"></script>
 <script src="js/03-cenario.js"></script>
@@ -205,5 +216,7 @@
 <script src="js/34-masmorras.js"></script>
 <script src="js/35-herois.js"></script>
 <script src="js/36-monstros.js"></script>
+<script src="js/37-personagens.js"></script>
+<script src="js/38-historia.js"></script>
 </body>
 </html>
