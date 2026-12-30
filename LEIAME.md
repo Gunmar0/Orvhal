@@ -65,6 +65,9 @@ Quem cai fica no lugar, fora do combate, e vê a tela de morte: **Voltar à base
 - Cinzento, Esqueleto, Espectro, Chefe do Campo e Rei das Criptas andam e atacam em `public/js/36-monstros.js`.
 - Chefes têm 1/4 a mais que a altura do herói: `ALTURA_CHEFE`, em `public/js/06-desenho-mundo.js`. É só visual.
 
+## Objetos do Campo
+- `public/campo.png`: duas árvores, a pedra e a flor (4 desenhos de 54 x 65). O balanço do vento e as folhas caindo estão em `CAMPO`, `VENTO` e `folhasNoVento`, em `public/js/21-visual.js`. É só visual: o que bloqueia o caminho não muda.
+
 ## Heróis animados
 - Uma imagem por classe e nação: `public/guerreiro-brasa.png`, `guerreiro-pacto.png`, `mago-brasa.png` e `mago-pacto.png`. O Pacto usa o mesmo desenho da Brasa com outras cores.
 - Cada imagem tem 8 colunas e 5 linhas: andando, parado, atacando parado, só o corpo atacando e só as pernas andando.

@@ -42,7 +42,7 @@ for (const nome in ARTE) {
   }));
   IMAGENS[nome] = img;
 }
-function sprite(nome, x, y, escala = 3) {   // desenha centralizado em x, y
+function sprite(nome, x, y, escala = IMAGENS[nome].escala || 3) {   // desenha centralizado em x, y
   const img = IMAGENS[nome], l = img.width * escala, a = img.height * escala;
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(img, Math.round(x - l / 2), Math.round(y - a / 2), l, a);

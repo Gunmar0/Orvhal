@@ -10,7 +10,7 @@ function telaPequena(largura, altura, desenho) {
   r.bola = (cor, cx, cy, raio) => {
     for (let y = -raio; y <= raio; y++) { const m = Math.round(Math.sqrt(raio * raio - y * y)); r(cor, cx - m, cy + y, m * 2 + 1, 1); }
   };
-  r.imagem = img => g.drawImage(img, 0, 0);
+  r.imagem = (img, desce = 0) => g.drawImage(img, 0, -desce);
   desenho(r);
   return c;
 }
@@ -65,8 +65,44 @@ const arvoreSeca = telaPequena(26, 32, r => {
   galho(r, 11, 19, -1, 9); galho(r, 13, 15, 1, 10); galho(r, 11, 12, -1, 6); galho(r, 6, 15, 0, 6); galho(r, 20, 9, 0, 5); galho(r, 12, 9, 0, 8);
   r.bloco(11, 9, 4, 20, 'b'); r('m', 12, 9, 1, 20); r.bloco(9, 28, 8, 2, 'b'); r('k', 12, 21, 2, 3);
 });
+// Campo: campo.png tem 4 desenhos de 54 x 65: duas árvores, a pedra e a flor. Cada ponto vira 2 na tela.
+// Enquanto a imagem carrega, o mapa usa os desenhos antigos.
+const CAMPO = { l: 54, a: 65, escala: 2, arvores: null, flor: null };
+const VENTO = [-1.4, -0.7, 0, 0.7, 1.4];         // quanto o topo se inclina em cada quadro do balanço
+const FOLHA_CAMPO = new Image();
+FOLHA_CAMPO.onload = () => {
+  const { l, a, escala } = CAMPO;
+  const recorte = (coluna, inclina, firme) => {  // cada linha anda um pouco; as de baixo (firme) ficam paradas
+    const c = document.createElement('canvas');
+    c.width = l; c.height = a;
+    const g = c.getContext('2d');
+    for (let y = 0; y < a; y++) {
+      const altura = Math.max(0, a - firme - y) / (a - firme);
+      g.drawImage(FOLHA_CAMPO, coluna * l, y, l, 1, Math.round(inclina * altura), y, l, 1);
+    }
+    return c;
+  };
+  CAMPO.arvores = [0, 1].map(n => VENTO.map(v => recorte(n, v, 18)));
+  CAMPO.flor = VENTO.map(v => recorte(3, v * 4, 4));
+  IMAGENS.pedra = telaPequena(l, 24, r => r.imagem(recorte(2, 0, 0), a - 24));
+  IMAGENS.pedra.escala = escala;
+};
+FOLHA_CAMPO.src = 'campo.png';
+const balanco = (c, l) => Math.round(2 + 2 * Math.sin(performance.now() / 700 + c * 0.9 + l * 0.6));   // quadro do vento, um pouco diferente em cada lugar
+function pintarCampo(img, x, y) {               // x, y: o meio da base, no chão
+  const { l, a, escala } = CAMPO;
+  ctx.drawImage(img, Math.round(x - l * escala / 2), Math.round(y - a * escala), l * escala, a * escala);
+}
+function folhasNoVento(c, l, x, y) {            // de vez em quando uma folha se solta da árvore e cai
+  const t = (performance.now() / 6000 + (c * 7 + l * 3) % 10 / 10) % 1;
+  if (t > 0.5) return;
+  const f = t * 2;
+  caixa(f * 12 % 1 < 0.5 ? '#7f873f' : '#515732', Math.round(x + 20 + f * 70 + Math.sin(f * 14) * 6), Math.round(y - 70 + f * 72), 4, f * 9 % 1 < 0.5 ? 2 : 4);
+}
+
 desenharArvores = (camX, camY) => {
   if (masmorra) return;
+  const noCampo = !mapa && CAMPO.arvores;
   ctx.imageSmoothingEnabled = false;
   const l0 = Math.floor(camY / BLOCO) - 1, c0 = Math.floor(camX / BLOCO) - 1;
   const l1 = Math.ceil((camY + tela.height) / BLOCO) + 2, c1 = Math.ceil((camX + tela.width) / BLOCO) + 1;
@@ -74,6 +110,7 @@ desenharArvores = (camX, camY) => {
     if (l < 1 || c < 1 || l >= TAMANHO - 1 || c >= TAMANHO - 1 || naCripta(c, l) || temPedra(c, l)) continue;
     const sorte = ((Math.imul(c, 73856093) ^ Math.imul(l, 19349663)) >>> 3) % 19;   // espalha sem formar fileiras
     if ((DADOS.MAPAS[mapa] || DADOS.MAPAS[0]).enfeites.includes(sorte) && !naPraca(c, l)) {
+      if (noCampo && sorte === 1) { pintarCampo(CAMPO.flor[balanco(c, l)], c * BLOCO + 18 + (c * 7) % 14 - camX, l * BLOCO + 30 + (l * 5) % 16 - camY); continue; }
       const e = ENFEITES[sorte];
       ctx.drawImage(e, c * BLOCO + 6 + (c * 7) % 14 - camX, l * BLOCO + 8 + (l * 5) % 16 - camY, e.width * 3, e.height * 3);
     }
@@ -81,7 +118,12 @@ desenharArvores = (camX, camY) => {
   const nomeArvore = (DADOS.MAPAS[mapa] || DADOS.MAPAS[0]).arvore;
   const arvore = { arvore: arvoreViva, arvore_seca: arvoreSeca }[nomeArvore] || IMAGENS[nomeArvore];
   for (let l = l0; l <= l1; l++) for (let c = c0; c <= c1; c++)        // de cima para baixo, para se sobreporem certo
-    if (temArvore(c, l)) ctx.drawImage(arvore, c * BLOCO - 15 - camX, l * BLOCO - 50 - camY, 78, 96);
+    if (temArvore(c, l)) {
+      if (!noCampo) { ctx.drawImage(arvore, c * BLOCO - 15 - camX, l * BLOCO - 50 - camY, 78, 96); continue; }
+      const x = c * BLOCO + 24 - camX, y = l * BLOCO + 50 - camY;
+      pintarCampo(CAMPO.arvores[(c + (l >> 1)) % 2][balanco(c, l)], x, y);
+      folhasNoVento(c, l, x, y);
+    }
 };
 
 // ---------- bases: portaria de pedra com a cor da nação e tenda do mercador ----------
