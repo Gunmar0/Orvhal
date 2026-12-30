@@ -15,14 +15,15 @@ let itens = [];
 let aviso = { texto: '', tempo: 0 };
 const botaoPocao = document.getElementById('pocao');
 function mostrarPocoes() { botaoPocao.textContent = `Poção (${status.pocoes})`; }
-aoTocar(botaoPocao, () => {
+function usarPocao() {
   if (!classe || status.pocoes < 1 || status.vida >= (status.vidaMax || 100)) return;
   if (online) { if (ws.readyState === 1) ws.send(JSON.stringify({ pocao: true })); return; }
   status.pocoes--;
   status.vida = Math.min(100, status.vida + 40);
   mostrarPocoes();
   salvar();
-});
+}
+aoTocar(botaoPocao, usarPocao);
 function pegarItens() {
   itens = itens.filter(i => {
     if (Math.hypot(i.x - heroi.x, i.y - heroi.y) > 28) return true;

@@ -5,7 +5,7 @@
   const MAPAS = [        // a ordem da lista é a ordem dos portais
     { chave: 'campo', nome: 'Campo', nivel: 1, missoes: [], monstros: ['cinzento'], chefe: 'chefe', forca: 1, bau: 60,
       chao: ['#302529', '#2b2226'], mini: '#2b2226', pedra: 'pedra', chaoSolto: 'tufo', arvore: 'arvore', enfeites: [0, 1, 2],
-      legenda: 'Chegue perto dos Cinzentos para atacar' },
+      legenda: 'Cinzentos: mais fortes longe das bases' },
     { chave: 'criptas', nome: 'Criptas', nomeLongo: 'Criptas de Vhar', nivel: 3, missoes: ['cinzentos', 'chefe'], monstros: ['esqueleto', 'espectro'], chefe: 'rei', forca: 1, bau: 120,
       chao: ['#1c2a2c', '#213134'], mini: '#1c2a2c', pedra: 'lapide', chaoSolto: 'ossos', arvore: 'arvore_seca', enfeites: [0, 2],
       legenda: 'Criptas de Vhar: cuidado' },

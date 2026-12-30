@@ -15,6 +15,18 @@ const { MATERIAIS } = require('./regras');
 
 const perto = (mapa, x, y, d) => [...jogadores.values()].some(j => j.classe && j.mapa === mapa && Math.hypot(x - j.x, y - j.y) < d);
 
+// Campo: perto das bases os Cinzentos são fracos, para quem está começando; quanto mais longe, mais fortes (até 3,5 vezes a vida
+// e 2,25 vezes o dano), e o prêmio cresce junto com a vida. O /forcacampo aumenta ou diminui essa força extra
+const CAMPO_FORTE = { perto: 800, longe: 1700, vida: 2.5, dano: 1.25, chefe: 0.5, fracos: 32 };
+const distanciaDaBase = (x, y) => Math.min(...Object.values(BASES).map(b => Math.hypot(x - b.x, y - b.y)));
+function forcaNoCampo(x, y, chefe) {      // quanto multiplicar a vida e o dano
+  const ajuste = ajustes.valores.forcaCampo / 100, { perto, longe } = CAMPO_FORTE;
+  if (chefe) return { vida: 1 + CAMPO_FORTE.chefe * ajuste, dano: 1 };
+  const base = distanciaDaBase(x, y);
+  const parte = Math.max(0, Math.min(1, (base - perto) / (longe - perto))) * ajuste;
+  return { vida: 1 + CAMPO_FORTE.vida * parte, dano: 1 + CAMPO_FORTE.dano * parte };
+}
+
 function criar(i) {
   const mapa = Math.floor(i / POR_MAPA), k = i % POR_MAPA;
   const chefe = k === POR_MAPA - 1;
@@ -22,17 +34,25 @@ function criar(i) {
   const tipo = chefe ? MAPAS[mapa].chefe : tipos[Math.floor(k / 4) % tipos.length];
   const q = chefe ? Math.floor(Math.random() * 4) : k % 4;
   const qx = q % 2 * MEIO, qy = Math.floor(q / 2) * MEIO;
-  let x, y;
+  const facil = mapa === 0 && k < CAMPO_FORTE.fracos;          // estes sempre nascem perto de uma base, para os iniciantes
+  let x, y, vez = 0;
   do {
+    vez++;
     x = qx + Math.random() * MEIO;
     y = qy + Math.random() * MEIO;
-  } while (!livre(x, y, mapa) || (MASMORRAS.some(d => d.mapa && d.mapa === mapa) && Math.hypot(x - MEIO, y - MEIO) < 300) || perto(mapa, x, y, 600) || Object.values(BASES).some(b => Math.hypot(x - b.x, y - b.y) < 250));
-  const { vida } = TIPOS[tipo], dano = Math.round(TIPOS[tipo].dano * MAPAS[mapa].forca);
-  return { x, y, q, qx, qy, chefe, tipo, mapa, vida, max: vida, dano, espera: 0, rumo: 0, troca: 0, morto: 0, atacantes: new Set() };
+  } while (!livre(x, y, mapa) || (MASMORRAS.some(d => d.mapa && d.mapa === mapa) && Math.hypot(x - MEIO, y - MEIO) < 300) || perto(mapa, x, y, facil && vez > 100 ? 300 : 600) || (facil && vez < 400 && distanciaDaBase(x, y) > CAMPO_FORTE.perto) || Object.values(BASES).some(b => Math.hypot(x - b.x, y - b.y) < 250));
+  const extra = mapa === 0 ? forcaNoCampo(x, y, chefe) : { vida: 1, dano: 1 };
+  const vida = Math.round(TIPOS[tipo].vida * extra.vida), dano = Math.round(TIPOS[tipo].dano * MAPAS[mapa].forca * extra.dano);
+  return { fator: extra.vida, x, y, q, qx, qy, chefe, tipo, mapa, vida, max: vida, dano, espera: 0, rumo: 0, troca: 0, morto: 0, atacantes: new Set() };
 }
 // segundos até o chefe voltar: o do Campo demora mais (e deixa uma lápide)
 const esperaDoChefe = m => m.mapa === 0 && !m.sala ? ajustes.valores.tempoChefe * 60 : 60;
 const monstros = Array.from({ length: POR_MAPA * MAPAS.length }, (_, i) => criar(i));
+// refaz os monstros do Campo que não estão lutando (o /forcacampo mudou, ou o ajuste guardado acabou de chegar do banco)
+function refazerCampo() {
+  for (let i = 0; i < POR_MAPA; i++) if (!monstros[i].morto && !monstros[i].atacantes.size) monstros[i] = criar(i);
+}
+ajustes.tabela.then(() => { if (ajustes.valores.forcaCampo !== 100) refazerCampo(); });
 
 function premiar(m) {            // todos que bateram no monstro ganham
   const ganhos = new Map();      // conexão -> parte do prêmio
@@ -245,4 +265,4 @@ function precisaAtualizar(m, porMapa) {
   return !!gente && (m.chefe || gente.some(j => Math.abs(j.x - m.x) < 1000 && Math.abs(j.y - m.y) < 1000));
 }
 
-module.exports = { morder, habilidadesDoChefe, esperaDoChefe, monstros, criar, premiar, atualizarMonstro, precisaAtualizar };
+module.exports = { refazerCampo, forcaNoCampo, morder, habilidadesDoChefe, esperaDoChefe, monstros, criar, premiar, atualizarMonstro, precisaAtualizar };

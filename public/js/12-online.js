@@ -70,7 +70,9 @@ if (online) {
   let enviado = '', quando = 0;
   setInterval(() => {                            // parado, avisa só 3 vezes por segundo
     if (ws.readyState !== 1) return;
-    const texto = JSON.stringify({ x: heroi.x, y: heroi.y, classe }), agora = performance.now();
+    const a = classe && (ataque.apertado || ataque.pedido) ? 1 : undefined;      // 1 = atacando
+    ataque.pedido = false;
+    const texto = JSON.stringify({ x: heroi.x, y: heroi.y, classe, a }), agora = performance.now();
     if (texto === enviado && agora - quando < 300) return;
     enviado = texto; quando = agora;
     ws.send(texto);

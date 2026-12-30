@@ -14,9 +14,9 @@ const mundial = require('./mundial');
 const pontos = require('./pontos');
 const backup = require('./backup');
 const ritmo = require('./ritmo');
-const { POR_MAPA, BASES, BLOCO, TAMANHO, livre } = require('./mapa');
-const { monstros, criar } = require('./monstros');
-const { MAPAS, NIVEL_MAX, PECAS, MOCHILA, FAIXAS, MATERIAIS, faixaDe, totalDaFaixa, CONJUNTOS, nomeItem } = require('./regras');
+const { MEIO, POR_MAPA, BASES, BLOCO, TAMANHO, livre } = require('./mapa');
+const { monstros, criar, refazerCampo, forcaNoCampo } = require('./monstros');
+const { MAPAS, TIPOS, NIVEL_MAX, PECAS, MOCHILA, FAIXAS, MATERIAIS, faixaDe, totalDaFaixa, CONJUNTOS, nomeItem } = require('./regras');
 const REGIOES = MAPAS.map(m => m.chave);
 const LISTA = REGIOES.join('|');
 const chefeDe = mapa => mapa * POR_MAPA + POR_MAPA - 1;
@@ -415,6 +415,15 @@ const COMANDOS = {
     const n = ajustes.valores.chanceConjunto;
     return `Chance de peça de conjunto por masmorra vencida: ${n}%${n ? ` (em média 1 a cada ${Math.round(100 / n)} vitórias)` : ''}.`;
   } },
+  forcacampo: { grupo: 'Eventos', uso: '[porcentagem]', texto: 'mostra ou muda a força extra dos monstros do Campo (0 a 300; o normal é 100)', async fazer([valor]) {
+    if (valor !== undefined) {
+      const n = inteiro(valor.replace('%', ''), 0, 300);
+      if (banco.ativo) await ajustes.guardar('forcaCampo', n); else ajustes.valores.forcaCampo = n;
+      refazerCampo();
+    }
+    const c = TIPOS.cinzento, f = forcaNoCampo(MEIO, MEIO, false), chefe = forcaNoCampo(MEIO, MEIO, true);
+    return `Força extra do Campo: ${ajustes.valores.forcaCampo}%.\nCinzento perto das bases: ${c.vida} de vida e ${c.dano} de dano.\nCinzento longe das bases: ${Math.round(c.vida * f.vida)} de vida, ${Math.round(c.dano * f.dano)} de dano e ${Math.ceil(c.xp * f.vida)} de XP.\nChefe do Campo: ${Math.round(TIPOS.chefe.vida * chefe.vida)} de vida.${valor !== undefined ? '\nJá vale agora, menos para os monstros que estão lutando.' : ''}`;
+  } },
   tempochefe: { grupo: 'Eventos', uso: '[minutos]', texto: 'mostra ou muda o tempo de volta do Chefe do Campo (1 a 60)', async fazer([valor]) {
     if (valor !== undefined) await ajustes.guardar('tempoChefe', inteiro(valor, 1, 60));
     return `O Chefe do Campo volta ${ajustes.valores.tempoChefe} min depois de cair.${valor !== undefined ? ' Vale a partir da próxima queda; para trazê-lo agora, use /renascer campo.' : ''}`;
@@ -655,7 +664,7 @@ function executar(msg, { admin, responder, enviarMensagem, enviarArquivo, menuDe
     const eu = String(msg.from.id), dono = !!admin && eu === String(admin);
     const mod = !dono && DO_MODERADOR.includes(nome) && await moderador(eu) && !await banido(eu);
     if (!dono && !mod) return null;                              // ignora os outros
-    const semBanco = !banco.ativo && !['ajuda', 'saude', 'online', 'anunciar', 'guerra', 'chefes', 'renascer', 'mundial'].includes(nome);
+    const semBanco = !banco.ativo && !['ajuda', 'saude', 'online', 'anunciar', 'guerra', 'chefes', 'renascer', 'mundial', 'forcacampo'].includes(nome);
     if (semBanco) return 'Sem banco de dados.';
     console.log(mod ? 'Comando de moderador:' : 'Comando de admin:', nome);
     let args = resto ? resto.split(/\s+/) : [];

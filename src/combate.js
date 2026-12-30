@@ -50,7 +50,7 @@ function ferirMonstro(ws, m, dano) {
 
 function duelar(j) {             // devolve true se havia um rival ao alcance
   const mago = j.classe === 'mago';
-  const rival = rivaisDe(j).find(([, o]) => dist(j, o) < (mago ? 160 : 72));
+  const rival = rivaisDe(j).filter(([, o]) => dist(j, o) < (mago ? 160 : 72)).sort(([, a], [, b]) => dist(j, a) - dist(j, b))[0];
   if (!rival) return false;
   const [ws, o] = rival;
   j.espera = mago ? 0.9 : 0.6;
@@ -59,12 +59,17 @@ function duelar(j) {             // devolve true se havia um rival ao alcance
   return true;
 }
 
+// o ataque só sai com Espaço ou com o botão. A tela avisa enquanto ele está apertado (server.js);
+// o pedido vale por um instante, para um toque rápido não se perder entre um golpe e outro
+const PEDIDO_VALE = 450;
+const pedirAtaque = j => { j.querAtacar = Date.now() + PEDIDO_VALE; };
 function atacar(ws, j, dt) {
   j.espera -= dt;
-  if (!j.classe || j.morto || j.espera > 0 || naBase(j.x, j.y)) return;
+  if (!j.classe || j.morto || j.espera > 0 || !(Date.now() < j.querAtacar)) return;
+  if (naBase(j.x, j.y)) { j.querAtacar = 0; return enviar(ws, { protegido: true }); }
   if (duelar(j)) return;          // rivais têm prioridade sobre monstros
   const mago = j.classe === 'mago';
-  const m = monstros.find(m => m.mapa === j.mapa && !m.morto && !m.voltando && dist(j, m) < (mago ? 160 : 60));
+  const m = monstros.filter(m => m.mapa === j.mapa && !m.morto && !m.voltando && dist(j, m) < (mago ? 160 : 60)).sort((a, b) => dist(j, a) - dist(j, b))[0];   // o mais perto
   if (!m) return;
   j.espera = mago ? 0.9 : 0.6;
   mundo.golpes.push({ x0: j.x, y0: j.y, x: m.x, y: m.y, mago, mapa: j.mapa });
@@ -142,4 +147,4 @@ function usarHabilidade(ws, j, n) {
   enviar(ws, { usou: { n, classe: j.classe, recarga: h.recarga } });
 }
 
-module.exports = { atacar, usarHabilidade, protegido };
+module.exports = { atacar, pedirAtaque, usarHabilidade, protegido };

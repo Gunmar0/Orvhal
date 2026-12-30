@@ -1,7 +1,7 @@
 // tutorial
 // ---------- tutorial ----------
 const PASSOS = [
-  ['Andar e lutar', 'Arraste o dedo para andar (no PC, use as setas). O ataque é automático quando um inimigo está ao alcance.'],
+  ['Andar e lutar', 'No celular, toque na tela e arraste: o joystick aparece no seu dedo. Para atacar, segure o botão da espada (ou do cajado). No PC, ande com as setas ou WASD, ataque com Espaço, use as habilidades com 1 a 4 e a poção com 5. Perto da base os Cinzentos são fracos; longe dela, são mais fortes e dão mais XP.'],
   ['Sua base', 'O piso calçado protege você dos ataques. O Mercador vende poções e o Ferreiro cuida de armas e armaduras. Portal azul avança, amarelo volta, cinza está fechado.'],
   ['História', 'Em cada mapa há alguém esperando por você na base, com um ! dourado sobre a cabeça. Chegue perto e toque em Falar: cada conversa revela um pedaço do que aconteceu com o sol, e dá um bom prêmio. No Menu, a História lembra o que fazer.'],
   ['Missões e portal', 'Veja as missões no Menu. Para abrir o portal das Criptas: nível 3, 10 Cinzentos e o chefe, no mesmo dia. O Ermo Gelado pede nível 8, 8 Esqueletos e 8 Espectros; a Cidadela, nível 15, 8 Lobos e 6 Golems. As próximas regiões seguem a mesma regra: veja as Missões.'],

@@ -3,6 +3,7 @@ const banco = require('./banco');
 const valores = { chanceConjunto: 2,           // % de cair peça de conjunto ao vencer uma masmorra
   chanceMaterial: 40,                          // % de um monstro comum deixar cair o seu material
   tempoChefe: 5,                               // minutos para o Chefe do Campo voltar
+  forcaCampo: 100,                             // força extra dos monstros do Campo, em % (0 = todos fracos; src/monstros.js)
   diaMundial: 6, horaMundial: 21 * 60 + 30,    // chefe semanal: dia (0 = domingo, 6 = sábado) e minutos desde a meia-noite
   vidaMundial: 100,                            // % da vida do chefe semanal
   bonusNacao: 5,                               // % a mais de XP e ouro para a nação campeã da semana

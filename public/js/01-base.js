@@ -69,6 +69,9 @@ function aoTocar(botao, acao) {
   botao.onclick = () => { if (performance.now() - quando > 1000) acao(); };
 }
 
+// ataque: só sai com Espaço (PC) ou com o botão (celular). Segurar continua atacando. Ligado em 43-controles.js
+const ataque = { apertado: false, pedido: false };      // pedido: um toque rápido espera aqui até ser enviado
+
 function direcao() {
   let x = (teclas.d || teclas.arrowright ? 1 : 0) - (teclas.a || teclas.arrowleft ? 1 : 0);
   let y = (teclas.s || teclas.arrowdown ? 1 : 0) - (teclas.w || teclas.arrowup ? 1 : 0);

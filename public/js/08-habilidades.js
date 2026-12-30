@@ -15,9 +15,6 @@ function usarHabilidade(n) {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify({ habilidade: n }));
 }
 botoesHabilidade.forEach((b, n) => aoTocar(b, () => usarHabilidade(n)));
-addEventListener('keydown', e => {          // no PC: teclas 1 a 4
-  if (e.target.tagName !== 'INPUT' && !e.repeat && ['1', '2', '3', '4'].includes(e.key)) usarHabilidade(Number(e.key) - 1);
-});
 function atualizarHabilidades() {
   botoesHabilidade.forEach((b, n) => {
     const h = classe && HABILIDADES[classe][n];

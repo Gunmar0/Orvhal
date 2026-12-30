@@ -39,13 +39,19 @@ Quem cai fica no lugar, fora do combate, e vê a tela de morte: **Voltar à base
 - O servidor manda a cada jogador só o que mudou: `src/rede.js`. A tela remonta tudo em `juntar` (`public/js/12-online.js`). Um campo novo no estado funciona sem mudar nada nos dois.
 - Imagens e códigos vão comprimidos e só são baixados de novo quando mudam: `src/arquivos.js`.
 
-## Controles no celular
-- Um dedo anda e os outros usam os botões. O dedo que anda é guardado em `toque` (`public/js/01-base.js`).
-- Botões de luta (habilidades e poção) agem quando o dedo encosta: `aoTocar`, no mesmo arquivo.
+## Controles e ataque
+- O ataque é manual: Espaço no PC, botão redondo no celular. Segurar continua atacando. Tela: `public/js/43-controles.js`; servidor: `pedirAtaque` e `atacar`, em `src/combate.js`. O golpe acerta o inimigo mais perto.
+- PC: setas ou WASD andam, 1 a 4 usam as habilidades e 5 bebe a poção.
+- Celular: o joystick aparece onde o dedo encosta (`toque`, em `public/js/01-base.js`). Um dedo anda e os outros usam os botões.
+- Habilidades e poção agem quando o dedo encosta: `aoTocar`, em `public/js/01-base.js`.
+
+## Força dos monstros do Campo
+- Perto das bases os Cinzentos são fracos (40 de vida, 7 de dano). Longe, chegam a 140 de vida e 16 de dano, e o XP e o ouro crescem com a vida. O chefe tem 600 de vida. Números: `CAMPO_FORTE`, em `src/monstros.js`.
+- Admin: `/forcacampo` mostra e `/forcacampo 150` muda a força extra (0 a 300; 0 volta ao jeito antigo).
 
 ## Testar no PC
 - `npm start` e abra `http://localhost:3000`. Os comandos de admin são digitados no próprio terminal (ex.: `/mundial teste 10`).
-- Sem banco no PC, funcionam só `/ajuda`, `/online`, `/anunciar`, `/guerra`, `/chefes`, `/renascer` e `/mundial`; o progresso não é salvo.
+- Sem banco no PC, funcionam só `/ajuda`, `/online`, `/anunciar`, `/guerra`, `/chefes`, `/renascer`, `/mundial` e `/forcacampo`; o progresso não é salvo.
 
 ## Ranking das nações
 - Menu → Ranking → Nações. A semana vai de segunda a domingo. Pontos em `PONTOS`, no começo de `src/pontos.js`; ficam na tabela `pontos_nacoes`.

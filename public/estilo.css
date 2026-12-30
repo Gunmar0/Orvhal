@@ -280,3 +280,15 @@
 #barraAcoes button { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #meuEscudo { position: absolute; top: 9px; right: 10px; width: 18px; height: 15px; image-rendering: pixelated; }
 #meuEscudo[hidden] { display: none; }
+/* ---------- controles (js/43-controles.js) ---------- */
+/* celular: joystick flutuante à esquerda, botão de ataque à direita e o chat acima dele */
+#joystick, #botaoAtacar { display: none; }
+body.celular.jogando #joystick { display: block; position: fixed; left: 78px; top: calc(100% - 160px - env(safe-area-inset-bottom)); width: 104px; height: 104px; margin: -52px 0 0 -52px; box-sizing: border-box; border: 3px solid #c9953f; border-radius: 50%; background: rgba(20, 12, 18, .45); opacity: .4; pointer-events: none; z-index: 3; }
+body.celular.jogando #joystick.ativo { opacity: .85; }
+#joystick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; box-sizing: border-box; border: 3px solid #0b0609; border-radius: 50%; background: #8a6a1f; box-shadow: inset 0 0 0 2px #ffd35a; }
+body.celular #botaoAtacar:not([hidden]) { display: block; position: fixed; right: 12px; bottom: calc(92px + env(safe-area-inset-bottom)); width: 84px; height: 84px; padding: 58px 0 0; font: bold 12px/16px serif; color: #f6e7cf; text-shadow: 1px 1px 0 #000; border: 2px solid #0b0609; border-radius: 50%; background: var(--icone) center 10px / 56px 48px no-repeat, #6e2a26; box-shadow: inset 0 0 0 3px #ffd35a; image-rendering: pixelated; z-index: 4; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+body.celular #botaoAtacar.apertado { background-color: #a8362c; transform: scale(.94); }
+body.celular #abrirChat { bottom: calc(188px + env(safe-area-inset-bottom)); }
+/* PC: o número da tecla em cada botão */
+#barraAcoes button.apertado { transform: translateY(2px); filter: brightness(1.35); }
+body:not(.celular) #barraAcoes [data-tecla]::before { content: attr(data-tecla); position: absolute; top: 3px; left: 3px; min-width: 14px; font: bold 11px/14px sans-serif; color: #ffd35a; text-shadow: none; background: rgba(11, 6, 9, .85); border-radius: 3px; }

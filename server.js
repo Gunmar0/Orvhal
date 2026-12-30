@@ -10,7 +10,7 @@ const { jogadores, mundo, enviar, chaveDe, vidaMax, vidaEmPorcento } = require('
 const { liberarPortal } = require('./src/progresso');
 const { monstros, atualizarMonstro, precisaAtualizar } = require('./src/monstros');
 const { pegarItens } = require('./src/itens');
-const { atacar, usarHabilidade, protegido } = require('./src/combate');
+const { atacar, pedirAtaque, usarHabilidade, protegido } = require('./src/combate');
 const banco = require('./src/banco');
 const telegram = require('./src/telegram');
 const moderacao = require('./src/moderacao');
@@ -237,6 +237,8 @@ wss.on('connection', ws => {
       if (!Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
       const classe = j.nacao && ['mago', 'guerreiro'].includes(m.classe) ? m.classe : null;
       if (classe !== j.classe) { j.morto = null; j.caiu = true; j.classe = classe; j.ficha = classe && j.fichas[classe]; j.vida = vidaMax(j); j.mapa = 0; if (classe) Object.assign(j, BASES[j.nacao]); j.ignorar = Date.now() + 500; j.ultimo = Date.now(); }
+      if (!classe || j.morto) j.querAtacar = 0;
+      else if (m.a === 1) pedirAtaque(j);          // Espaço ou botão de ataque apertado
       const agora = Date.now();
       if (classe && !j.morto && agora > j.ignorar) {
         // ninguém salta longe em uma mensagem só, nem passa da reserva de passos (podeAndar)
