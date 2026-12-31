@@ -11,6 +11,7 @@ const valores = { chanceConjunto: 2,           // % de cair peça de conjunto ao
   zonaMundial: 680,                            // tamanho da zona do chefe semanal em volta da Chama
   bonusNacao: 5,                               // % a mais de XP e ouro para a nação campeã da semana
   esperaTroca: 8,                              // segundos sem levar dano para poder trocar de classe (0 = troca sempre)
+  alcanceEspada: 85,                           // até onde o golpe comum do Guerreiro acerta (antes 60; o do Mago é 160)
   protecao: 10,                                // até este nível os rivais não atacam (0 desliga)
   horasNivelMax: 0,                            // horas até o nível 50 (0 = ainda não escolhido, src/ritmo.js)
   backupAuto: 1,                               // 1 = manda um backup por dia para o dono

@@ -63,7 +63,9 @@ Quem cai fica no lugar, fora do combate, e vê a tela de morte: **Voltar à base
 - Imagens e códigos vão comprimidos e só são baixados de novo quando mudam: `src/arquivos.js`.
 
 ## Controles e ataque
-- O ataque é manual: Espaço no PC, botão redondo no celular. Segurar continua atacando. Tela: `public/js/43-controles.js`; servidor: `pedirAtaque` e `atacar`, em `src/combate.js`. O golpe acerta o inimigo mais perto.
+- O ataque é manual: Espaço no PC, botão redondo no celular. Segurar continua atacando. Tela: `public/js/43-controles.js`; servidor: `pedirAtaque` e `atacar`, em `src/combate.js`. O golpe acerta o alvo escolhido, se estiver ao alcance; senão, o inimigo mais perto.
+- Alvo: Tab troca entre os inimigos da tela, do mais perto ao mais longe; clicar ou tocar em um inimigo escolhe, e tocar de novo (ou Esc) desmarca. No celular há o botão Alvo. Marca dourada = escolhido; marca branca = quem está sendo atacado sem escolha. Tela: `public/js/48-alvo.js`; servidor: `src/alvo.js`.
+- Alcance da espada: 85 (`/alcanceespada`). O arco do corte acompanha: `quadroDoArco`, em `public/js/35-herois.js`.
 - PC: setas ou WASD andam, 1 a 4 usam as habilidades e 5 bebe a poção.
 - Celular: o joystick aparece onde o dedo encosta (`toque`, em `public/js/01-base.js`). Um dedo anda e os outros usam os botões.
 - Habilidades e poção agem quando o dedo encosta: `aoTocar`, em `public/js/01-base.js`.

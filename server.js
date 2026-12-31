@@ -12,6 +12,7 @@ const { liberarPortal } = require('./src/progresso');
 const { monstros, atualizarMonstro, precisaAtualizar } = require('./src/monstros');
 const { pegarItens, guardarBau } = require('./src/itens');
 const { atacar, pedirAtaque, usarHabilidade, protegido } = require('./src/combate');
+const alvos = require('./src/alvo');
 const banco = require('./src/banco');
 const telegram = require('./src/telegram');
 const moderacao = require('./src/moderacao');
@@ -180,6 +181,7 @@ wss.on('connection', ws => {
       if (m.moderar !== undefined) return await chat.moderar(ws, j, m);
       if (m.online) return chat.listar(ws, j);
       if (m.convidar !== undefined) return chat.convidar(ws, j, Number(m.convidar));
+      if (m.alvo !== undefined) return alvos.escolher(j, m.alvo);
       if (m.habilidade !== undefined) return usarHabilidade(ws, j, Number(m.habilidade));
       if (m.comprar !== undefined) {             // poção no Mercador, equipamento no Ferreiro
         const item = String(m.comprar);
@@ -309,7 +311,7 @@ setInterval(() => {
     const ficha = eu.ficha && { ...eu.ficha, mochila: undefined, materiais: undefined, vida: eu.vida, vidaMax: vidaMax(eu), classe: eu.classe, xpMeta: ritmo.xpPara(eu.ficha.nivel), esperaTroca: esperaTroca(eu), protegido: protegido(eu) };
     const marca = eu.ficha && `${eu.classe}:${eu.ficha.versao}`;
     if (marca && eu.mochilaEnviada !== marca) { eu.mochilaEnviada = marca; ficha.mochila = eu.ficha.mochila; ficha.materiais = eu.ficha.materiais; }
-    enviarEstado(c, eu, { caido: !!eu.morto, guerra: guerra.resumo(eu), mundial: mundial.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], chanceConjunto: ajustes.valores.chanceConjunto, diaria: raros.situacao(eu), historia: eu.historia, jornada: jornada.resumo(eu), titulo: conquistas.titulo(eu), poderes: poderes.resumo(eu), mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
+    enviarEstado(c, eu, { caido: !!eu.morto, alvos: alvos.resumo(eu), guerra: guerra.resumo(eu), mundial: mundial.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], chanceConjunto: ajustes.valores.chanceConjunto, diaria: raros.situacao(eu), historia: eu.historia, jornada: jornada.resumo(eu), titulo: conquistas.titulo(eu), poderes: poderes.resumo(eu), mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
       lapide: eu.mapa === 0 && chefe.morto > 0 ? { x: chefe.x, y: chefe.y, tempo: Math.ceil(chefe.morto) } : null,   // onde o Chefe do Campo caiu
       chefao: { morto: chefe.morto > 0 }, jogadores: outros, eu: ficha,   // o lugar do chefe não é enviado
       itens: mundo.itens.filter(i => i.mapa === eu.mapa && ve(eu, i) && (i.tipo !== 'bau' || i.donos.has(chaveDe(eu))))

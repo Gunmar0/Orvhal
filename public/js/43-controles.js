@@ -88,10 +88,10 @@ addEventListener('keyup', e => {
 // ---------- golpe no ar: sem inimigo ao alcance, o herói ataca para a frente (só na sua tela) ----------
 let proximoNoAr = 0;
 function golpeNoAr() {
-  const agora = performance.now(), mago = classe === 'mago';
+  const agora = performance.now(), mago = classe === 'mago', alcance = mago ? 160 : alcanceEspada;
   if (!online || agora < proximoNoAr) return;
   const perto = (a, d) => Math.hypot(a.x - heroi.x, a.y - heroi.y) < d;
-  if (monstros.some(m => !(m.morto > 0) && perto(m, mago ? 160 : 60)) || outros.some(o => o.nacao !== nacao && perto(o, mago ? 160 : 72))) return;
+  if (monstros.some(m => !(m.morto > 0) && perto(m, alcance)) || outros.some(o => o.nacao !== nacao && perto(o, alcance))) return;
   if (golpes.some(g => g.fim > agora && Math.hypot(g.x0 - heroi.x, g.y0 - heroi.y) < 48)) return;
   const d = direcao(), lado = (herois.get('eu') || { lado: 1 }).lado, longe = mago ? 130 : 40;
   const parado = !d.x && !d.y;

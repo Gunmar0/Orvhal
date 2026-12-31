@@ -37,7 +37,7 @@ function atualizar(dt) {
     if (m.chefe || livre(mx, m.y)) m.x = mx;             // o chefe passa por cima das pedras
     if (m.chefe || livre(m.x, my)) m.y = my;
     const mago = classe === 'mago';
-    if (dist < (mago ? 160 : 60) && status.espera <= 0 && (ataque.apertado || ataque.pedido)) {   // o herói ataca
+    if (dist < (mago ? 160 : alcanceEspada) && status.espera <= 0 && (ataque.apertado || ataque.pedido)) {   // o herói ataca
       ataque.pedido = false;
       status.espera = mago ? 0.9 : 0.6;
       m.vida -= (mago ? 10 : 8) + status.nivel * 2 + status.arma * 2;

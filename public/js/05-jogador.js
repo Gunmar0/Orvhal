@@ -43,6 +43,7 @@ function ganhar(tipo) {
   salvar();
 }
 let golpes = [];
+let alcanceEspada = 85;          // o servidor manda o valor certo (/alcanceespada)
 const menu = document.getElementById('menu');
 
 function salvar() {

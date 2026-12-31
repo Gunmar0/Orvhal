@@ -23,6 +23,7 @@ const DESENHOS = {
   mudo: ['.....g......', '....gg......', '..gggg......', 'ggggwg.r..r.', 'ggggwg..rr..', 'ggggwg..rr..', 'ggggwg.r..r.', '..gggg......', '....gg......', '.....g......'],
   moeda: ['...yyyyyy...', '..yyYYYYyy..', '.yyYwyyyYyy.', '.yYwyYYyyYy.', '.yYwyYYyyYy.', '.yYyyYYyyYy.', '.yYyyYYyyYy.', '.yyYyyyyYyy.', '..yyYYYYyy..', '...yyyyyy...'],
   arma: ['.........cw.', '........cwc.', '.......cwc..', '......cwc...', '.....cwc....', '.y..cwc.....', '..ycwc......', '...yy.......', '..bBy.......', '.bb...y.....'],
+  alvo: ['....yyyy....', '..yy.yy.yy..', '.y...yy...y.', '.y........y.', 'yyy..rr..yyy', 'yyy..rr..yyy', '.y........y.', '.y...yy...y.', '..yy.yy.yy..', '....yyyy....'],
   cajado: ['....orro....', '...oyyyyo...', '...rywwyr...', '...oyyyyo...', '.y..orro..y.', '.yy..bB..yy.', '..yyybByyy..', '.....bB.....', '.....bB.....', '.....bB.....'],
   armadura: ['.cc......cc.', 'cwwc.cc.cwwc', 'cwccccccccwc', '.ccwccccwcc.', '..cwccccgc..', '..cwccccgc..', '..ccccccgc..', '..yyyyyyyy..', '..cccggccc..', '..ccg..gcc..'],
   fragmento: ['.....oo.....', '....oyyo....', '...oywwyo...', '..ooyywyoo..', '.rooyyyyooR.', '.rroooooorR.', '..rrooorRR..', '...rrorRR...', '....rrRR....', '.....RR.....'],

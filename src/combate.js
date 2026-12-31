@@ -11,6 +11,7 @@ const guerra = require('./guerra');
 const mundial = require('./mundial');
 const { cair } = require('./morte');
 const ajustes = require('./ajustes');
+const alvos = require('./alvo');
 const conquistas = require('./conquistas');
 const jornada = require('./jornada');
 
@@ -53,17 +54,6 @@ function ferirMonstro(ws, m, dano) {
   else monstros[i] = criar(i);
 }
 
-function duelar(j) {             // devolve true se havia um rival ao alcance
-  const mago = j.classe === 'mago';
-  const rival = rivaisDe(j).filter(([, o]) => dist(j, o) < (mago ? 160 : 72)).sort(([, a], [, b]) => dist(j, a) - dist(j, b))[0];
-  if (!rival) return false;
-  const [ws, o] = rival;
-  j.espera = mago ? 0.9 : 0.6;
-  mundo.golpes.push({ x0: j.x, y0: j.y, x: o.x, y: o.y, mago, mapa: j.mapa });
-  ferirRival(j, ws, o, forca(j));
-  return true;
-}
-
 // o ataque só sai com Espaço ou com o botão. A tela avisa enquanto ele está apertado (server.js);
 // o pedido vale por um instante, para um toque rápido não se perder entre um golpe e outro
 const PEDIDO_VALE = 450;
@@ -72,13 +62,17 @@ function atacar(ws, j, dt) {
   j.espera -= dt;
   if (!j.classe || j.morto || j.espera > 0 || !(Date.now() < j.querAtacar)) return;
   if (naBase(j.x, j.y)) { j.querAtacar = 0; return enviar(ws, { protegido: true }); }
-  if (duelar(j)) return;          // rivais têm prioridade sobre monstros
+  const alcance = j.classe === 'mago' ? 160 : ajustes.valores.alcanceEspada;
+  const rivais = new Map(rivaisDe(j).filter(([, o]) => dist(j, o) < alcance).map(([c, o]) => [o, c]));
+  const perto = monstros.filter(m => m.mapa === j.mapa && !m.morto && !m.voltando && dist(j, m) < alcance);
+  const o = alvos.preferir(j, [[...rivais.keys()], perto]);      // o escolhido; senão rivais antes de monstros, e o mais perto
+  if (!o) return;
   const mago = j.classe === 'mago';
-  const m = monstros.filter(m => m.mapa === j.mapa && !m.morto && !m.voltando && dist(j, m) < (mago ? 160 : 60)).sort((a, b) => dist(j, a) - dist(j, b))[0];   // o mais perto
-  if (!m) return;
   j.espera = mago ? 0.9 : 0.6;
-  mundo.golpes.push({ x0: j.x, y0: j.y, x: m.x, y: m.y, mago, mapa: j.mapa });
-  ferirMonstro(ws, m, forca(j));
+  mundo.golpes.push({ x0: j.x, y0: j.y, x: o.x, y: o.y, mago, mapa: j.mapa });
+  alvos.atacou(j, o);
+  if (rivais.has(o)) ferirRival(j, rivais.get(o), o, forca(j));
+  else ferirMonstro(ws, o, forca(j));
 }
 
 // ---------- habilidades ----------
@@ -88,9 +82,11 @@ function explodir(ws, j, centro, raio, dano) {   // fere tudo dentro do raio
   for (const [c, o] of rivaisDe(j).filter(([, o]) => dist(centro, o) < raio)) ferirRival(j, c, o, dano);
 }
 
-function maisProximo(j, alcance) {
-  const alvos = [...monstros.filter(m => m.mapa === j.mapa && !m.morto && !m.voltando), ...rivaisDe(j).map(([, o]) => o)];
-  return alvos.filter(a => dist(j, a) < alcance).sort((a, b) => dist(j, a) - dist(j, b))[0];
+function maisProximo(j, alcance) {        // o alvo escolhido, se der para alcançar; senão o mais perto
+  const todos = [...monstros.filter(m => m.mapa === j.mapa && !m.morto && !m.voltando), ...rivaisDe(j).map(([, o]) => o)];
+  const achado = alvos.preferir(j, [todos.filter(a => dist(j, a) < alcance)]);
+  if (achado) alvos.atacou(j, achado);
+  return achado;
 }
 
 function usarHabilidade(ws, j, n) {

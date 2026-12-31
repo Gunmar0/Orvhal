@@ -642,6 +642,13 @@ const COMANDOS = {
     const { caiu } = await mudarMochila(j.id, c, f => pecas.forEach(p => inventario.adicionar(f, p, CONJUNTOS[conj].grau, conj)));
     return `${j.nome} (${c}) recebeu: ${pecas.map(p => nomeItem(c, p, CONJUNTOS[conj].grau, conj)).join(', ')}.${nota(caiu)}`;
   } },
+  alcanceespada: { grupo: 'Eventos', uso: '[tamanho]', texto: 'mostra ou muda o alcance do golpe comum do Guerreiro (50 a 130; o normal é 85)', async fazer([valor]) {
+    if (valor !== undefined) {
+      const n = inteiro(valor, 50, 130);
+      if (banco.ativo) await ajustes.guardar('alcanceEspada', n); else ajustes.valores.alcanceEspada = n;
+    }
+    return `Alcance da espada do Guerreiro: ${ajustes.valores.alcanceEspada} (o normal é 85; antes era 60 em monstros e 72 em rivais; o Mago alcança 160). O corte na tela acompanha o tamanho.`;
+  } },
   esperatroca: { grupo: 'Eventos', uso: '[segundos]', texto: 'mostra ou muda quantos segundos sem levar dano para trocar de classe (0 a 30; 0 desliga)', async fazer([valor]) {
     if (valor !== undefined) await ajustes.guardar('esperaTroca', inteiro(valor, 0, 30));
     const n = ajustes.valores.esperaTroca;
@@ -866,7 +873,7 @@ function executar(msg, { admin, local, responder, enviarMensagem, enviarArquivo,
     const eu = String(msg.from.id), dono = !!admin && eu === String(admin);
     const mod = !dono && DO_MODERADOR.includes(nome) && await moderador(eu) && !await banido(eu);
     if (!dono && !mod) return null;                              // ignora os outros
-    const semBanco = !banco.ativo && !['ajuda', 'saude', 'online', 'anunciar', 'guerra', 'chefes', 'renascer', 'mundial', 'forcacampo', 'premiocampo', 'zonachefe', 'golpemundial', 'golpesnovos', 'deus', 'invisivel', 'dano', 'poderes', 'teleporte'].includes(nome);
+    const semBanco = !banco.ativo && !['ajuda', 'saude', 'online', 'anunciar', 'guerra', 'chefes', 'renascer', 'mundial', 'forcacampo', 'premiocampo', 'zonachefe', 'alcanceespada', 'golpemundial', 'golpesnovos', 'deus', 'invisivel', 'dano', 'poderes', 'teleporte'].includes(nome);
     if (semBanco) return 'Sem banco de dados.';
     console.log(mod ? 'Comando de moderador:' : 'Comando de admin:', nome);
     let args = resto ? resto.split(/\s+/) : [];

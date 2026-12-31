@@ -91,6 +91,46 @@ function pintarHeroi(arte, folha, coluna, linha, corte = 0) {
 }
 const LAMINA = 13;                              // desta distância dos pés para a frente ficam a lâmina e o rastro
 const cortes = new Map();                       // golpes de espada para repintar por cima dos monstros
+
+// O arco de luz da espada: vai até o alcance de verdade (alcanceEspada) e vira para o lado do inimigo.
+// É desenhado em pontos de 2x2, uma vez para cada direção, e guardado.
+const CORES_ARCO = { brasa: ['#ff7a2f', '#ffb56b', '#ffffff'], pacto: ['#6538b4', '#a77bff', '#ffffff'] };
+const ARCO_EM = 125, ARCO_DURA = 230, ARCO_QUADROS = 5, ARCO_LADOS = 16;    // ms: quando aparece e quanto fica
+const arcosProntos = new Map();
+let arcos = [];
+function quadroDoArco(lado, raio, direcao, espelho, q) {
+  const chave = [lado, raio, direcao, espelho, q].join();
+  if (arcosProntos.has(chave)) return arcosProntos.get(chave);
+  if (arcosProntos.size > 600) arcosProntos.clear();
+  const n = Math.ceil(raio / 2) + 2, c = document.createElement('canvas');
+  c.width = c.height = n * 2;
+  const g = c.getContext('2d'), centro = direcao * Math.PI * 2 / ARCO_LADOS, meia = 1.25;       // meia abertura
+  const ponta = [-0.35, 0.45, 1.25, 1.25, 1.25][q], rabo = [-1.25, -1.25, -1, -0.3, 0.45][q];    // o corte corre de cima para baixo
+  const grosso = raio * [0.36, 0.46, 0.46, 0.34, 0.16][q];
+  for (let y = -n; y < n; y++) for (let x = -n; x < n; x++) {
+    const r = Math.hypot(x + 0.5, y + 0.5) * 2;
+    if (r > raio || r < raio * 0.45) continue;
+    let a = Math.atan2(y + 0.5, x + 0.5) - centro;
+    a = Math.atan2(Math.sin(a), Math.cos(a)) * espelho;
+    if (a < rabo || a > ponta || Math.abs(a) > meia) continue;
+    const t = (a - rabo) / (ponta - rabo), largo = grosso * Math.pow(t, 0.7) * Math.min(1, (1 - t) * 6);
+    const f = (raio - r) / largo;                // 0 = borda de fora, 1 = borda de dentro
+    if (!(f <= 1)) continue;
+    g.fillStyle = CORES_ARCO[lado][q === 4 || f > 0.75 ? 0 : f > 0.5 || f < 0.12 ? 1 : 2];
+    g.fillRect(x + n, y + n, 1, 1);
+  }
+  arcosProntos.set(chave, c);
+  return c;
+}
+function desenharArcos() {
+  const agora = performance.now();
+  arcos = arcos.filter(a => agora < a.inicio + ARCO_DURA);
+  for (const a of arcos) {
+    if (agora < a.inicio) continue;
+    const c = quadroDoArco(a.lado, a.raio, a.direcao, a.espelho, Math.min(ARCO_QUADROS - 1, Math.floor((agora - a.inicio) / ARCO_DURA * ARCO_QUADROS)));
+    ctx.drawImage(c, a.dono.telaX - c.width, a.dono.telaY - c.height, c.width * 2, c.height * 2);
+  }
+}
 function desenharCortes() {
   ctx.imageSmoothingEnabled = false;
   for (const c of cortes.values()) {
@@ -101,6 +141,7 @@ function desenharCortes() {
     ctx.restore();
   }
   cortes.clear();
+  desenharArcos();
 }
 
 const herois = new Map();                       // onde cada herói estava e quando atacou
@@ -123,6 +164,11 @@ animado = (chave, nome, x, y, mx, my, escala = 3, bote = null) => {
     p.bote = { x: (golpe.x - mx) / d, y: (golpe.y - my) / d };
     if (Math.abs(golpe.x - mx) > 4) p.atqLado = golpe.x < mx ? -1 : 1;
     else p.atqLado = p.lado;
+    if (nome === 'guerreiro') {
+      const dono = chave === 'eu' ? nacao : (outros.find(o => 'j' + o.id === chave) || {}).nacao;
+      arcos.push({ dono: p, inicio: agora + ARCO_EM, lado: dono === 'pacto' ? 'pacto' : 'brasa', raio: alcanceEspada, espelho: p.atqLado,
+        direcao: (Math.round(Math.atan2(p.bote.y, p.bote.x) / (Math.PI * 2 / ARCO_LADOS)) + ARCO_LADOS) % ARCO_LADOS });
+    }
     if (nome === 'mago') {                      // bola de fogo saindo da ponta do cajado
       const dono = chave === 'eu' ? nacao : (outros.find(o => 'j' + o.id === chave) || {}).nacao;
       disparos.push({ inicio: agora + DISPARO_EM, x0: golpe.x0 + p.atqLado * 44, y0: golpe.y0 - 13,
@@ -137,6 +183,8 @@ animado = (chave, nome, x, y, mx, my, escala = 3, bote = null) => {
     const forca = Math.sin(fase * Math.PI) * 3;    // passo à frente
     x += p.bote.x * forca; y += p.bote.y * forca;
   } else if (agora < p.ate) n = 1 + Math.floor(agora / 130) % 4;
+
+  p.telaX = Math.round(x); p.telaY = Math.round(y);
 
   const nacaoDele = chave === 'eu' ? nacao : (outros.find(o => 'j' + o.id === chave) || {}).nacao;
   const arte = ARTE_NOVA[nome], folha = arte[nacaoDele] || arte.brasa;
