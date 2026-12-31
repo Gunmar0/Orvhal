@@ -76,20 +76,24 @@ function atualizar(dt) {
 
 // Chefes: 1/4 mais altos que o herói (60 pontos). O tamanho é só visual; alcance e dano estão no servidor.
 const ALTURA_CHEFE = 75;                       // para os animados, mude também TAMANHO_DESENHO em 36-monstros.js
-const ALTO_CHEFE = { chefe: 98 };              // o Demônio da Brasa é maior que os outros chefes (tamanho na imagem)
+const ALTO_CHEFE = { chefe: 98, forjador: 180 };   // o Demônio da Brasa e o Forjador são maiores que os outros chefes (tamanho na imagem)
+const GIGANTES = ['forjador'];                 // desenhados na ordem dos heróis: quem está na frente cobre, quem está atrás aparece através dele
 const ALTO_BARRA = { cinzento: 46, esqueleto: 46, espectro: 48 };   // altura da barra de vida dos comuns animados
 const CHEFES_ANIMADOS = ['chefe', 'rei'];      // lista própria: a tela já desenha antes de o 36-monstros.js carregar
 function desenharChefes(camX, camY) {
   for (const [n, m] of monstros.entries()) {
-    if (!m.chefe || m.morto > 0) continue;
+    if (!m.chefe || m.morto > 0 || GIGANTES.includes(m.tipo)) continue;
     const x = Math.round(m.x - camX), y = Math.round(m.y - camY), tipo = m.tipo || 'chefe';
     const alto = IMAGENS[tipo].height, pe = y - 4 + alto * 2;          // os pés ficam onde sempre ficaram
     if (CHEFES_ANIMADOS.includes(tipo)) animado('m' + (m.id ?? n), tipo, x, y - 4, m.x, m.y, 4, m.bote);
     else animado('m' + (m.id ?? n), tipo, x, pe - ALTURA_CHEFE / 2, m.x, m.y, ALTURA_CHEFE / alto, m.bote);
-    const topo = pe - (ALTO_CHEFE[tipo] || ALTURA_CHEFE);
-    caixa('#0b0609', x - 31, topo - 13, 62, 7);
-    caixa('#c0392b', x - 30, topo - 12, 60 * m.vida / m.max, 5);
+    barraDoChefe(m, tipo, x, pe);
   }
+}
+function barraDoChefe(m, tipo, x, pe) {
+  const topo = pe - (ALTO_CHEFE[tipo] || ALTURA_CHEFE), l = GIGANTES.includes(tipo) ? 120 : 60;
+  caixa('#0b0609', x - l / 2 - 1, topo - 13, l + 2, 7);
+  caixa('#c0392b', x - l / 2, topo - 12, l * m.vida / m.max, 5);
 }
 
 function desenharMonstros() {
@@ -100,19 +104,29 @@ function desenharMonstros() {
     sprite(i.tipo, x, y);
   }
   // de cima para baixo: quem está mais embaixo na tela fica na frente, e a árvore cobre quem está atrás dela
-  const fila = [{ y: heroi.y, pintar: () =>
+  const fila = [{ y: heroi.y, x: heroi.x, heroi: true, pintar: () =>
     animado('eu', classe === 'mago' ? 'mago' : 'guerreiro', tela.width / 2, tela.height / 2 - 4, heroi.x, heroi.y) }];
   for (const [n, m] of monstros.entries()) {
     if (m.morto > 0 || m.chefe) continue;      // o chefe já foi desenhado em desenharChefes
     fila.push({ y: m.y, pintar: () =>
       animado('m' + (m.id ?? n), m.tipo || 'cinzento', Math.round(m.x - camX), Math.round(m.y - camY), m.x, m.y, 3, m.bote) });
   }
-  for (const j of outros) fila.push({ y: j.y, pintar: () =>
+  for (const j of outros) fila.push({ y: j.y, x: j.x, heroi: true, pintar: () =>
     animado('j' + j.id, j.classe === 'mago' ? 'mago' : 'guerreiro', Math.round(j.x - camX), Math.round(j.y - camY) - 4, j.x, j.y) });
+  for (const [n, g] of monstros.entries()) if (GIGANTES.includes(g.tipo) && !(g.morto > 0)) {
+    const atras = fila.filter(f => f.heroi && f.y < g.y && f.y > g.y - 170 && Math.abs(f.x - g.x) < 85).sort((a, b) => a.y - b.y);
+    fila.push({ y: g.y, pintar: () => {
+      animado('m' + (g.id ?? n), g.tipo, Math.round(g.x - camX), Math.round(g.y - camY) - 4, g.x, g.y, 4, g.bote);
+      ctx.save(); ctx.globalAlpha = 0.5; atras.forEach(f => f.pintar()); ctx.restore();      // ninguém some atrás do gigante
+    } });
+  }
+  if (typeof golpesNaFila === 'function') fila.push(...golpesNaFila(camX, camY));      // fogo, poeira e bigorna do Forjador (44-forjador.js)
   if (typeof arvoresNaFrente === 'function') fila.push(...arvoresNaFrente([heroi, ...outros, ...monstros.filter(m => !(m.morto > 0))]));
   fila.sort((a, b) => a.y - b.y).forEach(f => f.pintar());
 
   // barras de vida e nomes por cima de tudo
+  for (const g of monstros) if (GIGANTES.includes(g.tipo) && !(g.morto > 0))
+    barraDoChefe(g, g.tipo, Math.round(g.x - camX), Math.round(g.y - camY) - 4 + IMAGENS[g.tipo].height * 2);
   for (const m of monstros) {
     if (m.morto > 0 || m.chefe) continue;
     const x = Math.round(m.x - camX), y = Math.round(m.y - camY);

@@ -10,6 +10,7 @@ const guerra = require('./guerra');
 const mundial = require('./mundial');
 const { cair } = require('./morte');
 const ajustes = require('./ajustes');
+const conquistas = require('./conquistas');
 
 // iniciantes: até este nível (/protecao) ninguém ataca nem é atacado por rivais, menos perto da Chama ou carregando-a
 const naAreaDaChama = j => j.mapa === 0 && dist(j, ARENA) < ARENA.semMonstros;
@@ -30,6 +31,7 @@ function ferirRival(j, ws, o, dano) {   // entre jogadores o dano é metade
     abates.set(chave, Date.now());
     darXP(j, 50);
     guerra.abate(j);
+    conquistas.contar(j, 'rivais');
     for (const [c, p] of jogadores) if (p === j) avancar(c, j, 'rival');
   }
   o.caiu = true;                   // perde a Chama, se estiver com ela
@@ -38,7 +40,7 @@ function ferirRival(j, ws, o, dano) {   // entre jogadores o dano é metade
 }
 
 function ferirMonstro(ws, m, dano) {
-  if (m.mundial) { const j = jogadores.get(ws); return mundial.ferir(ws, j, dano / poder(j)); }
+  if (m.mundial) { const j = jogadores.get(ws); return mundial.ferir(ws, j, dano / poder(j), m); }
   m.vida -= dano;
   m.atacantes.add(ws);
   if (m.vida > 0) return;

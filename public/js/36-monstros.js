@@ -211,15 +211,23 @@ function quadroMonstro(nome, q, gelo) {
 }
 // Cinzento e Demônio da Brasa: desenhos em imagem, 1 ponto da imagem = 1 ponto do jogo.
 // linhas: 0 = andando (8 quadros), 1 = parado (4), 2 = atacando (5: puxa, ergue, bate, bate com menos fogo, volta)
-const FOLHA_MONSTRO = { l: 146, a: 116, peX: 68, peY: 111, imagens: {}, golpe: [[0, 70], [1, 150], [2, 240], [3, 310], [4, 430]] };
-for (const nome of ['cinzento', 'chefe']) { const i = new Image(); i.src = 'monstro-' + nome + '.png'; FOLHA_MONSTRO.imagens[nome] = i; }
+const GOLPE_RAPIDO = [[0, 70], [1, 150], [2, 240], [3, 310], [4, 430]];           // [quadro, até que ms]
+const FOLHA_MONSTRO = {
+  cinzento: { l: 146, a: 116, peX: 68, peY: 111, passo: 95, golpe: GOLPE_RAPIDO },
+  chefe: { l: 146, a: 116, peX: 68, peY: 111, passo: 105, golpe: GOLPE_RAPIDO, sombra: [37, 9], gelo: 102 },
+  forjador: { l: 208, a: 188, peX: 96, peY: 181, passo: 135, golpe: [[0, 90], [1, 190], [2, 330], [3, 470], [4, 640]], sombra: [62, 15], gelo: 170, puxa: 350,
+    poses: { brasas: [3, 0, 500], ferro: [3, 0, 450], onda: [3, 4, 700], correntes: [3, 4, 600], elos: [3, 4, 400], fornalha: [4, 0, 1500] } }
+};
+// poses: [linha, coluna, ms da primeira pose]. As 4 poses são: puxa, segura até o golpe sair, solta e volta. Sem pose própria, usa a martelada
+const SOLTA = [[2, 330], [3, 700]];
+for (const nome in FOLHA_MONSTRO) { const i = new Image(); i.src = 'monstro-' + nome + '.png'; FOLHA_MONSTRO[nome].imagem = i; }
 function quadroDaFolha(nome, linha, coluna, gelo) {
-  const f = FOLHA_MONSTRO, guarda = gelo ? geladosMonstro : folhasMonstro, chave = nome + '-' + linha + '-' + coluna;
+  const f = FOLHA_MONSTRO[nome], guarda = gelo ? geladosMonstro : folhasMonstro, chave = nome + '-' + linha + '-' + coluna;
   if (!guarda[chave]) {
     const c = document.createElement('canvas');
     c.width = f.l; c.height = f.a;
     const g = c.getContext('2d');
-    g.drawImage(f.imagens[nome], coluna * f.l, linha * f.a, f.l, f.a, 0, 0, f.l, f.a);
+    g.drawImage(f.imagem, coluna * f.l, linha * f.a, f.l, f.a, 0, 0, f.l, f.a);
     if (gelo) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(120, 200, 255, .6)'; g.fillRect(0, 0, f.l, f.a); }
     guarda[chave] = c;
   }
@@ -243,7 +251,14 @@ animado = (chave, nome, x, y, mx, my, escala = 3, bote = null) => {
   if (bote && !p.tinha) { p.atq = agora; if (Math.abs(bote.x) > 0.1) p.atqLado = bote.x < 0 ? -1 : 1; else p.atqLado = p.lado; }
   p.tinha = !!bote;
   const preparo = !!(m.chefe && m.perigos);     // chefe preparando a área: segura o golpe no alto
-  if (p.preparo && !preparo) { p.atq = agora - 140; p.atqLado = p.lado; }
+  const folha = FOLHA_MONSTRO[nome];
+  const mirando = !!(folha && folha.poses && m.mira && !preparo), poses = folha && folha.poses;
+  if (preparo && !p.preparo || mirando && !p.mirando) p.desde = agora;
+  if (poses && preparo) p.golpe = m.perigos[0].golpe;
+  if (mirando) { p.golpe = 'ferro'; if (Math.abs(m.mira.x - mx) > 4) p.lado = m.mira.x < mx ? -1 : 1; }
+  if (poses && poses[p.golpe] && (p.preparo && !preparo || p.mirando && !mirando && !preparo)) { p.solta = agora; p.pose = poses[p.golpe]; }
+  p.mirando = mirando;
+  if (p.preparo && !preparo && !(poses && poses[p.golpe])) { p.atq = agora - (folha ? folha.golpe[1][1] : 140); p.atqLado = p.lado; }
   p.preparo = preparo;
   const t = agora - p.atq, golpe = ATAQUE_MONSTRO.find(a => t < a[1]);
   let q = 0;
@@ -256,21 +271,23 @@ animado = (chave, nome, x, y, mx, my, escala = 3, bote = null) => {
   ctx.imageSmoothingEnabled = false;
   ctx.translate(Math.round(x), pe);
   ctx.fillStyle = 'rgba(0, 0, 0, .28)';
-  ctx.beginPath(); ctx.ellipse(0, 0, nome === 'chefe' ? 37 : m.chefe ? 27 : 19, nome === 'chefe' ? 9 : m.chefe ? 7 : 5, 0, 0, 7); ctx.fill();
-  const folha = FOLHA_MONSTRO.imagens[nome];
-  if (folha && folha.complete && folha.naturalWidth) {
-    const passo = agora + (m.id || 0) * 97, bate = FOLHA_MONSTRO.golpe.find(a => t < a[1]);
+  ctx.beginPath(); ctx.ellipse(0, 0, ...((folha && folha.sombra) || (m.chefe ? [27, 7] : [19, 5])), 0, 0, 7); ctx.fill();
+  if (folha && folha.imagem.complete && folha.imagem.naturalWidth) {
+    const passo = agora + (m.id || 0) * 97, bate = folha.golpe.find(a => t < a[1]);
     let linha = 1, coluna = Math.floor(passo / 260) % 4;
+    const pose = poses && (preparo || mirando) && poses[p.golpe], solta = p.solta && SOLTA.find(a => agora - p.solta < a[1]);
     if (m.gelado) coluna = 0;
+    else if (pose) { linha = pose[0]; coluna = pose[1] + (agora - p.desde < pose[2] ? 0 : 1); }
+    else if (solta && !preparo) { linha = p.pose[0]; coluna = p.pose[1] + solta[0]; }
     else if (bate) { linha = 2; coluna = bate[0]; }
-    else if (preparo) { linha = 2; coluna = 1; }
-    else if (agora < p.ate) { linha = 0; coluna = Math.floor(passo / (m.chefe ? 105 : 95)) % 8; }
+    else if (preparo) { linha = 2; coluna = agora - p.desde < (folha.puxa || 0) ? 0 : 1; }
+    else if (agora < p.ate) { linha = 0; coluna = Math.floor(passo / folha.passo) % 8; }
     ctx.scale(p.lado, 1);
-    ctx.drawImage(quadroDaFolha(nome, linha, coluna, m.gelado), -FOLHA_MONSTRO.peX, -FOLHA_MONSTRO.peY);
+    ctx.drawImage(quadroDaFolha(nome, linha, coluna, m.gelado), -folha.peX, -folha.peY);
   } else {                                        // os outros monstros (e estes dois enquanto a imagem não chega)
     ctx.scale(p.lado * 2, 2);
     ctx.drawImage(quadroMonstro(nome, q, m.gelado), -MONSTRO_PE_X, -MONSTRO_PE_Y);
   }
   ctx.restore();
-  if (m.gelado) { const l = nome === 'chefe' ? 102 : m.chefe ? 78 : 58; ctx.imageSmoothingEnabled = false; ctx.drawImage(ESTACAS, Math.round(x - l / 2), Math.round(pe - l * 0.42), l, l / 2); }
+  if (m.gelado) { const l = (folha && folha.gelo) || (m.chefe ? 78 : 58); ctx.imageSmoothingEnabled = false; ctx.drawImage(ESTACAS, Math.round(x - l / 2), Math.round(pe - l * 0.42), l, l / 2); }
 };

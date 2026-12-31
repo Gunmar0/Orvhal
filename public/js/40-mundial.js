@@ -72,7 +72,7 @@ desenharArvores = (camX, camY) => {
   ctx.strokeStyle = 'rgba(255, 211, 90, .35)'; ctx.lineWidth = 3; ctx.setLineDash([6, 14]);
   ctx.beginPath(); ctx.arc(CHAMA.x - camX, CHAMA.y - camY, mundial.zona || 680, 0, 7); ctx.stroke();
   const x = mundial.x - camX, y = mundial.y - camY + 28, pulso = 1 + Math.sin(performance.now() / 300) * 0.06;
-  for (const [r, cor] of [[74, 'rgba(255, 122, 47, .13)'], [52, 'rgba(255, 154, 47, .18)'], [32, 'rgba(255, 226, 138, .2)']]) {
+  for (const [r, cor] of [[118, 'rgba(255, 122, 47, .13)'], [86, 'rgba(255, 154, 47, .18)'], [54, 'rgba(255, 226, 138, .2)']]) {
     ctx.fillStyle = cor; ctx.beginPath(); ctx.ellipse(x, y, r * pulso, r * 0.42 * pulso, 0, 0, 7); ctx.fill();      // brilho da fornalha no chão
   }
   ctx.restore();
@@ -93,7 +93,7 @@ desenharMonstros = () => {
   const dx = mundial.x - heroi.x, dy = mundial.y - heroi.y, longe = Math.hypot(dx, dy);
   ctx.save();
   if (longe < 700) {                            // nome sobre a barra de vida
-    const x = Math.round(tela.width / 2 + dx), y = Math.round(tela.height / 2 + dy) + 30 - ALTURA_CHEFE - 18;
+    const x = Math.round(tela.width / 2 + dx), y = Math.round(tela.height / 2 + dy) + 30 - (ALTO_CHEFE.forjador || ALTURA_CHEFE) - 18;
     ctx.font = 'bold 13px serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = '#0b0609';
     ctx.strokeText('Forjador da Corrente', x, y); ctx.fillStyle = '#ffb35a'; ctx.fillText('Forjador da Corrente', x, y);
   }
@@ -107,7 +107,7 @@ desenharMonstros = () => {
   ctx.restore();
 };
 
-// ---------- aviso dos ataques dele: vermelho mais claro que o dos outros chefes ----------
+// ---------- mira do ferro derretido (os avisos em área ficam em 44-forjador.js) ----------
 const avisosSemMundial = desenharAvisosDeChefe;
 desenharAvisosDeChefe = (camX, camY) => {
   const ele = monstros.find(m => m.tipo === 'forjador');
@@ -116,20 +116,9 @@ desenharAvisosDeChefe = (camX, camY) => {
   ele.perigos = ele.mira = null;            // os outros chefes continuam com o desenho de sempre
   avisosSemMundial(camX, camY);
   Object.assign(ele, { perigos, mira });
-  const t = performance.now(), circulo = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke(); };
+  const circulo = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke(); };
   ctx.save();
   ctx.lineWidth = 3;
-  for (const p of perigos || []) {
-    const x = p.x - camX, y = p.y - camY;
-    ctx.strokeStyle = 'rgba(255, 150, 140, .85)';
-    ctx.fillStyle = `rgba(255, 120, 110, ${0.1 + 0.04 * Math.sin(t / 110)})`;
-    if (!p.empurra) { circulo(x, y, p.raio); continue; }
-    ctx.strokeStyle = 'rgba(255, 215, 150, .9)';               // empurrão: ondas que se abrem, saindo do altar
-    ctx.fillStyle = 'rgba(255, 200, 140, .07)';
-    circulo(x, y, p.raio);
-    ctx.fillStyle = 'transparent';
-    for (let i = 0; i < 3; i++) circulo(x, y, p.raio * ((t / 700 + i / 3) % 1));
-  }
   if (mira) {
     const x = mira.x - camX, y = mira.y - camY;
     ctx.strokeStyle = 'rgba(255, 150, 140, .9)'; ctx.fillStyle = 'transparent';
@@ -170,9 +159,12 @@ function retratoDoForjador() {
   const g = el('retratoMundial').getContext('2d');
   g.imageSmoothingEnabled = false;
   g.clearRect(0, 0, 176, 120);
-  g.drawImage(quadroMonstro('forjador', 0), 10, 18, 60, 50, 28, 0, 144, 120);
+  const f = FOLHA_MONSTRO.forjador;             // da cabeça até o cinto
+  if (f.imagem.complete && f.imagem.naturalWidth) g.drawImage(f.imagem, 6, f.a, 176, 120, 0, 0, 176, 120);
+  else g.drawImage(quadroMonstro('forjador', 0), 10, 18, 60, 50, 28, 0, 144, 120);
 }
 retratoDoForjador();
+FOLHA_MONSTRO.forjador.imagem.addEventListener('load', retratoDoForjador);
 function novo(tag, texto, classeCss) {          // textContent: nomes nunca viram código
   const e = document.createElement(tag);
   e.textContent = texto;

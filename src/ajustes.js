@@ -7,6 +7,7 @@ const valores = { chanceConjunto: 2,           // % de cair peça de conjunto ao
   premioCampo: 200,                            // XP e ouro dos Cinzentos longe das bases, em % do normal
   diaMundial: 6, horaMundial: 21 * 60 + 30,    // chefe semanal: dia (0 = domingo, 6 = sábado) e minutos desde a meia-noite
   vidaMundial: 100,                            // % da vida do chefe semanal
+  golpesNovos: 1,                              // 1 = o chefe semanal usa correntes, bigorna e elos vivos (0 = só os golpes antigos)
   zonaMundial: 680,                            // tamanho da zona do chefe semanal em volta da Chama
   bonusNacao: 5,                               // % a mais de XP e ouro para a nação campeã da semana
   esperaTroca: 8,                              // segundos sem levar dano para poder trocar de classe (0 = troca sempre)

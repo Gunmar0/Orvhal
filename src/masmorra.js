@@ -8,6 +8,7 @@ const { TIPOS, MASMORRAS, PECAS, CONJUNTOS, nomeItem, hoje, missoesNovas } = req
 const inventario = require('./inventario');
 const ajustes = require('./ajustes');
 const { guardarBau } = require('./itens');
+const conquistas = require('./conquistas');
 
 const MINIMO = 2;                     // a luta só começa com pelo menos 2 jogadores
 const VIDAS = 3;                     // quedas que o grupo aguenta
@@ -101,6 +102,7 @@ function premiarVitoria(sala) {      // baú: uma vez por dia para cada conta
   const donos = new Set();
   for (const ws of sala.dentro) {
     const j = jogadores.get(ws);
+    conquistas.contar(j, 'masmorras');
     if (j.missoes.dia !== hoje()) j.missoes = missoesNovas();
     const marca = sala.d.a ? 'masmorra_' + sala.d.chave : 'masmorra';
     if (j.missoes[marca]) { enviar(ws, { recado: 'Masmorra vencida! O baú de hoje você já ganhou' }); sortearPeca(ws, j, sala.d); continue; }

@@ -2,6 +2,7 @@
 const { hoje, PECAS, nomeItem } = require('./regras');
 const inventario = require('./inventario');
 const { enviar } = require('./estado');
+const conquistas = require('./conquistas');
 
 const CHANCE_FRAGMENTO = { cinzento: 0.10, esqueleto: 0.15, espectro: 0.15, lobo: 0.20, golem: 0.25, cavaleiro: 0.30, sombra: 0.30, afogado: 0.32, sapo: 0.32, escorpiao: 0.35, miragem: 0.35, aranha: 0.38, espinheiro: 0.38, mineiro: 0.40, verme: 0.40, harpia: 0.42, sentinela: 0.42, guardiao: 0.45, arauto: 0.45 };
 const DO_CHEFE = { chefe: 5, rei: 10, tita: 20, solmorto: 35, hidra: 50, colosso: 70, anciao: 90, devorador: 110, tormenta: 135, eclipse: 180 };
@@ -35,6 +36,7 @@ function forjar(ws, j, peca) {
   const grau = inventario.forjar(j.ficha, peca);
   if (!grau) return;
   j.mudou.add(j.classe);
+  conquistas.contar(j, 'forjas');
   enviar(ws, { recado: `⚒️ Forjado: ${nomeItem(j.classe, peca, grau)}!` });
 }
 

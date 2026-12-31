@@ -3,6 +3,7 @@ const { jogadores, enviar, chaveDe } = require('./estado');
 const grupos = require('./grupo');
 const moderacao = require('./moderacao');
 const telegram = require('./telegram');
+const conquistas = require('./conquistas');
 
 const numeros = new Map();         // conta -> número público (o do Telegram nunca é enviado)
 function numeroDe(j) {
@@ -40,7 +41,7 @@ function falar(ws, j, dados) {
   for (const [c, o] of destinos) {
     if (o.bloqueados.has(fala.autor)) continue;
     const voce = o === j, outro = canal !== 'privado' ? null : voce ? alvo[1] : j;
-    enviar(c, { fala: { id: fala.id, pid: numeroDe(j), nome: j.nome, nacao: j.nacao, texto, canal, voce,
+    enviar(c, { fala: { id: fala.id, pid: numeroDe(j), nome: j.nome, titulo: conquistas.titulo(j), nacao: j.nacao, texto, canal, voce,
       com: outro && numeroDe(outro), comNome: outro && outro.nome } });
   }
 }

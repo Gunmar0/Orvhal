@@ -6,6 +6,7 @@ const { darXP, avancar } = require('./progresso');
 const { defesa } = require('./itens');
 const { companheiros } = require('./grupo');
 const { largar } = require('./raros');
+const conquistas = require('./conquistas');
 const inventario = require('./inventario');
 const ajustes = require('./ajustes');
 const historia = require('./historia');
@@ -69,6 +70,8 @@ function premiar(m) {            // todos que bateram no monstro ganham
     j.ficha.ouro += ouro;
     enviar(ws, { caiuOuro: { x: m.x, y: m.y, valor: ouro } });
     avancar(ws, j, premio.missao);
+    if (!m.chefe) conquistas.contar(j, 'abates');
+    else if (!m.sala) { conquistas.contar(j, 'chefes'); conquistas.contar(j, 'chefe_' + m.mapa); }
     largar(ws, j, m, parte);
     if (MATERIAIS[m.tipo] && Math.random() * 100 < ajustes.valores.chanceMaterial * parte) {
       inventario.ganharMaterial(j.ficha, m.tipo);
@@ -203,15 +206,17 @@ function habilidadesDoChefe(m, perto, dt) {
   if (m.perigos) {                                        // área marcada: explode quando o aviso acaba
     if ((m.avisoArea -= dt) <= 0) {
       const { raio, tipo } = poderes.area;
-      for (const [ws, j] of perto)
+      if (!poderes.area.resolver) for (const [ws, j] of perto)
         if (m.perigos.some(p => Math.hypot(j.x - p.x, j.y - p.y) < raio)) poderes.area.acertar ? poderes.area.acertar(ws, j) : ferir(ws, j, poderes.area.dano * forca(j));
-      for (const p of m.perigos) mundo.efeitos.push({ x: p.x, y: p.y, raio, mapa: m.mapa, tipo });
+      if (poderes.area.resolver) poderes.area.resolver(m, perto, (ws, j, porcento) => ferir(ws, j, porcento * forca(j)));
+      else for (const p of m.perigos) mundo.efeitos.push({ x: p.x, y: p.y, raio, mapa: m.mapa, tipo });
       m.perigos = null;
     }
   } else if (perto.length && (m.proximaArea = (m.proximaArea ?? 4) - dt) <= 0) {
     const { raio, aviso, espera, varios, tipo, emVolta } = poderes.area;
-    if (tipo === 'pisao' || emVolta) { const c = poderes.area.centro || m; m.perigos = [{ x: c.x, y: c.y, raio, ...poderes.area.marca }]; m.conjurando = aviso; }
-    else m.perigos = [...perto].sort(() => Math.random() - 0.5).slice(0, varios || 1).map(([, j]) => ({ x: j.x, y: j.y, raio }));
+    if (poderes.area.marcar) { m.perigos = poderes.area.marcar(m, perto); m.conjurando = aviso; }      // golpes próprios do Forjador (src/mundial.js)
+    else if (tipo === 'pisao' || emVolta) { const c = poderes.area.centro || m; m.perigos = [{ x: c.x, y: c.y, raio, ...poderes.area.marca }]; m.conjurando = aviso; }
+    else m.perigos = [...perto].sort(() => Math.random() - 0.5).slice(0, varios || 1).map(([, j]) => ({ x: j.x, y: j.y, raio, ...poderes.area.marca }));
     m.avisoArea = aviso;
     m.proximaArea = espera * pressa;
   }

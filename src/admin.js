@@ -10,6 +10,7 @@ const raros = require('./raros');
 const inventario = require('./inventario');
 const ajustes = require('./ajustes');
 const historia = require('./historia');
+const conquistas = require('./conquistas');
 const mundial = require('./mundial');
 const pontos = require('./pontos');
 const backup = require('./backup');
@@ -139,6 +140,25 @@ async function mudarHistoria(id, nova) {
   for (const [, j] of online(id)) { j.historia = { ...nova }; j.historiaMudou = false; }
   await banco.salvarHistoria(id, nova);
   return nova;
+}
+
+// conquistas: muda na hora, mesmo com a pessoa jogando
+async function lerConquistas(id) {                // no jogo, ou montado a partir do que está guardado
+  const j = online(id)[0]?.[1];
+  if (j) return j;
+  await banco.esperarGravacao(id);
+  return { fichas: await banco.carregar(id), historia: await banco.carregarHistoria(id), conquistas: await banco.carregarConquistas(id) };
+}
+const numerada = (c, n) => `${n + 1}. ${c.nome} (${c.titulo})`;
+async function mudarConquistas([quem, qual], ctx, mudar) {
+  const j = await jogadorDe(quem, ctx);
+  if (qual === undefined) throw new Uso(`Diga o número da conquista, ou "todas":\n${conquistas.CONQUISTAS.map(numerada).join('\n')}`);
+  const lista = qual === 'todas' ? conquistas.CONQUISTAS : [conquistas.CONQUISTAS[inteiro(qual, 1, conquistas.CONQUISTAS.length) - 1]];
+  const p = await lerConquistas(j.id), d = p.conquistas;
+  for (const c of lista) mudar(d, c);
+  if (!d.feitas.includes(d.titulo)) d.titulo = '';
+  if (online(j.id).some(([, o]) => o === p)) { p.conquistasMudou = true; await banco.salvar(p); } else await banco.salvarConquistas(j.id, d);
+  return { j, p, lista };
 }
 
 let pedido = null, zerando = false;       // confirmação do /resetgeral
@@ -296,10 +316,10 @@ const COMANDOS = {
   } },
   apagar: { grupo: 'Personagem', uso: 'nick confirmar', texto: 'apaga o personagem (sem volta)', async fazer([quem, certeza], ctx) {
     const j = await jogadorDe(quem, ctx);
-    if (certeza !== 'confirmar') return `Isso apaga nível, ouro, itens, nação e missões de ${j.nome}, sem volta.\nPara confirmar: /apagar ${j.id} confirmar`;
+    if (certeza !== 'confirmar') return `Isso apaga nível, ouro, itens, nação, missões e conquistas de ${j.nome}, sem volta.\nPara confirmar: /apagar ${j.id} confirmar`;
     const caiu = await derrubar(j.id, 'Seu personagem foi reiniciado. Abra o jogo de novo.');
-    await banco.tabelaMundial;
-    for (const t of ['fichas', 'missoes', 'liberados', 'diarias', 'nacoes', 'chefe_dano']) await sql(`DELETE FROM ${t} WHERE telegram_id = $1`, [j.id]);
+    await Promise.all([banco.tabelaMundial, banco.tabelaConquistas]);
+    for (const t of ['conquistas', 'fichas', 'missoes', 'liberados', 'diarias', 'nacoes', 'chefe_dano']) await sql(`DELETE FROM ${t} WHERE telegram_id = $1`, [j.id]);
     await tirarModerador(j.id, ctx);
     return `Personagem de ${j.nome} apagado.${nota(caiu)}`;
   } },
@@ -397,6 +417,24 @@ const COMANDOS = {
     if (h.cap >= historia.TOTAL) return `${j.nome} já concluiu a história.`;
     const nova = h.etapa < 3 ? { cap: h.cap, etapa: h.etapa + 1, feito: 0 } : { cap: h.cap + 1, etapa: 0, feito: 0 };
     return `${j.nome}: ${historia.resumo(await mudarHistoria(j.id, nova))}`;
+  } },
+  conquistas: { grupo: 'Conquistas', uso: 'nick', texto: 'mostra as conquistas, a contagem e o título do jogador', async fazer([quem], ctx) {
+    const j = await jogadorDe(quem, ctx), p = await lerConquistas(j.id), d = p.conquistas;
+    return `${j.nome}: ${d.feitas.length} de ${conquistas.CONQUISTAS.length} conquistas · título: ${conquistas.tituloDe(d.titulo) || 'nenhum'}\n${conquistas.CONQUISTAS.map((c, n) => `${d.feitas.includes(c.chave) ? '✅' : '▫️'} ${numerada(c, n)}: ${Math.min(conquistas.quanto(p, c.conta), c.meta)}/${c.meta}`).join('\n')}`;
+  } },
+  darconquista: { grupo: 'Conquistas', uso: 'nick número|todas', texto: 'libera uma conquista e o título dela (sem número, mostra a lista)', async fazer(args, ctx) {
+    const { j, lista } = await mudarConquistas(args, ctx, (d, c) => { if (!d.feitas.includes(c.chave)) d.feitas.push(c.chave); });
+    return `${j.nome} recebeu ${lista.length > 1 ? 'todas as conquistas' : `a conquista ${lista[0].nome} (título ${lista[0].titulo})`}.`;
+  } },
+  tirarconquista: { grupo: 'Conquistas', uso: 'nick número|todas', texto: 'tira uma conquista e zera a contagem dela', async fazer(args, ctx) {
+    const { j, p, lista } = await mudarConquistas(args, ctx, (d, c) => {
+      const irmas = conquistas.CONQUISTAS.filter(o => o.conta === c.conta && o.meta >= c.meta).map(o => o.chave);      // a contagem é a mesma: as metas maiores saem junto
+      d.feitas = d.feitas.filter(k => !irmas.includes(k));
+      delete d.contas[c.conta];
+      if (c.conta === 'chefesDiferentes') for (const k of Object.keys(d.contas)) if (k.startsWith('chefe_')) delete d.contas[k];
+    });
+    const voltam = lista.filter(c => conquistas.quanto(p, c.conta) >= c.meta);
+    return `Conquista${lista.length > 1 ? 's' : ''} de ${j.nome}: ${lista.length > 1 ? 'todas retiradas' : `${lista[0].nome} retirada`}.${voltam.length ? ` Volta${voltam.length > 1 ? 'm' : ''} em segundos quando a pessoa jogar, porque o progresso dela já cumpre a meta: ${voltam.map(c => c.nome).join(', ')}.` : ''}`;
   } },
   recarregar: { grupo: 'Personagem', uso: 'nick', texto: 'zera a recarga das habilidades e enche a vida', async fazer([quem], ctx) {
     const j = await jogadorDe(quem, ctx), alvos = online(j.id).filter(([, o]) => o.classe);
@@ -544,6 +582,18 @@ const COMANDOS = {
     const minutos = valor === undefined ? (acao === 'teste' ? 10 : mundial.DURACAO) : inteiro(valor, 1, 60);
     return mundial.iniciar(minutos, acao === 'teste') || `O ${mundial.NOME} está no altar da Chama por ${minutos} min${acao === 'teste' ? ' (teste, sem prêmio nem pontos)' : ', valendo prêmio e pontos'}.`;
   } },
+  golpemundial: { grupo: 'Chefe semanal e nações', uso: 'martelada|brasas|onda|fornalha|correntes|bigorna|elos', texto: 'escolhe o próximo golpe do chefe semanal que está no mapa', async fazer([nome]) {
+    if (!mundial.GOLPES.includes(nome)) throw new Uso(`Os golpes são ${mundial.GOLPES.join(', ')}.`);
+    return mundial.pedirGolpe(nome) ? `O próximo golpe dele será: ${nome}. Ele precisa de alguém por perto.` : 'O chefe semanal não está no mapa. Para testar, use /mundial teste 10.';
+  } },
+  golpesnovos: { grupo: 'Chefe semanal e nações', uso: '[ligar|desligar]', texto: 'liga ou desliga as correntes, a bigorna e os elos vivos do chefe semanal', async fazer([valor]) {
+    if (valor !== undefined) {
+      if (!['ligar', 'desligar'].includes(valor)) throw new Uso('Use ligar ou desligar.');
+      const n = valor === 'ligar' ? 1 : 0;
+      if (banco.ativo) await ajustes.guardar('golpesNovos', n); else ajustes.valores.golpesNovos = n;
+    }
+    return `Golpes novos do chefe semanal: ${ajustes.valores.golpesNovos ? 'ligados' : 'desligados'}.`;
+  } },
   horamundial: { grupo: 'Chefe semanal e nações', uso: 'dia hora (exemplo: sabado 21:30)', texto: 'muda o dia e a hora do chefe semanal', async fazer([dia, hora]) {
     const simples = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/-feira$/, '');
     const d = mundial.DIAS.findIndex(x => simples(x) === simples(dia)), h = /^(\d{1,2})(?:[:h](\d{2})?)?$/.exec(hora || '');
@@ -628,7 +678,7 @@ const COMANDOS = {
     if (!codigo || !pedido || codigo !== pedido.codigo || Date.now() > pedido.ate) {
       const r = await sql('SELECT COUNT(DISTINCT telegram_id) AS n FROM fichas').then(x => x.rows[0].n, () => 0);
       pedido = { codigo: String(1000 + Math.floor(Math.random() * 9000)), ate: Date.now() + 5 * 60000 };
-      return `⚠️ RESET GERAL (${r} jogador(es) com progresso)\n\nAPAGA de todos: nível, XP, ouro, poções, arma, armadura, itens, materiais, fragmentos, nação, missões, portais, história, recompensa diária, pontos das nações e resultados do chefe semanal.\nMANTÉM: nicks, moderadores, banidos, silenciados, bloqueios, denúncias e as chances de queda.\n\nNão dá para desfazer pelo bot. Para confirmar em até 5 minutos, envie:\n/resetgeral ${pedido.codigo}`;
+      return `⚠️ RESET GERAL (${r} jogador(es) com progresso)\n\nAPAGA de todos: nível, XP, ouro, poções, arma, armadura, itens, materiais, fragmentos, nação, missões, portais, história, conquistas, recompensa diária, pontos das nações e resultados do chefe semanal.\nMANTÉM: nicks, moderadores, banidos, silenciados, bloqueios, denúncias e as chances de queda.\n\nNão dá para desfazer pelo bot. Para confirmar em até 5 minutos, envie:\n/resetgeral ${pedido.codigo}`;
     }
     pedido = null;
     zerando = true;                        // ninguém entra enquanto apaga
@@ -687,7 +737,7 @@ function executar(msg, { admin, responder, enviarMensagem, enviarArquivo, menuDe
     const eu = String(msg.from.id), dono = !!admin && eu === String(admin);
     const mod = !dono && DO_MODERADOR.includes(nome) && await moderador(eu) && !await banido(eu);
     if (!dono && !mod) return null;                              // ignora os outros
-    const semBanco = !banco.ativo && !['ajuda', 'saude', 'online', 'anunciar', 'guerra', 'chefes', 'renascer', 'mundial', 'forcacampo', 'premiocampo', 'zonachefe'].includes(nome);
+    const semBanco = !banco.ativo && !['ajuda', 'saude', 'online', 'anunciar', 'guerra', 'chefes', 'renascer', 'mundial', 'forcacampo', 'premiocampo', 'zonachefe', 'golpemundial', 'golpesnovos'].includes(nome);
     if (semBanco) return 'Sem banco de dados.';
     console.log(mod ? 'Comando de moderador:' : 'Comando de admin:', nome);
     let args = resto ? resto.split(/\s+/) : [];

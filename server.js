@@ -24,6 +24,7 @@ const raros = require('./src/raros');
 const historia = require('./src/historia');
 const pontos = require('./src/pontos');
 const mundial = require('./src/mundial');
+const conquistas = require('./src/conquistas');
 const arquivos = require('./src/arquivos');
 const { enviarEstado, podeEnviar } = require('./src/rede');
 
@@ -110,11 +111,12 @@ wss.on('connection', ws => {
           const abertos = await banco.carregarLiberados(telegramId);
           const diaria = await banco.carregarDiaria(telegramId);
           const progressoHistoria = await banco.carregarHistoria(telegramId);
+          const feitos = await banco.carregarConquistas(telegramId);
           const premioMundial = await mundial.temPremio(telegramId);
           const bloqueados = await moderacao.carregarBloqueios(telegramId);
           if (ws.readyState !== 1) return;
           if (geracao !== banco.geracao() || admin.zerando()) return ws.close();     // houve um reset no meio
-          jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, abertos, diaria, historia: progressoHistoria, premioMundial, mapa: 0, recargas: {}, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
+          jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, abertos, diaria, historia: progressoHistoria, conquistas: feitos, premioMundial, mapa: 0, recargas: {}, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
             espera: 0, ignorar: 0, classe: null, ficha: null,
             bloqueados, denunciadas: new Set(),
             nome: moderacao.filtrar(String((user && user.first_name) || 'Viajante').slice(0, 16)) });
@@ -224,6 +226,8 @@ wss.on('connection', ws => {
         return;
       }
       if (m.historia !== undefined) return historia.conversar(ws, j, Object(m.historia));
+      if (m.conquistas) return conquistas.mostrar(ws, j);
+      if (m.titulo !== undefined) return conquistas.escolher(ws, j, String(m.titulo));
       if (m.diaria) {
         if (raros.resgatar(ws, j)) await banco.salvarDiaria(j.telegramId, j.diaria);
         return;
@@ -276,6 +280,7 @@ setInterval(() => {
   guerra.atualizarGuerra(dt);
   mundial.atualizar(dt);
   pontos.conferirSemana();
+  conquistas.conferir(dt);
   const chefes = MAPAS.map((_, mapa) => monstros[mapa * POR_MAPA + POR_MAPA - 1]);
   const lista = [];                                            // só os vivos de mapas com gente
   monstros.forEach(({ x, y, chefe, tipo, mapa, vida, max, morto, espera, bx, by, gelado, perigos, mira }, id) => { if (!morto && porMapa.has(mapa)) lista.push({ id, x, y, chefe, tipo, mapa,
@@ -288,12 +293,12 @@ setInterval(() => {
     if (!eu || !podeEnviar(c)) continue;
     const ve = (a, b) => Math.abs(a.x - b.x) < VISAO && Math.abs(a.y - b.y) < VISAO;
     const chefe = chefes[eu.mapa] || { morto: 1 };      // na masmorra não há minimapa
-    const outros = todos.filter(j => j !== eu && !j.morto && j.mapa === eu.mapa && ve(eu, j)).map(o => ({ id: o.id, x: o.x, y: o.y, classe: o.classe, nome: o.nome, nacao: o.nacao, vida: vidaEmPorcento(o), protegido: protegido(o) }));
+    const outros = todos.filter(j => j !== eu && !j.morto && j.mapa === eu.mapa && ve(eu, j)).map(o => ({ id: o.id, x: o.x, y: o.y, classe: o.classe, nome: o.nome, nacao: o.nacao, vida: vidaEmPorcento(o), protegido: protegido(o), titulo: conquistas.titulo(o) }));
     // a mochila só é enviada quando muda
     const ficha = eu.ficha && { ...eu.ficha, mochila: undefined, materiais: undefined, vida: eu.vida, vidaMax: vidaMax(eu), classe: eu.classe, xpMeta: ritmo.xpPara(eu.ficha.nivel), esperaTroca: esperaTroca(eu), protegido: protegido(eu) };
     const marca = eu.ficha && `${eu.classe}:${eu.ficha.versao}`;
     if (marca && eu.mochilaEnviada !== marca) { eu.mochilaEnviada = marca; ficha.mochila = eu.ficha.mochila; ficha.materiais = eu.ficha.materiais; }
-    enviarEstado(c, eu, { caido: !!eu.morto, guerra: guerra.resumo(eu), mundial: mundial.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], chanceConjunto: ajustes.valores.chanceConjunto, diaria: raros.situacao(eu), historia: eu.historia, mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
+    enviarEstado(c, eu, { caido: !!eu.morto, guerra: guerra.resumo(eu), mundial: mundial.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], chanceConjunto: ajustes.valores.chanceConjunto, diaria: raros.situacao(eu), historia: eu.historia, titulo: conquistas.titulo(eu), mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
       lapide: eu.mapa === 0 && chefe.morto > 0 ? { x: chefe.x, y: chefe.y, tempo: Math.ceil(chefe.morto) } : null,   // onde o Chefe do Campo caiu
       chefao: { morto: chefe.morto > 0 }, jogadores: outros, eu: ficha,   // o lugar do chefe não é enviado
       itens: mundo.itens.filter(i => i.mapa === eu.mapa && ve(eu, i) && (i.tipo !== 'bau' || i.donos.has(chaveDe(eu))))

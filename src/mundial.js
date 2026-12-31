@@ -2,13 +2,14 @@
 const { ARENA, MEIO, dist, naTregua, livre } = require('./mapa');
 const { MAPAS, TIPOS, PECAS, FRAGMENTOS_DESMONTE, nomeItem, hoje } = require('./regras');
 const { xpPara } = require('./ritmo');
-const { jogadores, enviar, chaveDe, vidaMax } = require('./estado');
+const { jogadores, mundo, enviar, chaveDe, vidaMax } = require('./estado');
 const { monstros, criar, morder, habilidadesDoChefe } = require('./monstros');
 const { darXP, avancar } = require('./progresso');
 const { DO_CHEFE, CHANCES } = require('./raros');
 const inventario = require('./inventario');
 const ajustes = require('./ajustes');
 const pontos = require('./pontos');
+const conquistas = require('./conquistas');
 const guerra = require('./guerra');
 const { avisar } = require('./aviso');
 const banco = require('./banco');
@@ -20,17 +21,88 @@ const AVISO = 5;                      // minutos de aviso antes
 const VIDA = 80000;                   // para cada participante
 const MINIMO = 0.03;                  // parte dessa vida que cada um precisa tirar para ganhar prêmio (3%)
 const PASSO = 70, RONDA = 45;         // velocidade dele: atrás de alguém e passeando sozinho (o herói anda 160)
+const RESPIRO = 0.5;                  // fica parado este tempo depois de cada golpe
 const FOLGA = 110;                    // ele anda por toda a zona, menos esta faixa na borda
 const MORDIDA = 12;                   // % da vida de quem fica colado nele
 // o dano é em % da vida máxima de cada um, antes da armadura: o risco é parecido em qualquer nível
-const ALVO = { tipo: 'fogo', aviso: 1.1, dano: 28, espera: 4.5 };                                   // ferro derretido em um jogador
-const MARTELO = { tipo: 'pisao', emVolta: true, raio: 190, aviso: 1.6, dano: 42, espera: 5 };        // martelada em volta dele
-const BRASAS = { tipo: 'solar', raio: 120, aviso: 1.5, dano: 38, espera: 5, varios: 6 };              // brasas sob até 6 jogadores
-const FORNALHA = { tipo: 'supernova', emVolta: true, raio: 300, aviso: 2.6, dano: 70, espera: 6 };   // só com menos da metade da vida
+const ALVO = { tipo: 'ferro', aviso: 1.1, dano: 28, espera: 4.5 };                                   // ferro derretido em um jogador
+const MARTELO = { nome: 'martelada', tipo: 'martelada', emVolta: true, raio: 190, aviso: 1.6, dano: 42, espera: 5, marca: { golpe: 'martelada', t: 1600 } };        // martelada em volta dele
+const BRASAS = { nome: 'brasas', tipo: 'brasas', raio: 120, aviso: 1.5, dano: 38, espera: 5, varios: 6, marca: { golpe: 'brasas', t: 1500 } };              // brasas sob até 6 jogadores
+const FORNALHA = { nome: 'fornalha', tipo: 'fornalha', emVolta: true, raio: 300, aviso: 2.6, dano: 70, espera: 6, marca: { golpe: 'fornalha', t: 2600 } };   // só com menos da metade da vida
 const FORA = 60;                      // o empurrão joga os heróis esta distância além da borda da zona
 // onda de choque: pega toda a zona de trégua, não tira vida e lança cada um para fora, onde a nação rival pode atacar
-const EMPURRAO = { tipo: 'empurrao', emVolta: true, centro: ARENA, get raio() { return ARENA.tregua; }, aviso: 2, dano: 0, espera: 5, marca: { empurra: true }, acertar: lancar };
-const golpesDele = m => m.vida > m.max / 2 ? [MARTELO, BRASAS, EMPURRAO] : [MARTELO, BRASAS, EMPURRAO, FORNALHA];
+const EMPURRAO = { nome: 'onda', tipo: 'empurrao', emVolta: true, centro: ARENA, get raio() { return ARENA.tregua; }, aviso: 2, dano: 0, espera: 5, marca: { golpe: 'onda', t: 2000 }, acertar: lancar };
+// ---------- golpes de grupo (o /golpesnovos liga e desliga) ----------
+// correntes cruzadas: 3 correntes deitadas e 2 em pé saem do chão em volta dele; entre elas há corredores livres
+const CORRENTES = { nome: 'correntes', tipo: 'correntes', aviso: 1.9, dano: 45, espera: 5, meia: 400, larg: 32, vao: 190,
+  marcar(m) {
+    const marca = { golpe: 'correntes', t: CORRENTES.aviso * 1000, meia: CORRENTES.meia, larg: CORRENTES.larg };
+    const desvio = () => Math.round((Math.random() - 0.5) * CORRENTES.vao), dx = desvio(), dy = desvio();
+    return [...[-1, 0, 1].map(k => ({ x: Math.round(m.x), y: Math.round(m.y + dy + k * CORRENTES.vao), ...marca })),
+      ...[-0.5, 0.5].map(k => ({ x: Math.round(m.x + dx + k * CORRENTES.vao * 1.4), y: Math.round(m.y), pe: 1, ...marca }))];
+  },
+  resolver(m, perto, ferirEm) {
+    const { meia, larg } = CORRENTES, pega = j => m.perigos.some(p => {
+      const ao = p.pe ? j.y - p.y : j.x - p.x, longe = p.pe ? j.x - p.x : j.y - p.y;
+      return Math.abs(ao) < meia && Math.abs(longe) < larg;
+    });
+    for (const [ws, j] of perto) if (pega(j)) ferirEm(ws, j, CORRENTES.dano);
+    for (const p of m.perigos) mundo.efeitos.push({ x: p.x, y: p.y, mapa: 0, tipo: 'correntes', pe: p.pe, meia });
+  } };
+// bigorna do céu: cai onde há mais gente. Quem está no círculo divide o golpe; se ninguém estiver, todos na zona sofrem
+const BIGORNA = { nome: 'bigorna', tipo: 'bigorna', raio: 120, aviso: 3, soma: 160, teto: 60, vazia: 40, espera: 5,
+  marcar(m, perto) {
+    const cheio = j => perto.filter(([, o]) => dist(o, j) < 220).length;
+    const [, j] = [...perto].sort(([, a], [, b]) => cheio(b) - cheio(a))[0];
+    return [{ x: Math.round(j.x), y: Math.round(j.y), raio: BIGORNA.raio, golpe: 'bigorna', t: BIGORNA.aviso * 1000 }];
+  },
+  resolver(m, perto, ferirEm) {
+    const p = m.perigos[0], dentro = perto.filter(([, j]) => dist(j, p) < BIGORNA.raio);
+    for (const [ws, j] of dentro.length ? dentro : perto) ferirEm(ws, j, dentro.length ? Math.min(BIGORNA.teto, BIGORNA.soma / dentro.length) : BIGORNA.vazia);
+    mundo.efeitos.push({ x: p.x, y: p.y, mapa: 0, tipo: 'bigorna' });
+  } };
+// elos vivos: aparecem quando a vida dele passa de 75%, 50% e 25%. Enquanto houver um de pé, o Forjador só leva metade do dano
+const ELOS = { nome: 'elos', tipo: 'elos', aviso: 1.4, espera: 4, minimo: 2, maximo: 6, vida: 800, tempo: 30, passo: 95, mordida: 7, defesa: 0.5,
+  marcar(m, perto) {
+    const n = Math.max(ELOS.minimo, Math.min(ELOS.maximo, Math.ceil(perto.length / 2))), giro = Math.random() * 7;
+    return Array.from({ length: Math.max(1, Math.min(n, ELOS.maximo - elosDePe().length)) }, (_, i) => {      // nunca passa muito do máximo
+      const a = giro + i / n * Math.PI * 2;
+      return { x: Math.round(m.x + Math.cos(a) * 110), y: Math.round(m.y + Math.sin(a) * 80), raio: 26, golpe: 'elos', t: ELOS.aviso * 1000 };
+    });
+  },
+  resolver(m) { m.perigos.forEach(chamarElo); } };
+const elosDePe = () => luta ? luta.elos.filter(e => !e.morto) : [];
+function chamarElo(p) {
+  const novo = { x: p.x, y: p.y, tipo: 'elo', mundial: true, elo: true, mapa: 0, vida: ELOS.vida, max: ELOS.vida, dano: 0, espera: 1, morto: 0, tempo: ELOS.tempo, atacantes: new Set() };
+  const vago = luta.elos.find(e => e.morto);        // o número do monstro é o lugar na lista: reaproveita em vez de tirar do meio
+  if (vago) return Object.assign(vago, novo);
+  luta.elos.push(novo);
+  monstros.push(novo);
+}
+function derrubarElo(e) {
+  if (e.morto) return;
+  e.morto = Infinity;
+  mundo.efeitos.push({ x: e.x, y: e.y, mapa: 0, tipo: 'elo' });
+}
+function moverElos(perto, dt) {
+  for (const e of elosDePe()) {
+    e.espera -= dt;
+    if ((e.tempo -= dt) <= 0) { derrubarElo(e); continue; }
+    const [ws, alvo] = [...perto].sort(([, a], [, b]) => dist(a, e) - dist(b, e))[0] || [];
+    if (!alvo) continue;
+    const d = dist(alvo, e);
+    if (d > 30) andar(e, alvo, ELOS.passo * dt);
+    if (d < 38) { e.dano = vidaMax(alvo) * ELOS.mordida / 100; morder(e, alvo, ws, d); }
+  }
+}
+const TODOS = [MARTELO, BRASAS, EMPURRAO, FORNALHA, CORRENTES, BIGORNA, ELOS], GOLPES = TODOS.map(g => g.nome);
+const golpesDele = m => [MARTELO, BRASAS, ...(ajustes.valores.golpesNovos ? [CORRENTES] : []), EMPURRAO,
+  ...(m.vida > m.max / 2 ? [] : [FORNALHA]), ...(ajustes.valores.golpesNovos ? [BIGORNA] : [])];
+function pedirGolpe(nome) {           // /golpemundial: vale para o próximo golpe
+  if (!luta) return false;
+  luta.pedido = TODOS.find(g => g.nome === nome);
+  return true;
+}
 function lancar(ws, j) {
   const LANCADO = ARENA.tregua + FORA;
   const base = Math.hypot(j.x - ARENA.x, j.y - ARENA.y) > 1 ? Math.atan2(j.y - ARENA.y, j.x - ARENA.x) : Math.random() * 7;
@@ -67,6 +139,7 @@ let gravar = 0, conferir = 0;
 // ---------- banco: a luta continua de onde parou se o servidor reiniciar ----------
 const novoChefe = (vida, max) => ({ x: ARENA.x, y: ARENA.y + 40, chefe: true, mundial: true, tipo: 'forjador', mapa: 0,
   vida, max, dano: 0, espera: 2, morto: 0, atacantes: new Set(), golpe: 0, poderes: { area: MARTELO, alvo: ALVO } });
+const chamadas = parte => [0.75, 0.5, 0.25].filter(p => parte < p).length;      // quantas vezes os elos já deveriam ter vindo
 async function carregar() {
   await banco.tabelaMundial;
   if (!banco.ativo) { pronto = true; return; }
@@ -77,7 +150,7 @@ async function carregar() {
   const aberta = r.rows.find(l => l.estado === 'ativo');
   if (aberta) {
     const d = await banco.consultar('SELECT telegram_id, nome, nacao, dano FROM chefe_dano WHERE id = $1', [aberta.id]);
-    luta = { id: aberta.id, teste: false, fim: Number(aberta.fim), m: novoChefe(aberta.vida, aberta.max), quem: new Map() };
+    luta = { id: aberta.id, teste: false, fim: Number(aberta.fim), m: novoChefe(aberta.vida, aberta.max), quem: new Map(), elos: [], chamou: chamadas(aberta.vida / aberta.max) };
     for (const l of d.rows) luta.quem.set(String(l.telegram_id), { id: String(l.telegram_id), nome: l.nome, nacao: l.nacao, dano: l.dano });
     montar();
   }
@@ -117,7 +190,7 @@ function montar() {                   // põe o chefe no altar e afasta os monst
 }
 function comecar(id, minutos, teste) {
   const vida = vidaBase();
-  luta = { id, teste, fim: Date.now() + minutos * 60000, m: novoChefe(vida, vida), quem: new Map() };
+  luta = { id, teste, fim: Date.now() + minutos * 60000, m: novoChefe(vida, vida), quem: new Map(), elos: [], chamou: 0 };
   fimRecente = null;
   if (!teste) feitos.add(id);
   montar();
@@ -127,8 +200,8 @@ function comecar(id, minutos, teste) {
 
 // ---------- luta ----------
 // chamado pelo combate. "golpes" = quantos ataques comuns esse golpe vale (habilidades valem mais)
-function ferir(ws, j, golpes) {
-  if (!luta || !j?.ficha) return;
+function ferir(ws, j, golpes, alvo) {
+  if (!luta || !j?.ficha || alvo?.morto) return;
   const m = luta.m, chave = conta(j);
   let p = luta.quem.get(chave);
   if (!p) {                           // cada participante novo deixa o chefe mais resistente, sem curar a parte já tirada
@@ -138,7 +211,15 @@ function ferir(ws, j, golpes) {
   }
   p.nome = j.nome;
   // força parecida para todos: o nível 50 vale o dobro do nível 1. O mago ataca mais devagar, então cada golpe vale mais
-  const dano = Math.min(m.vida, golpes * 100 * (1 + j.ficha.nivel / 50) * (j.classe === 'mago' ? 1.25 : 1));
+  const golpe = golpes * 100 * (1 + j.ficha.nivel / 50) * (j.classe === 'mago' ? 1.25 : 1);
+  if (alvo?.elo) {                    // quem cuida dos elos também soma dano para o prêmio e para a nação
+    const tirou = Math.min(alvo.vida, golpe);
+    p.dano += tirou;
+    alvo.vida -= tirou;
+    if (alvo.vida <= 0) derrubarElo(alvo);
+    return;
+  }
+  const dano = Math.min(m.vida, golpe * (elosDePe().length ? ELOS.defesa : 1));
   p.dano += dano;
   m.vida -= dano;
   if (m.vida <= 0) terminar(true);
@@ -171,13 +252,22 @@ function mover(dt) {
   const perto = [...jogadores].filter(([, j]) => j.classe && !j.morto && naTregua(j));
   m.espera -= dt;
   if (!m.perigos) {                   // troca o próximo golpe em área, sem repetir
-    const lista = golpesDele(m), area = lista[m.golpe % lista.length];
+    const lista = golpesDele(m), chamada = ajustes.valores.golpesNovos && luta.chamou < chamadas(m.vida / m.max);
+    const area = luta.pedido || (chamada ? ELOS : lista[m.golpe % lista.length]);
     if (m.poderes.area !== area) m.poderes = { area, alvo: ALVO };
+    if (luta.pedido || chamada) m.proximaArea = Math.min(m.proximaArea ?? 0, 0.5);
   }
-  const preparando = !!m.perigos;
+  const preparando = !!m.perigos, mirando = !!m.mira;
   habilidadesDoChefe(m, perto, dt);
-  if (preparando && !m.perigos) m.golpe++;
-  if (m.conjurando > 0 || luta?.m !== m) return;
+  if (!preparando && m.perigos) {     // começou agora
+    if (m.poderes.area === ELOS && !luta.pedido) luta.chamou = chamadas(m.vida / m.max);
+    luta.pedido = null;
+  }
+  if (preparando && !m.perigos && m.poderes.area !== ELOS) m.golpe++;
+  if (preparando && !m.perigos || mirando && !m.mira) m.conjurando = Math.max(m.conjurando, RESPIRO);
+  if (luta?.m !== m) return;
+  moverElos(perto, dt);
+  if (m.conjurando > 0 || m.mira) return;      // parado enquanto prepara um golpe ou mira o ferro derretido
   const ordem = perto.sort(([, a], [, b]) => dist(a, m) - dist(b, m)), [ws, alvo] = ordem[0] || [];
   if (!alvo) return ronda(m, dt);
   m.rota = null;
@@ -190,8 +280,10 @@ function mover(dt) {
 // ---------- fim, pontos e prêmios ----------
 function desmontar() {
   ARENA.mundial = false;
-  const i = monstros.indexOf(luta.m);
-  if (i >= 0) monstros.splice(i, 1);
+  for (const m of [...luta.elos, luta.m]) {
+    const i = monstros.indexOf(m);
+    if (i >= 0) monstros.splice(i, 1);
+  }
 }
 function terminar(venceu) {
   const l = luta, { m, quem } = l;
@@ -208,6 +300,8 @@ function terminar(venceu) {
     top: lista.slice(0, 5).map(p => ({ nome: p.nome, nacao: p.nacao, parte: Math.round(p.dano / soma * 1000) / 10 })) };
   const premios = new Map();          // participante -> o que ele tem a receber
   lista.forEach((p, i) => { if (p.dano >= vidaBase() * MINIMO) premios.set(p, JSON.stringify({ venceu, melhor: p.nacao === melhor, lugar: i + 1, total: lista.length })); });
+  if (venceu) mundo.efeitos.push({ x: m.x, y: m.y, mapa: 0, tipo: 'queda' });
+  for (const e of elosDePe()) derrubarElo(e);
   desmontar();
   luta = null;
   fimRecente = { ...resultado, ate: Date.now() + 60000 };
@@ -243,6 +337,7 @@ function premioDe(nivel, { venceu, melhor }) {
 }
 function darPremio(ws, j, dados) {
   const f = j.ficha, p = premioDe(f.nivel, dados);
+  if (dados.venceu) conquistas.contar(j, 'mundiais');
   let item = null, virou = 0;
   if (p.grau) {
     const peca = PECAS[Math.floor(Math.random() * PECAS.length)];
@@ -311,7 +406,7 @@ function resumo(eu) {                 // o que vai para a tela de cada jogador
     for (const p of luta.quem.values()) if (p.nacao in soma) soma[p.nacao] += p.dano;
     const tudo = soma.brasa + soma.pacto, meu = luta.quem.get(conta(eu))?.dano || 0;
     const brasa = tudo ? Math.round(soma.brasa / tudo * 100) : 0;
-    return { fase: 'ativa', zona: ARENA.tregua, teste: luta.teste, resta: Math.max(0, Math.ceil((luta.fim - Date.now()) / 1000)), vida: Math.ceil(luta.m.vida / luta.m.max * 1000) / 10,
+    return { fase: 'ativa', zona: ARENA.tregua, teste: luta.teste, elos: elosDePe().length, resta: Math.max(0, Math.ceil((luta.fim - Date.now()) / 1000)), vida: Math.ceil(luta.m.vida / luta.m.max * 1000) / 10,
       brasa, pacto: tudo ? 100 - brasa : 0, meu: tudo ? Math.round(meu / tudo * 1000) / 10 : 0, premio: meu >= vidaBase() * MINIMO,
       x: Math.round(luta.m.x), y: Math.round(luta.m.y) };
   }
@@ -349,4 +444,4 @@ const limpar = () => { feitos = new Set(); ultimo = fimRecente = null; };
 
 const recarregar = () => { limpar(); pronto = false; return tentarCarregar(); };
 
-module.exports = { recarregar, NOME, DIAS, DURACAO, conflito, atualizar, ferir, resumo, info, temPremio, guardar, iniciar, parar, situacao, limpar, premioDe, emAndamento: () => !!luta };
+module.exports = { GOLPES, pedirGolpe, recarregar, NOME, DIAS, DURACAO, conflito, atualizar, ferir, resumo, info, temPremio, guardar, iniciar, parar, situacao, limpar, premioDe, emAndamento: () => !!luta };

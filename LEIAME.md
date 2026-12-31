@@ -3,12 +3,21 @@
 ## Chefe semanal (Forjador da Corrente)
 - Aparece no altar da Chama, no Campo, todo sábado às 21h30, por até 30 minutos. Dia e hora mudam pelo bot: `/horamundial sabado 21:30`.
 - Números da luta e prêmios: começo de `src/mundial.js` (vida por participante, golpes, prêmio). Desenho, placar e janela: `public/js/40-mundial.js`.
-- Ataques em área: martelada, brasas, onda de choque (lança todos para fora da trégua, `FORA` em `src/mundial.js`) e, abaixo de metade da vida, a fornalha.
+- Ataques em área: martelada, brasas, correntes cruzadas, onda de choque (lança todos para fora da trégua, `FORA` em `src/mundial.js`), bigorna do céu e, abaixo de metade da vida, a fornalha.
+- Correntes cruzadas: 5 faixas saem do chão, com corredores livres entre elas. Bigorna do céu (círculo azul): quem está dentro divide o golpe; com o círculo vazio, todos na zona sofrem. Elos vivos: 2 a 6 ajudantes quando a vida dele passa de 75%, 50% e 25%; enquanto houver um de pé, ele só leva metade do dano, e derrubá-los conta para o prêmio. Números em `CORRENTES`, `BIGORNA` e `ELOS`, em `src/mundial.js`.
+- Desenho dos golpes, avisos, elos e queda: `public/js/44-forjador.js`, com `public/forjador-efeitos.png` (4 quadros por linha; tabela `QUADROS`). O corpo dele é `public/monstro-forjador.png` (quadros de 208 x 188: andar, parado, martelada, fogo + corrente, fornalha + queda).
 - A força é parecida para todos os níveis. Perto dele há trégua entre as nações (`tregua`, em `src/mapa.js` e `40-mundial.js`) e quem cai não perde XP.
 - A luta e os prêmios ficam nas tabelas `chefe_mundial` e `chefe_dano`: se o servidor reiniciar, a luta continua; quem caiu da conexão recebe o prêmio ao voltar.
 - No Render gratuito, o servidor precisa estar acordado por volta de 21h25 para o aviso sair. Se acordar depois, o chefe ainda aparece até 22h.
 - A zona de trégua vai até 680 do altar (`/zonachefe 400 a 900`). Ele anda por ela toda: persegue o herói mais perto, dá a volta na cripta e passeia quando não há ninguém (`mover`, `andar` e `ronda`, em `src/mundial.js`).
-- Admin: `/zonachefe`, `/mundial`, `/mundial teste 10`, `/mundial valendo 30`, `/mundial parar`, `/horamundial`, `/vidamundial`.
+- Admin: `/zonachefe`, `/mundial`, `/mundial teste 10`, `/mundial valendo 30`, `/mundial parar`, `/horamundial`, `/vidamundial`, `/golpemundial nome` (escolhe o próximo golpe) e `/golpesnovos ligar|desligar`.
+
+## Conquistas e títulos
+- Menu → Conquistas. A lista, as metas e os títulos ficam em `public/conquistas.js`. Não mude a `chave` de uma que já existe.
+- Cada conquista libera um título, que aparece sobre o herói no mapa e ao lado do nome no chat. É só enfeite: não muda a força.
+- Contagem: `src/conquistas.js` (`contar` é chamado pelo combate, masmorra, guerra, forja, missões e chefe semanal). Nível, história, itens lendários e conjuntos saem do progresso que a conta já tem.
+- Fica na tabela `conquistas` (criada sozinha), entra no backup e é zerada pelo `/resetgeral`. Tela: `public/js/45-conquistas.js`.
+- Admin: `/conquistas nick`, `/darconquista nick número|todas`, `/tirarconquista nick número|todas`.
 
 ## Morte
 Quem cai fica no lugar, fora do combate, e vê a tela de morte: **Voltar à base** (grátis). O botão **Reviver aqui** está desligado, reservado para o VIP com diamantes. Admin: `/reviver nick`.
@@ -56,7 +65,7 @@ Quem cai fica no lugar, fora do combate, e vê a tela de morte: **Voltar à base
 
 ## Testar no PC
 - `npm start` e abra `http://localhost:3000`. Os comandos de admin são digitados no próprio terminal (ex.: `/mundial teste 10`).
-- Sem banco no PC, funcionam só `/ajuda`, `/online`, `/anunciar`, `/guerra`, `/chefes`, `/renascer`, `/mundial`, `/forcacampo`, `/premiocampo` e `/zonachefe`; o progresso não é salvo.
+- Sem banco no PC, funcionam só `/ajuda`, `/online`, `/anunciar`, `/guerra`, `/chefes`, `/renascer`, `/mundial`, `/forcacampo`, `/premiocampo`, `/zonachefe`, `/golpemundial` e `/golpesnovos`; o progresso não é salvo.
 
 ## Ranking das nações
 - Menu → Ranking → Nações. A semana vai de segunda a domingo. Pontos em `PONTOS`, no começo de `src/pontos.js`; ficam na tabela `pontos_nacoes`.

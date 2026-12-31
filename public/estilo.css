@@ -292,3 +292,23 @@ body.celular #abrirChat { bottom: calc(188px + env(safe-area-inset-bottom)); }
 /* PC: o número da tecla em cada botão */
 #barraAcoes button.apertado { transform: translateY(2px); filter: brightness(1.35); }
 body:not(.celular) #barraAcoes [data-tecla]::before { content: attr(data-tecla); position: absolute; top: 3px; left: 3px; min-width: 14px; font: bold 11px/14px sans-serif; color: #ffd35a; text-shadow: none; background: rgba(11, 6, 9, .85); border-radius: 3px; }
+
+/* conquistas e títulos */
+#janelaConquistas.janela { position: fixed; left: 12px; right: 12px; top: 10%; max-width: 380px; max-height: 74%; overflow-y: auto; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; color: #f2efe6; font: 15px/1.35 serif; z-index: 8; }
+#janelaConquistas.janela[hidden] { display: none; }
+#listaConquistas { display: flex; flex-direction: column; gap: 6px; }
+#listaConquistas .atual { white-space: pre-line; color: #ffd35a; }
+#listaConquistas .atual button { display: block; margin-top: 6px; padding: 5px 10px; font: 13px serif; }
+#listaConquistas h4 { margin: 8px 0 0; font: bold 15px serif; color: #ffd9a0; }
+.conquista { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 7px 10px; background: #3a262c; border-radius: 6px; }
+.conquista .dados { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.conquista small { font: 13px/1.3 serif; color: #cfc4b6; }
+.conquista .premio { font-style: italic; color: #b9a06a; }
+.conquista .conta { font: 13px serif; color: #cfc4b6; }
+.conquista button { flex: none; min-width: 66px; min-height: 36px; padding: 6px 8px; font: bold 13px serif; }
+.conquista.feita { background: #4a2f22; box-shadow: inset 3px 0 0 #c9953f; }
+.conquista.feita .premio { color: #ffd35a; }
+.conquista.usando { box-shadow: inset 0 0 0 2px #ffd35a; }
+.conquista .andamento { flex-basis: 100%; height: 5px; background: #1b1116; border-radius: 3px; overflow: hidden; }
+.conquista .andamento i { display: block; height: 100%; background: #c9953f; }
+.tituloChat { font-size: 11px; font-weight: normal; color: #ffd35a; }

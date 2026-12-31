@@ -5,6 +5,7 @@ const { darXP } = require('./progresso');
 const { monstros, criar } = require('./monstros');
 const { avisarGuerra } = require('./aviso');
 const nacoes = require('./pontos');
+const conquistas = require('./conquistas');
 
 // ---------- ajuste aqui ----------
 const HORA = 21, MINUTO = 0;       // horário de Brasília
@@ -21,6 +22,7 @@ const PREMIOS = {
   derrota: { ouro: 100, xp: 50, pocoes: 0 }
 };
 
+const deTeste = () => String(guerra.id).startsWith('teste');      // não vale ranking nem conquista
 let guerra = null;                 // a guerra em andamento
 let teste = null;                  // guerra pedida com /guerra
 let ultima = null;                 // resultado, mostrado por 1 minuto
@@ -64,6 +66,7 @@ function cuidarDaChama(dt) {
     if (naBase(p.x, p.y) && Math.hypot(p.x - base.x, p.y - base.y) < 120) {
       guerra.pontos[p.nacao] += PONTOS_CHAMA;
       participante(p).entregas++;
+      if (!deTeste()) conquistas.contar(p, 'chamas');
       soltar();
       avisarTodos(`${p.nome} levou a Chama à base: +${PONTOS_CHAMA} pontos para ${p.nacao === 'brasa' ? 'a Brasa' : 'as Cinzas'}!`);
     }
@@ -94,7 +97,7 @@ function comecar(id) {
   guerra = { id, pontos: { brasa: 0, pacto: 0 }, dentro: { brasa: 0, pacto: 0 }, quem: new Map(), portador: null };
   for (const j of jogadores.values()) { j.pegando = 0; j.caiu = false; }
   ARENA.fechada = true;            // durante a guerra os monstros não entram
-  monstros.forEach((m, i) => { if (m.mapa === 0 && !m.chefe && Math.hypot(m.x - ARENA.x, m.y - ARENA.y) < ARENA.semMonstros) monstros[i] = criar(i); });
+  monstros.forEach((m, i) => { if (m.mapa === 0 && !m.chefe && !m.mundial && Math.hypot(m.x - ARENA.x, m.y - ARENA.y) < ARENA.semMonstros) monstros[i] = criar(i); });
   avisarTodos('A guerra começou! Dominem a Chama de Orvhal.');
 }
 function terminar() {
@@ -102,7 +105,7 @@ function terminar() {
   const [a, b] = [Math.floor(pontos.brasa), Math.floor(pontos.pacto)];
   const vencedor = a > b ? 'brasa' : b > a ? 'pacto' : null;
   const houveRival = ['brasa', 'pacto'].every(n => [...quem.values()].some(p => p.nacao === n));
-  if (quem.size && !String(guerra.id).startsWith('teste')) {      // ranking das nações (guerra de teste não vale)
+  if (quem.size && !deTeste()) {      // ranking das nações (guerra de teste não vale)
     for (const n of vencedor ? [vencedor] : ['brasa', 'pacto']) nacoes.somar(n, 'guerra', vencedor && houveRival ? nacoes.PONTOS.guerra : nacoes.PONTOS.guerraEmpate);
   }
   for (const [ws, j] of jogadores) {
@@ -111,6 +114,7 @@ function terminar() {
     let resultado = !vencedor ? 'empate' : j.nacao === vencedor ? 'vitoria' : 'derrota';
     const semRival = resultado === 'vitoria' && !houveRival;
     if (semRival) resultado = 'empate';   // sem adversário, prêmio menor
+    if (resultado === 'vitoria' && !deTeste()) conquistas.contar(j, 'guerras');
     const premio = PREMIOS[resultado];
     j.ficha.ouro += premio.ouro;
     const antes = j.ficha.pocoes;
