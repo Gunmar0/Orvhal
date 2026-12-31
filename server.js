@@ -9,7 +9,7 @@ const ajustes = require('./src/ajustes');
 const { jogadores, mundo, enviar, chaveDe, vidaMax, vidaEmPorcento, esperaTroca } = require('./src/estado');
 const { liberarPortal } = require('./src/progresso');
 const { monstros, atualizarMonstro, precisaAtualizar } = require('./src/monstros');
-const { pegarItens } = require('./src/itens');
+const { pegarItens, guardarBau } = require('./src/itens');
 const { atacar, pedirAtaque, usarHabilidade, protegido } = require('./src/combate');
 const banco = require('./src/banco');
 const telegram = require('./src/telegram');
@@ -58,6 +58,7 @@ function podeAndar(j, distancia, agora) {
 setInterval(() => jogadores.forEach(banco.salvar), 10000);
 process.on('SIGTERM', async () => {             // salva antes de o Render reiniciar
   wss.clients.forEach(c => { if (c.readyState === 1) c.send(JSON.stringify({ atualizando: true })); });
+  for (const [ws, j] of jogadores) guardarBau(ws, j);
   await Promise.all([...[...jogadores.values()].map(banco.salvar), pontos.guardar(), mundial.guardar()]);
   setTimeout(() => process.exit(0), 500);        // dá tempo de o aviso chegar
 });
@@ -96,6 +97,7 @@ wss.on('connection', ws => {
           for (const [outra, o] of jogadores) {     // mesma conta em outro aparelho
             if (!telegramId || o.telegramId !== telegramId) continue;
             jogadores.delete(outra);
+            guardarBau(outra, o);
             o.caiu = true;
             enviar(outra, { outroAparelho: true });
             outra.close(4000);
@@ -237,7 +239,7 @@ wss.on('connection', ws => {
       if (!Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
       const classe = j.nacao && ['mago', 'guerreiro'].includes(m.classe) ? m.classe : null;
       if (classe !== j.classe && esperaTroca(j)) return;      // no meio da luta: o herói continua onde está
-      if (classe !== j.classe) { j.ferido = 0; j.morto = null; j.caiu = true; j.classe = classe; j.ficha = classe && j.fichas[classe]; j.vida = vidaMax(j); j.mapa = 0; if (classe) Object.assign(j, BASES[j.nacao]); j.ignorar = Date.now() + 500; j.ultimo = Date.now(); }
+      if (classe !== j.classe) { guardarBau(ws, j); j.ferido = 0; j.morto = null; j.caiu = true; j.classe = classe; j.ficha = classe && j.fichas[classe]; j.vida = vidaMax(j); j.mapa = 0; if (classe) Object.assign(j, BASES[j.nacao]); j.ignorar = Date.now() + 500; j.ultimo = Date.now(); }
       if (!classe || j.morto) j.querAtacar = 0;
       else if (m.a === 1) pedirAtaque(j);          // Espaço ou botão de ataque apertado
       const agora = Date.now();
@@ -257,7 +259,7 @@ wss.on('connection', ws => {
   ws.on('close', () => {
     const j = jogadores.get(ws);
     jogadores.delete(ws);
-    if (j) banco.salvar(j);
+    if (j) { guardarBau(ws, j); banco.salvar(j); }
   });
 });
 

@@ -121,6 +121,7 @@ Nunca coloque o token do bot nem o endereço do banco nos arquivos.
 
 ## Chat e convites
 - Botão 💬: canais Global, Grupo e Privado. Tocar num nome: convidar, mensagem privada, bloquear ou denunciar. Regras em `src/chat.js`; a tela em `public/js/18-moderacao.js`.
+- O baú do dia não se perde: quem sai da sala, troca de classe ou perde a conexão antes de abrir recebe na hora (`guardarBau`, em `src/itens.js`).
 - Entrada da masmorra: `PORTAL_MASMORRA` em `src/mapa.js` (o desenho está em `public/js/03-cenario.js`).
 
 ## Ataques dos chefes

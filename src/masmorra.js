@@ -7,6 +7,7 @@ const { companheiros } = require('./grupo');
 const { TIPOS, MASMORRAS, PECAS, CONJUNTOS, nomeItem, hoje, missoesNovas } = require('./regras');
 const inventario = require('./inventario');
 const ajustes = require('./ajustes');
+const { guardarBau } = require('./itens');
 
 const MINIMO = 2;                     // a luta só começa com pelo menos 2 jogadores
 const VIDAS = 3;                     // quedas que o grupo aguenta
@@ -64,6 +65,7 @@ function entrar(ws, j) {             // devolve o motivo, se não der
 function sair(ws, j) {
   const sala = salas.get(j.mapa);
   if (!sala) return;
+  guardarBau(ws, j);
   sala.dentro.delete(ws);
   mandar(j, sala.d.mapa, SAIDA);
   j.morto = null;
@@ -130,7 +132,7 @@ function atualizarSalas(dt) {
   for (const sala of salas.values()) {
     for (const ws of sala.dentro) {                 // tira quem saiu do jogo ou trocou de classe
       const j = jogadores.get(ws);
-      if (!j || !j.classe || j.mapa !== sala.mapa) sala.dentro.delete(ws);
+      if (!j || !j.classe || j.mapa !== sala.mapa) { if (j) guardarBau(ws, j, sala.mapa); sala.dentro.delete(ws); }
     }
     if (!sala.dentro.size) {                        // sala vazia é apagada
       removerMonstros(m => m.mapa === sala.mapa);

@@ -14,6 +14,7 @@ const mundial = require('./mundial');
 const pontos = require('./pontos');
 const backup = require('./backup');
 const ritmo = require('./ritmo');
+const { guardarBau } = require('./itens');
 const { MEIO, POR_MAPA, BASES, BLOCO, TAMANHO, livre } = require('./mapa');
 const { monstros, criar, refazerCampo, forcaNoCampo } = require('./monstros');
 const { MAPAS, TIPOS, NIVEL_MAX, PECAS, MOCHILA, FAIXAS, MATERIAIS, faixaDe, totalDaFaixa, CONJUNTOS, nomeItem } = require('./regras');
@@ -76,6 +77,7 @@ async function derrubar(id, motivo) {
   for (const [ws, j] of online(id)) {
     jogadores.delete(ws);
     grupos.sair(j);
+    guardarBau(ws, j);
     await banco.salvar(j);
     enviar(ws, { expulso: motivo });
     ws.close(4000);

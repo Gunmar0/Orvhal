@@ -17,9 +17,18 @@ function abrirBau(ws, j, mapa) {
   enviar(ws, { bau: ganho });
 }
 
+// baú da masmorra que ainda não foi aberto: quem sai da sala, troca de classe ou perde a conexão recebe na hora
+function guardarBau(ws, j, mapa = j.mapa) {
+  if (mapa < 10 || !j.ficha) return;
+  for (const i of mundo.itens) if (i.tipo === 'bau' && i.mapa === mapa && i.donos.delete(chaveDe(j))) abrirBau(ws, j, mapa);
+}
+
 function pegarItens(dt) {
   mundo.itens = mundo.itens.filter(i => {
-    if ((i.tempo -= dt) <= 0) return false;       // some após 1 minuto
+    if ((i.tempo -= dt) <= 0) {                   // some após 1 minuto (baú: 2); o da masmorra é entregue a quem está na sala
+      if (i.tipo === 'bau') for (const [ws, j] of jogadores) if (j.mapa === i.mapa) guardarBau(ws, j);
+      return false;
+    }
     for (const [ws, j] of jogadores) {
       if (!j.classe || j.morto || j.mapa !== i.mapa || Math.hypot(i.x - j.x, i.y - j.y) > (i.tipo === 'bau' ? 52 : 28)) continue;
       if (i.tipo === 'bau') {
@@ -39,4 +48,4 @@ function pegarItens(dt) {
   });
 }
 
-module.exports = { defesa, pegarItens };
+module.exports = { guardarBau, defesa, pegarItens };
