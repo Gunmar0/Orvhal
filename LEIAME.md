@@ -12,6 +12,15 @@
 - A zona de trégua vai até 680 do altar (`/zonachefe 400 a 900`). Ele anda por ela toda: persegue o herói mais perto, dá a volta na cripta e passeia quando não há ninguém (`mover`, `andar` e `ronda`, em `src/mundial.js`).
 - Admin: `/zonachefe`, `/mundial`, `/mundial teste 10`, `/mundial valendo 30`, `/mundial parar`, `/horamundial`, `/vidamundial`, `/golpemundial nome` (escolhe o próximo golpe) e `/golpesnovos ligar|desligar`.
 
+## Primeiros passos, crônicas e convite
+- Textos, metas e prêmios: `public/jornada.js`. Regras: `src/jornada.js` e `src/convites.js`. Tela: `public/js/47-jornada.js`.
+- Primeiros passos: 7 tarefas com seta e prêmio, só para conta nova (abaixo do nível 5 e sem capítulo da história concluído). O jogador pode pular. As telas de texto ficaram em Menu → Ajuda.
+- Crônicas: 8 histórias, uma por semana, que se repetem na ordem. As partes abrem na segunda, na quarta e na sexta; quem chega depois faz todas até domingo. A partir do nível 3. O prêmio acompanha o nível.
+- Para escrever uma crônica nova, acrescente um item no fim de `CRONICAS` (não mude a ordem das que já existem).
+- Convite: cada conta tem um link do bot. Vale para quem nunca abriu o jogo; quando a pessoa chega ao nível 5, os dois ganham (até 10 amigos por conta).
+- Tabelas `jornadas`, `padrinhos` e `convites` (criadas sozinhas), no backup. O `/resetgeral` zera as crônicas e os convites contados; os links continuam valendo.
+- Admin: `/jornada nick`, `/passo nick 1 a 8`, `/pularparte nick`, `/cronica [1 a 8|auto|livre|normal]`, `/avisocronica ligar|desligar|testar`, `/convites`.
+
 ## Conquistas e títulos
 - Menu → Conquistas. A lista, as metas e os títulos ficam em `public/conquistas.js`. Não mude a `chave` de uma que já existe.
 - Cada conquista libera um título, que aparece sobre o herói no mapa e ao lado do nome no chat. É só enfeite: não muda a força.

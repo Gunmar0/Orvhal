@@ -312,3 +312,30 @@ body:not(.celular) #barraAcoes [data-tecla]::before { content: attr(data-tecla);
 .conquista .andamento { flex-basis: 100%; height: 5px; background: #1b1116; border-radius: 3px; overflow: hidden; }
 .conquista .andamento i { display: block; height: 100%; background: #c9953f; }
 .tituloChat { font-size: 11px; font-weight: normal; color: #ffd35a; }
+
+/* primeiros passos, crônicas e convite */
+#guia { position: fixed; left: 6px; right: 6px; top: 126px; max-width: 400px; padding: 8px 74px 8px 12px; z-index: 3; color: #f2efe6; font: 13px/1.35 serif; background: rgba(36, 26, 32, .94); border: 2px solid #0b0609; border-radius: 6px; box-shadow: inset 0 0 0 1px #c9953f; pointer-events: none; }
+body.guiando #alerta { top: 212px; }
+body.guiando #mensagens { top: 268px; }
+#guia[hidden] { display: none; }
+#guia b { display: block; margin-bottom: 2px; color: #ffd35a; font-size: 15px; }
+#guiaPular { position: absolute; right: 8px; top: 8px; min-height: 34px; padding: 4px 10px; font: 13px serif; pointer-events: auto; }
+#janelaCronicas.janela, #janelaConvidar.janela { position: fixed; left: 12px; right: 12px; top: 10%; max-width: 380px; max-height: 74%; overflow-y: auto; margin: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; color: #f2efe6; font: 15px/1.45 serif; background: #241a20; border: 3px solid #0b0609; border-radius: 8px; box-shadow: inset 0 0 0 2px #c9953f; z-index: 6; }
+#janelaCronicas.janela[hidden], #janelaConvidar.janela[hidden] { display: none; }
+#listaCronicas { display: flex; flex-direction: column; gap: 10px; }
+#listaCronicas h4 { margin: 0; color: #ffd9a0; font: bold 15px serif; }
+#listaCronicas .resto { color: #cfc4b6; text-align: center; font-size: 14px; }
+.topoCronica { display: flex; gap: 12px; align-items: center; }
+.topoCronica b { display: block; color: #ffd35a; font-size: 19px; line-height: 1.2; }
+.topoCronica small { color: #cfc4b6; font-size: 13px; }
+.retratoCronica { flex: none; width: 80px; height: 84px; image-rendering: pixelated; background: #3a262c; border: 2px solid #0b0609; border-radius: 6px; box-shadow: inset 0 0 0 2px #c9953f; }
+.parteCronica { padding: 9px 11px; background: #3a262c; border-radius: 6px; }
+.parteCronica .conto { margin: 5px 0 0; white-space: pre-line; }
+.parteCronica.feita .conto { color: #cfc4b6; }
+.parteCronica .desfecho, .parteCronica.feita .desfecho { margin-top: 12px; color: #ffd9a0; }
+.parteCronica .meta { display: block; margin-top: 9px; color: #ffd35a; }
+.parteCronica .andamento { display: block; height: 7px; margin: 6px 0 4px; background: #1b1116; border-radius: 3px; overflow: hidden; }
+.parteCronica .andamento i { display: block; height: 100%; background: #c9953f; }
+.parteCronica small { color: #cfc4b6; font-size: 13px; }
+#textoConvidar { margin: 0; white-space: pre-line; }
+#contaConvidar { color: #cfc4b6; font-size: 13px; overflow-wrap: anywhere; }

@@ -3,6 +3,7 @@ const { Pool } = require('pg');
 const { NIVEL_MAX, hoje, missoesNovas } = require('./regras');
 const inventario = require('./inventario');
 const conquistas = require('./conquistas');
+const jornada = () => require('./jornada');       // só na hora de usar: ela também usa este arquivo
 const { HISTORIA, NOVA_HISTORIA } = require('../public/historia');
 
 // a senha vem do Render (Environment), nunca do código
@@ -129,6 +130,18 @@ async function salvarConquistas(telegramId, dados) {
   await banco.query('INSERT INTO conquistas VALUES ($1, $2) ON CONFLICT (telegram_id) DO UPDATE SET dados = $2', [telegramId, JSON.stringify(dados)]);
 }
 
+// primeiros passos e crônicas, por conta (src/jornada.js)
+const tabelaJornadas = preparar('Jornadas', () => pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS jornadas (telegram_id BIGINT PRIMARY KEY, dados TEXT NOT NULL)')));
+async function carregarJornada(telegramId, veterano) {
+  if (!banco || !telegramId) return jornada().ler(null, veterano);
+  await tabelaJornadas;
+  return jornada().ler((await banco.query('SELECT dados FROM jornadas WHERE telegram_id = $1', [telegramId])).rows[0]?.dados, veterano);
+}
+async function salvarJornada(telegramId, dados) {
+  await tabelaJornadas;
+  await banco.query('INSERT INTO jornadas VALUES ($1, $2) ON CONFLICT (telegram_id) DO UPDATE SET dados = $2', [telegramId, JSON.stringify(dados)]);
+}
+
 // ranking das nações e chefe semanal (src/pontos.js e src/mundial.js)
 const tabelaPontos = preparar('Pontos das nações', () => pronto.then(() => banco.query('CREATE TABLE IF NOT EXISTS pontos_nacoes (semana TEXT, nacao TEXT, origem TEXT, pontos DOUBLE PRECISION NOT NULL, PRIMARY KEY (semana, nacao, origem))')), true);
 const tabelaMundial = preparar('Chefe semanal', () => pronto.then(async () => {
@@ -157,9 +170,9 @@ async function zerarTudo() {
   geracao++;
   await Promise.allSettled([...emAndamento]);
   if (!banco) return;
-  await Promise.all([pronto, prontoNacao, tabelaMissoes, tabelaLiberados, tabelaDiarias, tabelaHistorias, tabelaConquistas, tabelaPontos, tabelaMundial]);
+  await Promise.all([pronto, prontoNacao, tabelaMissoes, tabelaLiberados, tabelaDiarias, tabelaHistorias, tabelaConquistas, tabelaJornadas, tabelaPontos, tabelaMundial, require('./convites').tabela]);
   // um comando só: ou apaga tudo, ou não apaga nada
-  const tabelas = ['fichas', 'nacoes', 'missoes', 'liberados', 'diarias', 'historias', 'conquistas', 'portais', 'ermos', 'cidadelas', 'pontos_nacoes', 'chefe_mundial', 'chefe_dano'];
+  const tabelas = ['fichas', 'nacoes', 'missoes', 'liberados', 'diarias', 'historias', 'conquistas', 'jornadas', 'convites', 'portais', 'ermos', 'cidadelas', 'pontos_nacoes', 'chefe_mundial', 'chefe_dano'];
   await banco.query(`WITH ${tabelas.map(t => `apaga_${t} AS (DELETE FROM ${t})`).join(', ')} SELECT 1`);
   for (const chave of Object.keys(guardado)) delete guardado[chave];      // ranking
 }
@@ -210,6 +223,15 @@ async function gravar(j) {
     } catch (e) {
       j.conquistasMudou = true;
       console.error('Erro ao salvar conquistas:', e.message);
+    }
+  }
+  if (j.jornadaMudou) {
+    j.jornadaMudou = false;
+    try {
+      await salvarJornada(j.telegramId, j.jornada);
+    } catch (e) {
+      j.jornadaMudou = true;
+      console.error('Erro ao salvar jornada:', e.message);
     }
   }
   if (j.missoesMudou) {
@@ -267,4 +289,4 @@ async function escolherNacao(telegramId, nacao) {   // vale a primeira escolha
   return carregarNacao(telegramId);
 }
 
-module.exports = { pronto, trocarTudo, preparar, faltaPreparar, esperarPreparo, esperarGravacao, tabelaPontos, tabelaMundial, tabelaConquistas, carregarConquistas, salvarConquistas: (id, d) => acompanhar(salvarConquistas(id, d)), acompanhar, ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarLiberados, carregarDiaria, salvarDiaria, carregarHistoria, salvarHistoria: (id, h) => acompanhar(salvarHistoria(id, h)), escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking, zerarTudo, geracao: () => geracao };
+module.exports = { pronto, trocarTudo, preparar, faltaPreparar, esperarPreparo, esperarGravacao, tabelaPontos, tabelaMundial, tabelaConquistas, tabelaJornadas, carregarJornada, salvarJornada: (id, d) => acompanhar(salvarJornada(id, d)), carregarConquistas, salvarConquistas: (id, d) => acompanhar(salvarConquistas(id, d)), acompanhar, ativo: !!banco, carregar, carregarNacao, carregarMissoes, carregarLiberados, carregarDiaria, salvarDiaria, carregarHistoria, salvarHistoria: (id, h) => acompanhar(salvarHistoria(id, h)), escolherNacao, salvar, consultar: (texto, valores) => banco.query(texto, valores), salvarNome, ranking, zerarTudo, geracao: () => geracao };

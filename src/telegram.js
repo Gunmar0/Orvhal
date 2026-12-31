@@ -56,17 +56,22 @@ function receberDoBot(req, res) {
   if (req.headers['x-telegram-bot-api-secret-token'] !== SEGREDO) { res.writeHead(403); return res.end(); }
   let corpo = '';
   req.on('data', parte => { corpo += parte; if (corpo.length > 100000) req.destroy(); });
-  req.on('end', () => {
+  req.on('end', async () => {
     res.writeHead(200);
     res.end();
     try {
       const msg = JSON.parse(corpo).message;
       if (!msg || msg.chat.type !== 'private' || comandoAdmin(msg)) return;
       if (!/^\/(start|jogar)/.test(msg.text || '')) return;
+      const codigo = /^\/start(?:@\w+)?\s+c_([a-f0-9]{10})$/.exec(msg.text)?.[1];      // veio pelo link de um amigo (src/convites.js)
+      const quem = codigo && await require('./convites').registrar(msg.from.id, codigo).catch(e => { console.error('Convite:', e.message); return null; });
+      const { CONVITE, CRONICAS } = require('../public/jornada');
       bot('sendMessage', {
         chat_id: msg.chat.id,
         text: `O sol de Orvhal está morrendo, ${msg.from.first_name}.\n\n` +
-          'Escolha uma nação, derrote os Cinzentos, cumpra as missões e abra o portal das Criptas.',
+          (quem ? `🤝 ${quem} chamou você para a luta. Chegue ao nível ${CONVITE.nivel} e vocês dois ganham um prêmio.\n\n` : '') +
+          'Escolha uma nação, derrote os Cinzentos e descubra quem acorrentou o sol.\n\n' +
+          `📜 Crônica da semana: "${CRONICAS[require('./jornada').agora().n].titulo}"`,
         reply_markup: { inline_keyboard: [[{ text: '⚔️ Jogar', web_app: { url: SITE } }]] }
       });
     } catch (e) {

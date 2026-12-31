@@ -52,7 +52,7 @@ setInterval(() => {
   if (!janelaItens.hidden) desenharItens();
   if (!janelaDiaria.hidden) desenharDiaria();
   // abre sozinha uma vez, quando há prêmio e nada mais está na tela
-  if (!diariaMostrada && classe && diaria && diaria.disponivel && el('tutorial').hidden && JANELAS.every(j => j.hidden)) {
+  if (!diariaMostrada && classe && !guiando() && diaria && diaria.disponivel && el('tutorial').hidden && JANELAS.every(j => j.hidden)) {
     diariaMostrada = true;
     el('abrirDiaria').onclick();
   }

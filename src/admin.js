@@ -11,6 +11,8 @@ const inventario = require('./inventario');
 const ajustes = require('./ajustes');
 const historia = require('./historia');
 const conquistas = require('./conquistas');
+const jornada = require('./jornada');
+const convites = require('./convites');
 const mundial = require('./mundial');
 const pontos = require('./pontos');
 const poderes = require('./poderes');
@@ -185,6 +187,20 @@ async function mudarConquistas([quem, qual], ctx, mudar) {
   return { j, p, lista };
 }
 
+// primeiros passos e crônicas: muda na hora, mesmo com a pessoa jogando
+async function lerJornada(id) {
+  const j = online(id)[0]?.[1];
+  if (j) return j.jornada;
+  await banco.esperarGravacao(id);
+  return banco.carregarJornada(id, jornada.ehVeterano(await banco.carregar(id), await banco.carregarHistoria(id)));
+}
+async function guardarJornada(id, d) {
+  const j = online(id)[0]?.[1];
+  if (j) { j.jornadaMudou = true; await banco.salvar(j); } else await banco.salvarJornada(id, d);
+}
+const passoDe = d => d.passo >= jornada.TOTAL ? 'primeiros passos concluídos' : `passo ${d.passo + 1} de ${jornada.TOTAL} (${jornada.PASSOS[d.passo].titulo})`;
+const listaCronicas = () => jornada.CRONICAS.map((c, n) => `${n + 1}. ${c.titulo}`).join('\n');
+
 let pedido = null, zerando = false;       // confirmação do /resetgeral
 const enviarBackup = (ctx, nome) => backup.enviar(ctx.enviarArquivo, nome).catch(e => { console.error('Backup:', e.message); return null; });
 
@@ -342,8 +358,8 @@ const COMANDOS = {
     const j = await jogadorDe(quem, ctx);
     if (certeza !== 'confirmar') return `Isso apaga nível, ouro, itens, nação, missões e conquistas de ${j.nome}, sem volta.\nPara confirmar: /apagar ${j.id} confirmar`;
     const caiu = await derrubar(j.id, 'Seu personagem foi reiniciado. Abra o jogo de novo.');
-    await Promise.all([banco.tabelaMundial, banco.tabelaConquistas]);
-    for (const t of ['conquistas', 'fichas', 'missoes', 'liberados', 'diarias', 'nacoes', 'chefe_dano']) await sql(`DELETE FROM ${t} WHERE telegram_id = $1`, [j.id]);
+    await Promise.all([banco.tabelaMundial, banco.tabelaConquistas, banco.tabelaJornadas]);
+    for (const t of ['jornadas', 'conquistas', 'fichas', 'missoes', 'liberados', 'diarias', 'nacoes', 'chefe_dano']) await sql(`DELETE FROM ${t} WHERE telegram_id = $1`, [j.id]);
     await tirarModerador(j.id, ctx);
     return `Personagem de ${j.nome} apagado.${nota(caiu)}`;
   } },
@@ -489,6 +505,46 @@ const COMANDOS = {
     if (h.cap >= historia.TOTAL) return `${j.nome} já concluiu a história.`;
     const nova = h.etapa < 3 ? { cap: h.cap, etapa: h.etapa + 1, feito: 0 } : { cap: h.cap + 1, etapa: 0, feito: 0 };
     return `${j.nome}: ${historia.resumo(await mudarHistoria(j.id, nova))}`;
+  } },
+  jornada: { grupo: 'Jornada', uso: 'nick', texto: 'mostra os primeiros passos, a crônica da semana e os convites do jogador', async fazer([quem], ctx) {
+    const j = await jogadorDe(quem, ctx), d = await lerJornada(j.id), a = jornada.agora(), c = jornada.acertar({ jornada: d }, a);
+    const parte = jornada.CRONICAS[a.n].partes[c.parte], n = await convites.numeros(j.id);
+    return `${j.nome}: ${passoDe(d)}\nCrônica "${jornada.CRONICAS[a.n].titulo}": ${parte ? `parte ${c.parte + 1} de ${jornada.PARTES}, ${c.feito}/${parte.meta}` : 'completa'}\nConvites: ${n.vieram} abriram o link, ${n.chegaram} chegaram ao nível do prêmio`;
+  } },
+  passo: { grupo: 'Jornada', uso: `nick 1 a ${jornada.TOTAL + 1}`, texto: `põe o jogador em um dos primeiros passos (1 = do começo, ${jornada.TOTAL + 1} = concluídos)`, async fazer([quem, valor], ctx) {
+    const j = await jogadorDe(quem, ctx), n = inteiro(valor, 1, jornada.TOTAL + 1), d = await lerJornada(j.id);
+    Object.assign(d, { passo: n - 1, fez: {}, abates: 0 });
+    await guardarJornada(j.id, d);
+    return `${j.nome}: ${passoDe(d)}.`;
+  } },
+  pularparte: { grupo: 'Jornada', uso: 'nick', texto: 'conclui a parte atual da crônica do jogador, com o prêmio (precisa estar jogando)', async fazer([quem], ctx) {
+    const j = await jogadorDe(quem, ctx), eles = online(j.id).filter(([, o]) => o.ficha);
+    if (!eles.length) return `${j.nome} precisa estar jogando.`;
+    const [ws, o] = eles[0];
+    if (jornada.acertar(o).parte >= jornada.PARTES) return `${j.nome} já completou a crônica desta semana.`;
+    jornada.concluirParte(ws, o);
+    return `Parte ${o.jornada.cronica.parte} de ${jornada.PARTES} concluída para ${j.nome}.`;
+  } },
+  cronica: { grupo: 'Jornada', uso: `[1 a ${jornada.CRONICAS.length}|auto|livre|normal]`, texto: 'mostra ou escolhe a crônica da semana; "livre" abre as 3 partes já, "normal" volta a abrir na segunda, quarta e sexta', async fazer([acao]) {
+    if (acao === 'livre' || acao === 'normal') await ajustes.guardar('cronicaLivre', acao === 'livre' ? 1 : 0);
+    else if (acao === 'auto') await ajustes.guardar('cronica', 0);
+    else if (acao !== undefined) await ajustes.guardar('cronica', inteiro(acao, 1, jornada.CRONICAS.length));
+    jornada.refazer();
+    const a = jornada.agora();
+    return `Crônica da semana: ${a.n + 1}. ${jornada.CRONICAS[a.n].titulo} (${ajustes.valores.cronica ? 'escolhida por você; /cronica auto volta à ordem' : 'na ordem'}).\nPartes abertas: ${a.abertas} de ${jornada.PARTES}${ajustes.valores.cronicaLivre ? ' (modo livre)' : ''}.\n\n${listaCronicas()}\n\nAo trocar no meio da semana, todos começam a nova do zero.`;
+  } },
+  avisocronica: { grupo: 'Jornada', uso: '[ligar|desligar|testar]', texto: 'o bot avisa todos na segunda-feira, a partir do meio-dia, sobre a crônica nova', async fazer([acao], ctx) {
+    const c = jornada.CRONICAS[jornada.agora().n];
+    if (acao === 'testar') { await aviso.enviarPara(ctx.chat, jornada.textoAviso(c)); return null; }
+    if (acao !== undefined) {
+      if (!['ligar', 'desligar'].includes(acao)) throw new Uso('Use ligar, desligar ou testar.');
+      await ajustes.guardar('avisoCronica', acao === 'ligar' ? 1 : 0);
+    }
+    return `Aviso da crônica nova: ${ajustes.valores.avisoCronica ? 'ligado (segunda-feira, a partir do meio-dia, com o servidor acordado)' : 'desligado'}.\n/avisocronica testar manda só para você.`;
+  } },
+  convites: { grupo: 'Jornada', uso: '', texto: 'quem mais trouxe amigos para o jogo', async fazer() {
+    const linhas = await convites.placar();
+    return linhas.length ? `Convites (abriram o link / chegaram ao nível do prêmio):\n${linhas.map((l, n) => `${n + 1}. ${l.nome}: ${l.vieram} / ${l.chegaram}`).join('\n')}` : 'Ninguém entrou por convite ainda.';
   } },
   conquistas: { grupo: 'Conquistas', uso: 'nick', texto: 'mostra as conquistas, a contagem e o título do jogador', async fazer([quem], ctx) {
     const j = await jogadorDe(quem, ctx), p = await lerConquistas(j.id), d = p.conquistas;
@@ -738,6 +794,7 @@ const COMANDOS = {
       grupos.limpar();
       mundo.itens = [];
       await ajustes.recarregar();
+      jornada.refazer();
       await ritmo.conferir();
       await Promise.all([moderacao.recarregar(), pontos.recarregar(), mundial.recarregar()]);
     } finally { zerando = false; }
@@ -750,7 +807,7 @@ const COMANDOS = {
     if (!codigo || !pedido || codigo !== pedido.codigo || Date.now() > pedido.ate) {
       const r = await sql('SELECT COUNT(DISTINCT telegram_id) AS n FROM fichas').then(x => x.rows[0].n, () => 0);
       pedido = { codigo: String(1000 + Math.floor(Math.random() * 9000)), ate: Date.now() + 5 * 60000 };
-      return `⚠️ RESET GERAL (${r} jogador(es) com progresso)\n\nAPAGA de todos: nível, XP, ouro, poções, arma, armadura, itens, materiais, fragmentos, nação, missões, portais, história, conquistas, recompensa diária, pontos das nações e resultados do chefe semanal.\nMANTÉM: nicks, moderadores, banidos, silenciados, bloqueios, denúncias e as chances de queda.\n\nNão dá para desfazer pelo bot. Para confirmar em até 5 minutos, envie:\n/resetgeral ${pedido.codigo}`;
+      return `⚠️ RESET GERAL (${r} jogador(es) com progresso)\n\nAPAGA de todos: nível, XP, ouro, poções, arma, armadura, itens, materiais, fragmentos, nação, missões, portais, história, crônicas, convites já contados, conquistas, recompensa diária, pontos das nações e resultados do chefe semanal.\nMANTÉM: nicks, moderadores, banidos, silenciados, bloqueios, denúncias e as chances de queda.\n\nNão dá para desfazer pelo bot. Para confirmar em até 5 minutos, envie:\n/resetgeral ${pedido.codigo}`;
     }
     pedido = null;
     zerando = true;                        // ninguém entra enquanto apaga

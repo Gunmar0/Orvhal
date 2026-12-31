@@ -14,6 +14,9 @@ const valores = { chanceConjunto: 2,           // % de cair peça de conjunto ao
   protecao: 10,                                // até este nível os rivais não atacam (0 desliga)
   horasNivelMax: 0,                            // horas até o nível 50 (0 = ainda não escolhido, src/ritmo.js)
   backupAuto: 1,                               // 1 = manda um backup por dia para o dono
+  cronica: 0,                                  // crônica da semana escolhida à mão (0 = segue a ordem)
+  cronicaLivre: 0,                             // 1 = as 3 partes já abertas, sem esperar quarta e sexta
+  avisoCronica: 0,                             // 1 = o bot avisa todos na segunda-feira sobre a crônica nova
   visitantes: 0 };                             // 1 = deixa entrar pelo navegador, sem conta do Telegram
 const PADRAO = { ...valores };
 const tabela = banco.preparar('Ajustes', () => banco.consultar('CREATE TABLE IF NOT EXISTS ajustes (chave TEXT PRIMARY KEY, valor REAL)')

@@ -94,4 +94,4 @@ const limpar = () => { semanas.clear(); pendentes = []; };
 
 async function recarregar() { limpar(); await carregar(); }
 
-module.exports = { recarregar, PONTOS, NOMES_NACAO, somar, valePonto, bonusDe, conferirSemana, resumo, guardar, limpar, carregado };
+module.exports = { semanaAtual, recarregar, PONTOS, NOMES_NACAO, somar, valePonto, bonusDe, conferirSemana, resumo, guardar, limpar, carregado };

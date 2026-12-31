@@ -77,6 +77,7 @@ function premiar(m) {            // todos que bateram no monstro ganham
     if (MATERIAIS[m.tipo] && Math.random() * 100 < ajustes.valores.chanceMaterial * parte) {
       inventario.ganharMaterial(j.ficha, m.tipo);
       j.mudou.add(j.classe);
+      conquistas.contar(j, 'materiais');
       enviar(ws, { material: m.tipo });
     }
     if (m.chefe) enviar(ws, { chefeCaiu: esperaDoChefe(m) });

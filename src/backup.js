@@ -5,7 +5,7 @@ const telegram = require('./telegram');
 const { hoje, NIVEL_MAX } = require('./regras');
 const { jogadores } = require('./estado');
 
-const PROGRESSO = ['nomes', 'nacoes', 'fichas', 'missoes', 'liberados', 'diarias', 'historias', 'conquistas', 'pontos_nacoes', 'chefe_mundial', 'chefe_dano', 'ajustes'];
+const PROGRESSO = ['nomes', 'nacoes', 'fichas', 'missoes', 'liberados', 'diarias', 'historias', 'conquistas', 'jornadas', 'padrinhos', 'convites', 'pontos_nacoes', 'chefe_mundial', 'chefe_dano', 'ajustes'];
 const MODERACAO = ['bloqueios', 'denuncias', 'silenciados', 'banidos', 'moderadores'];     // na restauração, só preenche o que estiver vazio
 const AVISO = 'Guarde o arquivo só com você: ele tem os números do Telegram dos jogadores. Não envie ao GitHub.';
 

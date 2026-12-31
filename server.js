@@ -26,6 +26,8 @@ const historia = require('./src/historia');
 const pontos = require('./src/pontos');
 const mundial = require('./src/mundial');
 const conquistas = require('./src/conquistas');
+const jornada = require('./src/jornada');
+const convites = require('./src/convites');
 const arquivos = require('./src/arquivos');
 const { enviarEstado, podeEnviar } = require('./src/rede');
 
@@ -113,15 +115,17 @@ wss.on('connection', ws => {
           const diaria = await banco.carregarDiaria(telegramId);
           const progressoHistoria = await banco.carregarHistoria(telegramId);
           const feitos = await banco.carregarConquistas(telegramId);
+          const caminhada = await banco.carregarJornada(telegramId, jornada.ehVeterano(fichas, progressoHistoria));
           const premioMundial = await mundial.temPremio(telegramId);
           const bloqueados = await moderacao.carregarBloqueios(telegramId);
           if (ws.readyState !== 1) return;
           if (geracao !== banco.geracao() || admin.zerando()) return ws.close();     // houve um reset no meio
-          jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, abertos, diaria, historia: progressoHistoria, conquistas: feitos, premioMundial, mapa: 0, recargas: {}, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
+          jogadores.set(ws, { id, telegramId, nacao, fichas, missoes, abertos, diaria, historia: progressoHistoria, conquistas: feitos, jornada: caminhada, premioMundial, mapa: 0, recargas: {}, mudou: new Set(), x: MEIO, y: MEIO, vida: 100,
             espera: 0, ignorar: 0, classe: null, ficha: null,
             bloqueados, denunciadas: new Set(),
             nome: moderacao.filtrar(String((user && user.first_name) || 'Viajante').slice(0, 16)) });
           banco.salvarNome(telegramId, jogadores.get(ws).nome).catch(e => console.error('Erro ao salvar nome:', e.message));
+          convites.carregar(jogadores.get(ws));
           enviar(ws, { entrou: { nacao } });
           liberarPortal(ws, jogadores.get(ws));
           if (!telegramId || !banco.ativo) enviar(ws, { convidado: true });
@@ -184,6 +188,7 @@ wss.on('connection', ws => {
         if (preco === null || j.ficha.ouro < preco) return;
         j.ficha.ouro -= preco;
         j.ficha[NOMES[item]]++;
+        jornada.fez(j, item === 'pocao' ? 'comprar' : 'melhorar');
         j.mudou.add(j.classe);
         return;
       }
@@ -227,6 +232,8 @@ wss.on('connection', ws => {
         return;
       }
       if (m.historia !== undefined) return historia.conversar(ws, j, Object(m.historia));
+      if (m.pularPassos) return jornada.pularPassos(j);
+      if (m.amigos) return await convites.mostrar(ws, j);
       if (m.conquistas) return conquistas.mostrar(ws, j);
       if (m.titulo !== undefined) return conquistas.escolher(ws, j, String(m.titulo));
       if (m.diaria) {
@@ -236,6 +243,7 @@ wss.on('connection', ws => {
       if (m.pocao) {
         if (j.ficha && !j.morto && j.ficha.pocoes > 0 && j.vida < vidaMax(j)) {
           j.ficha.pocoes--;
+          jornada.fez(j, 'beber');
           j.vida = Math.min(vidaMax(j), j.vida + Math.round(vidaMax(j) * 0.4));
           j.mudou.add(j.classe);
         }
@@ -282,6 +290,8 @@ setInterval(() => {
   mundial.atualizar(dt);
   pontos.conferirSemana();
   conquistas.conferir(dt);
+  jornada.conferir(dt);
+  convites.conferir(dt);
   const chefes = MAPAS.map((_, mapa) => monstros[mapa * POR_MAPA + POR_MAPA - 1]);
   const lista = [];                                            // só os vivos de mapas com gente
   monstros.forEach(({ x, y, chefe, tipo, mapa, vida, max, morto, espera, bx, by, gelado, perigos, mira }, id) => { if (!morto && porMapa.has(mapa)) lista.push({ id, x, y, chefe, tipo, mapa,
@@ -299,7 +309,7 @@ setInterval(() => {
     const ficha = eu.ficha && { ...eu.ficha, mochila: undefined, materiais: undefined, vida: eu.vida, vidaMax: vidaMax(eu), classe: eu.classe, xpMeta: ritmo.xpPara(eu.ficha.nivel), esperaTroca: esperaTroca(eu), protegido: protegido(eu) };
     const marca = eu.ficha && `${eu.classe}:${eu.ficha.versao}`;
     if (marca && eu.mochilaEnviada !== marca) { eu.mochilaEnviada = marca; ficha.mochila = eu.ficha.mochila; ficha.materiais = eu.ficha.materiais; }
-    enviarEstado(c, eu, { caido: !!eu.morto, guerra: guerra.resumo(eu), mundial: mundial.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], chanceConjunto: ajustes.valores.chanceConjunto, diaria: raros.situacao(eu), historia: eu.historia, titulo: conquistas.titulo(eu), poderes: poderes.resumo(eu), mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
+    enviarEstado(c, eu, { caido: !!eu.morto, guerra: guerra.resumo(eu), mundial: mundial.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], chanceConjunto: ajustes.valores.chanceConjunto, diaria: raros.situacao(eu), historia: eu.historia, jornada: jornada.resumo(eu), titulo: conquistas.titulo(eu), poderes: poderes.resumo(eu), mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
       lapide: eu.mapa === 0 && chefe.morto > 0 ? { x: chefe.x, y: chefe.y, tempo: Math.ceil(chefe.morto) } : null,   // onde o Chefe do Campo caiu
       chefao: { morto: chefe.morto > 0 }, jogadores: outros, eu: ficha,   // o lugar do chefe não é enviado
       itens: mundo.itens.filter(i => i.mapa === eu.mapa && ve(eu, i) && (i.tipo !== 'bau' || i.donos.has(chaveDe(eu))))

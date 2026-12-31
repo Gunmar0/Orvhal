@@ -12,6 +12,7 @@ const mundial = require('./mundial');
 const { cair } = require('./morte');
 const ajustes = require('./ajustes');
 const conquistas = require('./conquistas');
+const jornada = require('./jornada');
 
 // iniciantes: até este nível (/protecao) ninguém ataca nem é atacado por rivais, menos perto da Chama ou carregando-a
 const naAreaDaChama = j => j.mapa === 0 && dist(j, ARENA) < ARENA.semMonstros;
@@ -148,6 +149,7 @@ function usarHabilidade(ws, j, n) {
   }
   j.recargas[chave] = Date.now() + h.recarga * 1000;
   mundo.efeitos.push(efeito);
+  jornada.fez(j, 'habilidade');
   enviar(ws, { usou: { n, classe: j.classe, recarga: h.recarga } });
 }
 

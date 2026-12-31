@@ -20,7 +20,10 @@ function contar(j, conta, n = 1) {
   if (!j?.conquistas) return;
   j.conquistas.contas[conta] = (j.conquistas.contas[conta] || 0) + n;
   j.conquistasMudou = true;
+  for (const avisar of ouvintes) avisar(j, conta, n);
 }
+const ouvintes = [];                          // as crônicas usam a mesma contagem (src/jornada.js)
+const aoContar = f => ouvintes.push(f);
 
 // estas saem do que a conta já tem, então valem também para o que foi feito antes de as conquistas existirem
 const DO_PROGRESSO = {
@@ -56,4 +59,4 @@ const mostrar = (ws, j) => j.conquistas && enviar(ws, { conquistas: { feitas: j.
   contas: Object.fromEntries([...new Set(CONQUISTAS.map(c => c.conta))].map(k => [k, quanto(j, k)])) } });
 const titulo = j => tituloDe(j.conquistas?.titulo);
 
-module.exports = { CONQUISTAS, tituloDe, novas, ler, contar, quanto, conferir, escolher, mostrar, titulo };
+module.exports = { CONQUISTAS, tituloDe, novas, ler, contar, aoContar, quanto, conferir, escolher, mostrar, titulo };

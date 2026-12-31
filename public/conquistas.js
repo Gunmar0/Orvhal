@@ -26,7 +26,11 @@
     { chave: 'masmorras2', grupo: 'Tesouros', conta: 'masmorras', meta: 100, nome: 'Casa no escuro', texto: 'Vença 100 masmorras', titulo: 'Coração do Abismo' },
     { chave: 'forja1', grupo: 'Tesouros', conta: 'forjas', meta: 10, nome: 'Calor da bigorna', texto: 'Forje 10 vezes no Ferreiro', titulo: 'Braço da Forja' },
     { chave: 'lendario', grupo: 'Tesouros', conta: 'lendarios', meta: 1, nome: 'Peso de lenda', texto: 'Tenha um item lendário', titulo: 'Relíquia Viva' },
-    { chave: 'conjunto', grupo: 'Tesouros', conta: 'conjunto', meta: 4, nome: 'Quatro de um só', texto: 'Junte as 4 peças de um conjunto na mesma classe', titulo: 'Herança Antiga' }
+    { chave: 'conjunto', grupo: 'Tesouros', conta: 'conjunto', meta: 4, nome: 'Quatro de um só', texto: 'Junte as 4 peças de um conjunto na mesma classe', titulo: 'Herança Antiga' },
+    { chave: 'aprendiz', grupo: 'Jornada', conta: 'aprendiz', meta: 1, nome: 'Primeiros passos', texto: 'Complete os primeiros passos', titulo: 'Faísca Nova' },
+    { chave: 'cronicas1', grupo: 'Jornada', conta: 'cronicas', meta: 1, nome: 'Quem escuta', texto: 'Complete uma crônica da semana', titulo: 'Ouvido de Orvhal' },
+    { chave: 'cronicas2', grupo: 'Jornada', conta: 'cronicas', meta: 8, nome: 'Oito histórias', texto: 'Complete 8 crônicas da semana', titulo: 'Memória de Orvhal' },
+    { chave: 'convites1', grupo: 'Nações', conta: 'convites', meta: 3, nome: 'Mais gente na fogueira', texto: 'Traga 3 amigos que cheguem ao nível 5', titulo: 'Voz que Chama' }
   ];
   const conquistaDe = chave => CONQUISTAS.find(c => c.chave === chave);
   const tituloDe = chave => conquistaDe(chave)?.titulo || '';
