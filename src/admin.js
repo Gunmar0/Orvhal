@@ -422,7 +422,16 @@ const COMANDOS = {
       refazerCampo();
     }
     const c = TIPOS.cinzento, f = forcaNoCampo(MEIO, MEIO, false), chefe = forcaNoCampo(MEIO, MEIO, true);
-    return `Força extra do Campo: ${ajustes.valores.forcaCampo}%.\nCinzento perto das bases: ${c.vida} de vida e ${c.dano} de dano.\nCinzento longe das bases: ${Math.round(c.vida * f.vida)} de vida, ${Math.round(c.dano * f.dano)} de dano e ${Math.ceil(c.xp * f.vida)} de XP.\nChefe do Campo: ${Math.round(TIPOS.chefe.vida * chefe.vida)} de vida.${valor !== undefined ? '\nJá vale agora, menos para os monstros que estão lutando.' : ''}`;
+    return `Força extra do Campo: ${ajustes.valores.forcaCampo}%.\nCinzento perto das bases: ${c.vida} de vida e ${c.dano} de dano.\nCinzento longe das bases: ${Math.round(c.vida * f.vida)} de vida, ${Math.round(c.dano * f.dano)} de dano, ${Math.ceil(c.xp * f.premio)} de XP e ${Math.ceil(c.ouro * f.premio)} de ouro.\nChefe do Campo: ${Math.round(TIPOS.chefe.vida * chefe.vida)} de vida.${valor !== undefined ? '\nJá vale agora, menos para os monstros que estão lutando.' : ''}`;
+  } },
+  premiocampo: { grupo: 'Eventos', uso: '[porcentagem]', texto: 'mostra ou muda o XP e o ouro dos Cinzentos fortes do Campo (100 a 350; o normal é 200)', async fazer([valor]) {
+    if (valor !== undefined) {
+      const n = inteiro(valor.replace('%', ''), 100, 350);
+      if (banco.ativo) await ajustes.guardar('premioCampo', n); else ajustes.valores.premioCampo = n;
+      refazerCampo();
+    }
+    const c = TIPOS.cinzento, f = forcaNoCampo(MEIO, MEIO, false), e = TIPOS.esqueleto;
+    return `Prêmio dos Cinzentos longe das bases: ${Math.ceil(c.xp * f.premio)} de XP e ${Math.ceil(c.ouro * f.premio)} de ouro (perto das bases: ${c.xp} e ${c.ouro}).\nPara comparar, o Esqueleto das Criptas dá ${e.xp} de XP e ${e.ouro} de ouro.${valor !== undefined ? '\nJá vale agora, menos para os monstros que estão lutando.' : ''}`;
   } },
   zonachefe: { grupo: 'Eventos', uso: '[tamanho]', texto: 'mostra ou muda o tamanho da zona do chefe semanal (400 a 900; o normal é 680)', async fazer([valor]) {
     if (valor !== undefined) {
@@ -676,7 +685,7 @@ function executar(msg, { admin, responder, enviarMensagem, enviarArquivo, menuDe
     const eu = String(msg.from.id), dono = !!admin && eu === String(admin);
     const mod = !dono && DO_MODERADOR.includes(nome) && await moderador(eu) && !await banido(eu);
     if (!dono && !mod) return null;                              // ignora os outros
-    const semBanco = !banco.ativo && !['ajuda', 'saude', 'online', 'anunciar', 'guerra', 'chefes', 'renascer', 'mundial', 'forcacampo', 'zonachefe'].includes(nome);
+    const semBanco = !banco.ativo && !['ajuda', 'saude', 'online', 'anunciar', 'guerra', 'chefes', 'renascer', 'mundial', 'forcacampo', 'premiocampo', 'zonachefe'].includes(nome);
     if (semBanco) return 'Sem banco de dados.';
     console.log(mod ? 'Comando de moderador:' : 'Comando de admin:', nome);
     let args = resto ? resto.split(/\s+/) : [];

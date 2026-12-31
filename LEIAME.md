@@ -51,12 +51,12 @@ Quem cai fica no lugar, fora do combate, e vê a tela de morte: **Voltar à base
 - Habilidades e poção agem quando o dedo encosta: `aoTocar`, em `public/js/01-base.js`.
 
 ## Força dos monstros do Campo
-- Perto das bases os Cinzentos são fracos (40 de vida, 7 de dano). Longe, chegam a 140 de vida e 16 de dano, e o XP e o ouro crescem com a vida. O chefe tem 600 de vida. Números: `CAMPO_FORTE`, em `src/monstros.js`.
-- Admin: `/forcacampo` mostra e `/forcacampo 150` muda a força extra (0 a 300; 0 volta ao jeito antigo).
+- Perto das bases os Cinzentos são fracos (40 de vida, 7 de dano). Longe, chegam a 140 de vida e 16 de dano, e o XP e o ouro chegam ao dobro (perto do que as Criptas pagam). O chefe tem 600 de vida. Números: `CAMPO_FORTE`, em `src/monstros.js`.
+- Admin: `/forcacampo` mostra e `/forcacampo 150` muda a força extra (0 a 300; 0 volta ao jeito antigo). `/premiocampo 200` muda o XP e o ouro dos mais fortes (100 a 350).
 
 ## Testar no PC
 - `npm start` e abra `http://localhost:3000`. Os comandos de admin são digitados no próprio terminal (ex.: `/mundial teste 10`).
-- Sem banco no PC, funcionam só `/ajuda`, `/online`, `/anunciar`, `/guerra`, `/chefes`, `/renascer`, `/mundial`, `/forcacampo` e `/zonachefe`; o progresso não é salvo.
+- Sem banco no PC, funcionam só `/ajuda`, `/online`, `/anunciar`, `/guerra`, `/chefes`, `/renascer`, `/mundial`, `/forcacampo`, `/premiocampo` e `/zonachefe`; o progresso não é salvo.
 
 ## Ranking das nações
 - Menu → Ranking → Nações. A semana vai de segunda a domingo. Pontos em `PONTOS`, no começo de `src/pontos.js`; ficam na tabela `pontos_nacoes`.

@@ -4,6 +4,7 @@ const valores = { chanceConjunto: 2,           // % de cair peça de conjunto ao
   chanceMaterial: 40,                          // % de um monstro comum deixar cair o seu material
   tempoChefe: 5,                               // minutos para o Chefe do Campo voltar
   forcaCampo: 100,                             // força extra dos monstros do Campo, em % (0 = todos fracos; src/monstros.js)
+  premioCampo: 200,                            // XP e ouro dos Cinzentos longe das bases, em % do normal
   diaMundial: 6, horaMundial: 21 * 60 + 30,    // chefe semanal: dia (0 = domingo, 6 = sábado) e minutos desde a meia-noite
   vidaMundial: 100,                            // % da vida do chefe semanal
   zonaMundial: 680,                            // tamanho da zona do chefe semanal em volta da Chama
