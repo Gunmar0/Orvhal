@@ -1,5 +1,6 @@
 // conquistas e títulos: o que cada conta já fez. A lista, as metas e os títulos estão em public/conquistas.js
 const { CONQUISTAS, conquistaDe, tituloDe } = require('../public/conquistas');
+const { PASSOS } = require('../public/jornada');
 const { MAPAS, PECAS, CONJUNTOS } = require('./regras');
 const { jogadores, enviar } = require('./estado');
 
@@ -27,6 +28,7 @@ const aoContar = f => ouvintes.push(f);
 
 // estas saem do que a conta já tem, então valem também para o que foi feito antes de as conquistas existirem
 const DO_PROGRESSO = {
+  aprendiz: j => j.jornada?.passo >= PASSOS.length ? 1 : j.conquistas.contas.aprendiz || 0,      // também para quem já jogava antes dos primeiros passos, ou pulou
   nivel: j => Math.max(...Object.values(j.fichas).map(f => f.nivel)),
   capitulos: j => j.historia?.cap || 0,
   chefesDiferentes: j => MAPAS.filter((_, i) => j.conquistas.contas['chefe_' + i] || (j.historia?.cap || 0) > i).length,   // concluir o capítulo pede o chefe do mapa

@@ -173,7 +173,7 @@ async function lerConquistas(id) {                // no jogo, ou montado a parti
   const j = online(id)[0]?.[1];
   if (j) return j;
   await banco.esperarGravacao(id);
-  return { fichas: await banco.carregar(id), historia: await banco.carregarHistoria(id), conquistas: await banco.carregarConquistas(id) };
+  return { fichas: await banco.carregar(id), historia: await banco.carregarHistoria(id), conquistas: await banco.carregarConquistas(id), jornada: await lerJornada(id) };
 }
 const numerada = (c, n) => `${n + 1}. ${c.nome} (${c.titulo})`;
 async function mudarConquistas([quem, qual], ctx, mudar) {
