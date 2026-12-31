@@ -55,7 +55,7 @@ menu.querySelectorAll('button[data-classe]').forEach(b => b.onclick = () => {
   classe = b.dataset.classe;
   let dados = null;
   try { dados = JSON.parse(localStorage.getItem('orvhal2-' + classe)); } catch (e) {}
-  Object.assign(status, { nivel: 1, xp: 0, arma: 0, pocoes: 0, vida: 100, espera: 0, sinc: false }, dados);
+  Object.assign(status, { nivel: 1, xp: 0, arma: 0, pocoes: 0, vida: 100, espera: 0, esperaTroca: 0, sinc: false }, dados);
   itens = [];
   mostrarPocoes();
   irParaBase();
@@ -63,4 +63,10 @@ menu.querySelectorAll('button[data-classe]').forEach(b => b.onclick = () => {
   avisoChefe = 4;
   menu.style.display = 'none';
 });
-document.getElementById('trocar').onclick = () => { classe = null; menu.style.display = 'flex'; };
+document.getElementById('trocar').onclick = () => {
+  if (online && status.esperaTroca > 0 && !caido) {     // no meio da luta não dá: o servidor também confere
+    aviso = { texto: `Você está em luta. Troque de classe em ${status.esperaTroca} s`, tempo: 3 };
+    return;
+  }
+  classe = null; menu.style.display = 'flex';
+};

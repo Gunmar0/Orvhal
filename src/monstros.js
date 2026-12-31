@@ -247,6 +247,7 @@ function morder(m, alvo, ws, dist) {
 function ferir(ws, j, dano) {
   if (j.morto) return;           // já está no chão
   j.vida -= defesa(j, dano);
+  j.ferido = Date.now();
   if (j.vida > 0) return;
   if (j.mapa >= 10) return mundo.caiuNaMasmorra(ws, j);
   j.caiu = true;                 // morreu: perde 10% do nível em XP, sem contar o aumento do /ritmo (menos contra o chefe semanal)

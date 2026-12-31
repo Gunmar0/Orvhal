@@ -465,6 +465,11 @@ const COMANDOS = {
     const { caiu } = await mudarMochila(j.id, c, f => pecas.forEach(p => inventario.adicionar(f, p, CONJUNTOS[conj].grau, conj)));
     return `${j.nome} (${c}) recebeu: ${pecas.map(p => nomeItem(c, p, CONJUNTOS[conj].grau, conj)).join(', ')}.${nota(caiu)}`;
   } },
+  esperatroca: { grupo: 'Eventos', uso: '[segundos]', texto: 'mostra ou muda quantos segundos sem levar dano para trocar de classe (0 a 30; 0 desliga)', async fazer([valor]) {
+    if (valor !== undefined) await ajustes.guardar('esperaTroca', inteiro(valor, 0, 30));
+    const n = ajustes.valores.esperaTroca;
+    return n ? `Trocar de classe: só depois de ${n} s sem levar dano.` : 'Trocar de classe: liberado a qualquer momento, até no meio da luta.';
+  } },
   protecao: { grupo: 'Eventos', uso: '[nível]', texto: 'mostra ou muda até que nível o iniciante fica protegido dos rivais (0 desliga)', async fazer([valor]) {
     if (valor !== undefined) await ajustes.guardar('protecao', inteiro(valor, 0, 50));
     const n = ajustes.valores.protecao;

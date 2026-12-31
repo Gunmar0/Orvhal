@@ -23,6 +23,7 @@ const rivaisDe = j => protegido(j) ? [] : [...jogadores].filter(([, o]) => o.cla
 
 function ferirRival(j, ws, o, dano) {   // entre jogadores o dano é metade
   o.vida -= defesa(o, dano / 2);
+  o.ferido = Date.now();
   if (o.vida > 0) return;
   const chave = j.telegramId + '>' + o.telegramId;
   if (o.telegramId && Date.now() - (abates.get(chave) || 0) > 60000) {

@@ -5,6 +5,7 @@ const { enviar } = require('./estado');
 function cair(ws, j, volta, info = {}) {
   j.morto = volta;
   j.vida = 0;
+  j.ferido = 0;                    // caiu: já pode trocar de classe
   j.espera = 1;
   enviar(ws, { morreu: info });
 }

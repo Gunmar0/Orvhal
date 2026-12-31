@@ -28,6 +28,10 @@ Quem cai fica no lugar, fora do combate, e vê a tela de morte: **Voltar à base
 - Para restaurar: envie o arquivo .json ao bot, confira o resumo e mande `/restaurar código`. Antes de trocar, o bot manda um backup do estado atual. Ou tudo volta, ou nada muda.
 - Banidos, silenciados, moderadores, bloqueios e denúncias só são restaurados se estiverem vazios (banco novo). Código: `src/backup.js`. Tabela nova? Acrescente em `PROGRESSO` ou `MODERACAO`.
 
+## Troca de classe
+- Só depois de 8 segundos sem levar dano, para ninguém fugir da morte. Quem caiu pode trocar. Regra: `esperaTroca`, em `src/estado.js`.
+- Admin: `/esperatroca 8` muda os segundos (0 a 30), `/esperatroca 0` desliga.
+
 ## Proteção de iniciantes
 - Até o nível 10 ninguém ataca nem é atacado por rivais. Não vale perto da Chama nem para quem a carrega. Regra: `protegido`, em `src/combate.js`; desenho e avisos: `public/js/42-protecao.js`.
 - Admin: `/protecao 10` muda o nível, `/protecao 0` desliga.
