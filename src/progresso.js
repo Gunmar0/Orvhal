@@ -17,6 +17,7 @@ function liberarPortal(ws, j) {
 
 function darXP(j, xp) {
   const f = j.ficha;
+  j.mudou.add(j.classe);           // antes do nível máximo: quem dá XP quase sempre dá ouro junto, e ele também precisa ser salvo
   if (f.nivel >= NIVEL_MAX) return;
   f.xp += xp;
   while (f.nivel < NIVEL_MAX && f.xp >= xpPara(f.nivel)) {      // o que sobra vale para o próximo nível
@@ -25,7 +26,6 @@ function darXP(j, xp) {
     j.vida = vidaMax(j);
   }
   if (f.nivel >= NIVEL_MAX) f.xp = 0;
-  j.mudou.add(j.classe);
 }
 
 function avancar(ws, j, nome) {
