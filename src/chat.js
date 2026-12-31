@@ -49,7 +49,7 @@ function falar(ws, j, dados) {
 function listar(ws, j) {           // quem está jogando agora
   if (Date.now() - (j.listou || 0) < 1000) return;
   j.listou = Date.now();
-  enviar(ws, { online: [...jogadores.values()].filter(o => o !== j && o.classe).slice(0, 50)
+  enviar(ws, { online: [...jogadores.values()].filter(o => o !== j && o.classe && !require('./poderes').invisivel(o)).slice(0, 50)
     .map(o => ({ pid: numeroDe(o), nome: o.nome, nacao: o.nacao, nivel: o.ficha.nivel })) });
 }
 

@@ -45,7 +45,7 @@ function companheiros(j) {
 function resumo(j) {               // o que a tela do jogador precisa saber
   const codigo = codigoDe(j);
   if (!codigo) return null;
-  return { codigo, membros: companheiros(j).map(([, o]) => ({
+  return { codigo, membros: companheiros(j).filter(([, o]) => !require('./poderes').invisivel(o)).map(([, o]) => ({
     nome: o.nome, classe: o.classe, nivel: o.ficha.nivel, vida: require('./estado').vidaEmPorcento(o), x: Math.round(o.x), y: Math.round(o.y), mapa: o.mapa })) };
 }
 

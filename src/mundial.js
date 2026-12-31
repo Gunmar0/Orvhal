@@ -3,6 +3,7 @@ const { ARENA, MEIO, dist, naTregua, livre } = require('./mapa');
 const { MAPAS, TIPOS, PECAS, FRAGMENTOS_DESMONTE, nomeItem, hoje } = require('./regras');
 const { xpPara } = require('./ritmo');
 const { jogadores, mundo, enviar, chaveDe, vidaMax } = require('./estado');
+const poderes = require('./poderes');
 const { monstros, criar, morder, habilidadesDoChefe } = require('./monstros');
 const { darXP, avancar } = require('./progresso');
 const { DO_CHEFE, CHANCES } = require('./raros');
@@ -104,6 +105,7 @@ function pedirGolpe(nome) {           // /golpemundial: vale para o próximo gol
   return true;
 }
 function lancar(ws, j) {
+  if (poderes.imortal(j)) return;
   const LANCADO = ARENA.tregua + FORA;
   const base = Math.hypot(j.x - ARENA.x, j.y - ARENA.y) > 1 ? Math.atan2(j.y - ARENA.y, j.x - ARENA.x) : Math.random() * 7;
   for (const giro of [0, 0.2, -0.2, 0.4, -0.4, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 3.14]) {      // desvia de pedras e árvores
@@ -203,7 +205,8 @@ function comecar(id, minutos, teste) {
 function ferir(ws, j, golpes, alvo) {
   if (!luta || !j?.ficha || alvo?.morto) return;
   const m = luta.m, chave = conta(j);
-  let p = luta.quem.get(chave);
+  // o dono com poderes ligados tira a vida dele, mas não entra na disputa: sem pontos, sem prêmio e sem deixar o chefe mais forte
+  let p = poderes.comPoder(j) ? { dano: 0 } : luta.quem.get(chave);
   if (!p) {                           // cada participante novo deixa o chefe mais resistente, sem curar a parte já tirada
     if (luta.quem.size) { const mais = vidaBase(); m.vida += mais * m.vida / m.max; m.max += mais; }
     p = { id: j.telegramId ? String(j.telegramId) : null, nome: j.nome, nacao: j.nacao, dano: 0 };
@@ -249,7 +252,7 @@ function ronda(m, dt) {
 
 function mover(dt) {
   const { m } = luta;
-  const perto = [...jogadores].filter(([, j]) => j.classe && !j.morto && naTregua(j));
+  const perto = [...jogadores].filter(([, j]) => j.classe && !j.morto && !poderes.invisivel(j) && naTregua(j));
   m.espera -= dt;
   if (!m.perigos) {                   // troca o próximo golpe em área, sem repetir
     const lista = golpesDele(m), chamada = ajustes.valores.golpesNovos && luta.chamou < chamadas(m.vida / m.max);

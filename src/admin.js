@@ -13,6 +13,7 @@ const historia = require('./historia');
 const conquistas = require('./conquistas');
 const mundial = require('./mundial');
 const pontos = require('./pontos');
+const poderes = require('./poderes');
 const backup = require('./backup');
 const ritmo = require('./ritmo');
 const { guardarBau } = require('./itens');
@@ -72,6 +73,29 @@ async function trocarNick(args) {
   throw new Uso(`Não achei esse nick.${parecidos.length ? ` Parecidos: ${parecidos.join(', ')}.` : ' Veja em /jogadores.'}`);
 }
 const online = id => [...jogadores].filter(([, j]) => String(j.telegramId) === String(id));
+
+// ---------- poderes do dono ----------
+// o herói de quem mandou o comando. No terminal do PC (sem bot) não há conta: vale para quem está jogando ali
+function meusHerois(ctx) {
+  const eles = [...jogadores].filter(([, j]) => j.classe && (ctx.local ? !j.telegramId : String(j.telegramId) === ctx.eu));
+  if (!eles.length) throw new Uso('Entre no jogo com um herói primeiro e mande o comando de novo.');
+  return ctx.local ? eles.slice(0, 1) : eles;
+}
+function ligarOuNao(acao, ligado) {
+  if (acao === undefined) return !ligado;
+  if (!['ligar', 'desligar'].includes(acao)) throw new Uso('Escreva ligar ou desligar.');
+  return acao === 'ligar';
+}
+function mudarPoder(j, novo) {
+  const antes = poderes.comPoder(j);
+  poderes.mudar(j, novo);
+  if (!antes && poderes.comPoder(j)) j.caiu = true;      // solta a Chama: com poderes ele não disputa a guerra
+}
+function situacao(j) {
+  const p = poderes.resumo(j);
+  if (!p) return '\n\nNenhum poder ligado: você joga como todo mundo.';
+  return `\n\nLigados: ${[p.deus && 'imortal', p.invisivel && 'invisível', p.dano > 1 && `dano x${p.dano}`].filter(Boolean).join(', ')}.\nEnquanto isso você não luta com rivais, não conta na guerra e não soma pontos nem prêmio no Forjador. Para desligar tudo: /poderes desligar`;
+}
 // tira o jogador do jogo antes de mexer nos dados, para o salvamento automático não desfazer a mudança
 async function derrubar(id, motivo) {
   let caiu = false;
@@ -384,6 +408,54 @@ const COMANDOS = {
       enviar(ws, { levado: { x, y } });
     }
     return `${j.nome} foi levado para x ${c}, y ${l}.`;
+  } },
+  deus: { grupo: 'Poderes do dono', uso: '[ligar|desligar]', texto: 'você não leva dano de nada', async fazer([acao], ctx) {
+    const eles = meusHerois(ctx), liga = ligarOuNao(acao, poderes.imortal(eles[0][1]));
+    for (const [, j] of eles) {
+      mudarPoder(j, { deus: liga });
+      if (!liga) continue;
+      if (j.morto) { j.morto = null; j.ignorar = Date.now() + 500; }      // levanta onde caiu
+      j.vida = vidaMax(j);
+    }
+    return `Imortal ${liga ? 'LIGADO: nada tira a sua vida.' : 'desligado.'}${situacao(eles[0][1])}`;
+  } },
+  invisivel: { grupo: 'Poderes do dono', uso: '[ligar|desligar]', texto: 'jogadores não veem você e monstros não atacam', async fazer([acao], ctx) {
+    const eles = meusHerois(ctx), liga = ligarOuNao(acao, poderes.invisivel(eles[0][1]));
+    for (const [, j] of eles) mudarPoder(j, { invisivel: liga });
+    return `Invisível ${liga ? 'LIGADO: os jogadores não veem você e os monstros não atacam. Seus golpes e o que você escrever no chat ainda aparecem.' : 'desligado.'}${situacao(eles[0][1])}`;
+  } },
+  dano: { grupo: 'Poderes do dono', uso: '[1 a 100]', texto: 'multiplica o seu dano (sem número, liga ou desliga o x10)', async fazer([valor], ctx) {
+    const eles = meusHerois(ctx), vezes = valor === undefined ? (poderes.vezes(eles[0][1]) > 1 ? 1 : 10) : inteiro(String(valor).replace(/^x/i, ''), 1, 100);
+    for (const [, j] of eles) mudarPoder(j, { dano: vezes });
+    return `Seu dano agora é ${vezes === 1 ? 'o normal.' : `x${vezes}.`}${situacao(eles[0][1])}`;
+  } },
+  poderes: { grupo: 'Poderes do dono', uso: '[desligar]', texto: 'mostra os poderes ligados, ou desliga todos', async fazer([acao], ctx) {
+    const eles = meusHerois(ctx);
+    if (acao !== undefined && acao !== 'desligar') throw new Uso('Para desligar tudo, escreva desligar.');
+    if (acao) for (const [, j] of eles) mudarPoder(j, { deus: false, invisivel: false, dano: 1 });
+    return situacao(eles[0][1]).trim();
+  } },
+  teleporte: { grupo: 'Poderes do dono', uso: 'jogador', texto: 'leva você até quem está jogando, em qualquer mapa', async fazer(args, ctx) {
+    const eles = meusHerois(ctx), eu = eles[0][1], nick = args.join(' ').replace(/^@/, '');
+    if (!nick) throw new Uso('Diga o nick de quem você quer encontrar. Veja em /online.');
+    const gente = [...jogadores.values()].filter(j => j.classe && !eles.some(([, e]) => e === j));
+    let achados = gente.filter(j => igual(j.nome) === igual(nick) || String(j.telegramId) === nick);
+    if (!achados.length) achados = gente.filter(j => igual(j.nome).startsWith(igual(nick)));      // o começo do nick já serve
+    if (!achados.length) throw new Uso(`Não achei ${nick} jogando agora. Veja em /online.`);
+    if (achados.length > 1) throw new Uso(`Há mais de um: ${achados.slice(0, 8).map(j => j.telegramId ? `${j.telegramId} · ${j.nome}` : j.nome).join(', ')}. Use o nick completo ou o número.`);
+    const [alvo] = achados;
+    if (alvo.mapa >= 10) return `${alvo.nome} está em uma masmorra. Não dá para entrar no meio da sala do grupo.`;
+    // ao lado dele; se houver obstáculo, no mesmo ponto
+    const lado = [[40, 0], [-40, 0], [0, 40], [0, -40]].map(([a, b]) => ({ x: alvo.x + a, y: alvo.y + b })).find(p => livre(p.x, p.y, alvo.mapa)) || { x: alvo.x, y: alvo.y };
+    for (const [ws, j] of eles) {
+      if (j.mapa >= 10) guardarBau(ws, j);        // saiu da masmorra: o baú não se perde
+      if (j.morto) { j.morto = null; j.vida = vidaMax(j); }
+      j.caiu = true;                              // solta a Chama, se estiver com ela
+      Object.assign(j, lado, { mapa: alvo.mapa });
+      j.ignorar = Date.now() + 500;
+      enviar(ws, { mapa: j.mapa, levado: { ...lado, texto: `Você foi até ${alvo.nome}` } });
+    }
+    return `Você está ao lado de ${alvo.nome} (${MAPAS[alvo.mapa].nome}).${poderes.invisivel(eu) ? '' : ' Para chegar sem ser visto, use antes /invisivel.'}`;
   } },
   moderador: { grupo: 'Moderação', uso: 'nick', texto: 'nomeia um moderador', async fazer([quem], ctx) {
     const j = await jogadorDe(quem, ctx);
@@ -727,7 +799,7 @@ function ajuda(mod) {
 }
 
 // devolve false se o texto não é um comando de admin
-function executar(msg, { admin, responder, enviarMensagem, enviarArquivo, menuDe }) {
+function executar(msg, { admin, local, responder, enviarMensagem, enviarArquivo, menuDe }) {
   const texto = String(msg.text || '').trim();
   const achado = /^\/([a-z]+)(?:@\w+)?(?:\s+([\s\S]*))?$/i.exec(texto);
   const nome = achado && achado[1].toLowerCase();
@@ -737,13 +809,13 @@ function executar(msg, { admin, responder, enviarMensagem, enviarArquivo, menuDe
     const eu = String(msg.from.id), dono = !!admin && eu === String(admin);
     const mod = !dono && DO_MODERADOR.includes(nome) && await moderador(eu) && !await banido(eu);
     if (!dono && !mod) return null;                              // ignora os outros
-    const semBanco = !banco.ativo && !['ajuda', 'saude', 'online', 'anunciar', 'guerra', 'chefes', 'renascer', 'mundial', 'forcacampo', 'premiocampo', 'zonachefe', 'golpemundial', 'golpesnovos'].includes(nome);
+    const semBanco = !banco.ativo && !['ajuda', 'saude', 'online', 'anunciar', 'guerra', 'chefes', 'renascer', 'mundial', 'forcacampo', 'premiocampo', 'zonachefe', 'golpemundial', 'golpesnovos', 'deus', 'invisivel', 'dano', 'poderes', 'teleporte'].includes(nome);
     if (semBanco) return 'Sem banco de dados.';
     console.log(mod ? 'Comando de moderador:' : 'Comando de admin:', nome);
     let args = resto ? resto.split(/\s+/) : [];
     if (nome === 'ir' && args.length === 2 && args.every(a => /^\d+$/.test(a))) args = ['eu', ...args];   // "/ir x y" leva você
     if (COMANDOS[nome].uso.startsWith('nick')) args = await trocarNick(args);
-    return COMANDOS[nome].fazer(args, { admin, eu, mod, responder, enviarMensagem, enviarArquivo, menuDe, resto, chat: msg.chat.id });
+    return COMANDOS[nome].fazer(args, { admin, local, eu, mod, responder, enviarMensagem, enviarArquivo, menuDe, resto, chat: msg.chat.id });
   };
   rodar()
     .then(r => r && responder(r.slice(0, 4000)))

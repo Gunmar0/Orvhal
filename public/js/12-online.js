@@ -19,7 +19,6 @@ function receber(m) {
   }
   if (m.abertos) abertos = new Set(m.abertos);
   if (m.liberou) { const x = DADOS.MAPAS[m.liberou]; aviso = { texto: `Missões cumpridas: portal de ${x.nome} liberado (nível ${x.nivel})`, tempo: 6 }; }
-  if (m.levado) { if (m.levado.x) { heroi.x = m.levado.x; heroi.y = m.levado.y; } else irParaBase(); aviso = { texto: 'O administrador levou você', tempo: 4 }; }
   if (m.bau) aviso = { texto: `Baú aberto! +${m.bau.ouro} ouro, +${m.bau.pocoes} poções${m.bau.arma ? ', arma melhorada' : ''}`, tempo: 6 };
   if (m.efeitos) efeitos.push(...m.efeitos.map(e => ({ ...e, inicio: performance.now() })));
   if (m.recarregou) for (const k of Object.keys(recargas)) delete recargas[k];
@@ -33,6 +32,8 @@ function receber(m) {
     passos.clear();
     document.querySelector('p').textContent = DADOS.MAPAS[mapa] ? DADOS.MAPAS[mapa].legenda : '';
   }
+  // depois da troca de mapa, que põe o herói na base
+  if (m.levado) { if (m.levado.x) { heroi.x = m.levado.x; heroi.y = m.levado.y; } else irParaBase(); aviso = { texto: m.levado.texto || 'O administrador levou você', tempo: 4 }; }
   if (m.missoes) mostrarMissoes(m.missoes);
   if (m.missaoFeita) aviso = { texto: `Missão cumprida! +${m.missaoFeita} XP`, tempo: 4 };
   if (m.fala) mostrarFala(m.fala);

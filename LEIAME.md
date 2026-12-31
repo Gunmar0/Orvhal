@@ -65,7 +65,7 @@ Quem cai fica no lugar, fora do combate, e vê a tela de morte: **Voltar à base
 
 ## Testar no PC
 - `npm start` e abra `http://localhost:3000`. Os comandos de admin são digitados no próprio terminal (ex.: `/mundial teste 10`).
-- Sem banco no PC, funcionam só `/ajuda`, `/online`, `/anunciar`, `/guerra`, `/chefes`, `/renascer`, `/mundial`, `/forcacampo`, `/premiocampo`, `/zonachefe`, `/golpemundial` e `/golpesnovos`; o progresso não é salvo.
+- Sem banco no PC, funcionam só `/ajuda`, `/online`, `/anunciar`, `/guerra`, `/chefes`, `/renascer`, `/mundial`, `/forcacampo`, `/premiocampo`, `/zonachefe`, `/golpemundial`, `/golpesnovos` e os poderes do dono (`/deus`, `/invisivel`, `/dano`, `/poderes`, `/teleporte`); o progresso não é salvo.
 
 ## Ranking das nações
 - Menu → Ranking → Nações. A semana vai de segunda a domingo. Pontos em `PONTOS`, no começo de `src/pontos.js`; ficam na tabela `pontos_nacoes`.
@@ -154,6 +154,11 @@ Tudo em `public/mapas.js`, usado pelo servidor e pela tela. Desenho dos monstros
 
 ## Comandos de administrador
 Ficam em `src/admin.js` (lista `COMANDOS`). Mande `/ajuda` ao bot. Só funcionam para o número em `ADMIN_ID`.
+
+## Poderes do dono
+- `/deus`: não leva dano. `/invisivel`: os jogadores não veem e os monstros não atacam. `/dano 10`: multiplica o dano (1 = normal). `/teleporte jogador`: vai até ele, em qualquer mapa (menos masmorra). `/poderes desligar`: volta ao normal.
+- Só para o `ADMIN_ID`; moderadores não têm. Ficam ligados até desligar ou o servidor reiniciar (`src/poderes.js`, tela em `public/js/46-poderes.js`).
+- Com um poder ligado ele não luta com rivais, não conta na guerra e não soma pontos nem prêmio no Forjador.
 
 ## Mapas 5 e 6, coordenadas e comando /ir
 - Pântano dos Afogados (nível 20) e Deserto de Vidro (nível 25). Desenhos em `public/js/28-pantano-deserto.js`.

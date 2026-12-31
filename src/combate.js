@@ -2,6 +2,7 @@
 const { ARENA, BASES, naBase, dist, naTregua } = require('./mapa');
 const { HABILIDADES, EVOLUCOES, BONUS } = require('./regras');
 const { jogadores, mundo, enviar, vidaMax } = require('./estado');
+const poderes = require('./poderes');
 const { darXP, avancar } = require('./progresso');
 const { monstros, criar, premiar, esperaDoChefe } = require('./monstros');
 const { defesa } = require('./itens');
@@ -19,8 +20,8 @@ const protegido = j => !!j.ficha && j.ficha.nivel <= ajustes.valores.protecao &&
 const abates = new Map();                       // evita ganhar XP do mesmo rival em sequência
 
 const poder = j => ((j.classe === 'mago' ? 10 : 8) + j.ficha.nivel * 2 + j.ficha.arma * 2) * BONUS.arma[j.ficha.arma_rara || 0] * BONUS.amuleto[j.ficha.amuleto_rara || 0] * (j.ficha.conj_dano || 1);
-const forca = j => Math.round(poder(j) * (Date.now() < (j.furia || 0) ? (j.furiaForte ? 1.9 : 1.6) : 1));   // Fúria: +60% (evoluída: +90%)
-const rivaisDe = j => protegido(j) ? [] : [...jogadores].filter(([, o]) => o.classe && !o.morto && o.mapa === j.mapa && o.nacao !== j.nacao && !naBase(o.x, o.y) && !naTregua(o) && !naTregua(j) && !protegido(o));
+const forca = j => Math.round(poder(j) * (Date.now() < (j.furia || 0) ? (j.furiaForte ? 1.9 : 1.6) : 1) * poderes.vezes(j));   // Fúria: +60% (evoluída: +90%)
+const rivaisDe = j => protegido(j) || poderes.comPoder(j) ? [] : [...jogadores].filter(([, o]) => o.classe && !o.morto && o.mapa === j.mapa && o.nacao !== j.nacao && !naBase(o.x, o.y) && !naTregua(o) && !naTregua(j) && !protegido(o) && !poderes.comPoder(o));
 
 function ferirRival(j, ws, o, dano) {   // entre jogadores o dano é metade
   o.vida -= defesa(o, dano / 2);

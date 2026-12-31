@@ -7,6 +7,7 @@ const inventario = require('./src/inventario');
 const ritmo = require('./src/ritmo');
 const ajustes = require('./src/ajustes');
 const { jogadores, mundo, enviar, chaveDe, vidaMax, vidaEmPorcento, esperaTroca } = require('./src/estado');
+const poderes = require('./src/poderes');
 const { liberarPortal } = require('./src/progresso');
 const { monstros, atualizarMonstro, precisaAtualizar } = require('./src/monstros');
 const { pegarItens, guardarBau } = require('./src/itens');
@@ -293,12 +294,12 @@ setInterval(() => {
     if (!eu || !podeEnviar(c)) continue;
     const ve = (a, b) => Math.abs(a.x - b.x) < VISAO && Math.abs(a.y - b.y) < VISAO;
     const chefe = chefes[eu.mapa] || { morto: 1 };      // na masmorra não há minimapa
-    const outros = todos.filter(j => j !== eu && !j.morto && j.mapa === eu.mapa && ve(eu, j)).map(o => ({ id: o.id, x: o.x, y: o.y, classe: o.classe, nome: o.nome, nacao: o.nacao, vida: vidaEmPorcento(o), protegido: protegido(o), titulo: conquistas.titulo(o) }));
+    const outros = todos.filter(j => j !== eu && !j.morto && !poderes.invisivel(j) && j.mapa === eu.mapa && ve(eu, j)).map(o => ({ id: o.id, x: o.x, y: o.y, classe: o.classe, nome: o.nome, nacao: o.nacao, vida: vidaEmPorcento(o), protegido: protegido(o), titulo: conquistas.titulo(o) }));
     // a mochila só é enviada quando muda
     const ficha = eu.ficha && { ...eu.ficha, mochila: undefined, materiais: undefined, vida: eu.vida, vidaMax: vidaMax(eu), classe: eu.classe, xpMeta: ritmo.xpPara(eu.ficha.nivel), esperaTroca: esperaTroca(eu), protegido: protegido(eu) };
     const marca = eu.ficha && `${eu.classe}:${eu.ficha.versao}`;
     if (marca && eu.mochilaEnviada !== marca) { eu.mochilaEnviada = marca; ficha.mochila = eu.ficha.mochila; ficha.materiais = eu.ficha.materiais; }
-    enviarEstado(c, eu, { caido: !!eu.morto, guerra: guerra.resumo(eu), mundial: mundial.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], chanceConjunto: ajustes.valores.chanceConjunto, diaria: raros.situacao(eu), historia: eu.historia, titulo: conquistas.titulo(eu), mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
+    enviarEstado(c, eu, { caido: !!eu.morto, guerra: guerra.resumo(eu), mundial: mundial.resumo(eu), salaMasmorra: masmorra.resumo(eu), grupo: grupos.resumo(eu), abertos: [...eu.abertos], chanceConjunto: ajustes.valores.chanceConjunto, diaria: raros.situacao(eu), historia: eu.historia, titulo: conquistas.titulo(eu), poderes: poderes.resumo(eu), mapa: eu.mapa, monstros: lista.filter(m => m.mapa === eu.mapa && !m.morto && ve(eu, m)),
       lapide: eu.mapa === 0 && chefe.morto > 0 ? { x: chefe.x, y: chefe.y, tempo: Math.ceil(chefe.morto) } : null,   // onde o Chefe do Campo caiu
       chefao: { morto: chefe.morto > 0 }, jogadores: outros, eu: ficha,   // o lugar do chefe não é enviado
       itens: mundo.itens.filter(i => i.mapa === eu.mapa && ve(eu, i) && (i.tipo !== 'bau' || i.donos.has(chaveDe(eu))))
@@ -321,7 +322,7 @@ if (!telegram.ativo && !process.env.RENDER) {
     const texto = linha.trim();
     if (!texto) return;
     const achou = admin.executar({ text: texto, from: { id: 1 }, chat: { id: 1 } },
-      { admin: '1', responder, enviarMensagem: async () => {}, enviarArquivo: async () => false, menuDe: () => {} });
+      { admin: '1', local: true, responder, enviarMensagem: async () => {}, enviarArquivo: async () => false, menuDe: () => {} });
     if (!achou) responder('Comando desconhecido. Digite /ajuda para ver a lista.');
   });
   console.log('Teste no PC: digite os comandos de admin aqui, por exemplo /mundial teste 10');

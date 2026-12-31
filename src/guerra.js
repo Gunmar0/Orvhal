@@ -1,6 +1,7 @@
 // guerra das 21h: Brasa e Cinzas disputam a Chama de Orvhal
 const { ARENA, BASES, naBase } = require('./mapa');
 const { jogadores, enviar, chaveDe } = require('./estado');
+const { comPoder } = require('./poderes');
 const { darXP } = require('./progresso');
 const { monstros, criar } = require('./monstros');
 const { avisarGuerra } = require('./aviso');
@@ -73,7 +74,7 @@ function cuidarDaChama(dt) {
     return;
   }
   for (const j of jogadores.values()) {
-    if (!j.classe || j.morto || j.mapa !== 0 || !naChama(j)) { j.pegando = 0; continue; }
+    if (!j.classe || j.morto || comPoder(j) || j.mapa !== 0 || !naChama(j)) { j.pegando = 0; continue; }
     j.pegando = (j.pegando || 0) + dt;
     if (j.pegando >= PEGAR) {
       soltar();
@@ -135,7 +136,7 @@ function atualizarGuerra(dt) {
   if (!guerra) comecar(a.id);
   const dentro = { brasa: 0, pacto: 0 };
   for (const j of jogadores.values()) {
-    if (!j.classe || j.morto || j.mapa !== 0 || !naChama(j)) continue;
+    if (!j.classe || j.morto || comPoder(j) || j.mapa !== 0 || !naChama(j)) continue;
     dentro[j.nacao]++;
     participante(j).tempo += dt;
   }

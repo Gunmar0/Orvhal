@@ -2,6 +2,7 @@
 const { MEIO, POR_MAPA, VISAO, BASES, livre, limitar, zonaDaBase, naBase, naTregua } = require('./mapa');
 const { MAPAS, TIPOS, MASMORRAS, xpPara } = require('./regras');
 const { jogadores, mundo, enviar, chaveDe, vidaMax } = require('./estado');
+const { imortal, invisivel } = require('./poderes');
 const { darXP, avancar } = require('./progresso');
 const { defesa } = require('./itens');
 const { companheiros } = require('./grupo');
@@ -111,7 +112,7 @@ function atualizarMonstro(m, i, dt) {
     return;
   }
   if (m.chefe) {                                 // chefes do campo e das Criptas
-    const perto = [...jogadores].filter(([, j]) => j.classe && !j.morto && j.mapa === m.mapa && !naBase(j.x, j.y) &&
+    const perto = [...jogadores].filter(([, j]) => j.classe && !j.morto && !invisivel(j) && j.mapa === m.mapa && !naBase(j.x, j.y) &&
       Math.hypot(j.x - m.x, j.y - m.y) < (m.vida < m.max ? 320 : 240));
     habilidadesDoChefe(m, perto, dt);
     if (m.conjurando > 0) return;                // parado enquanto prepara o pisão
@@ -119,7 +120,7 @@ function atualizarMonstro(m, i, dt) {
   // escolhe o jogador mais próximo que pode ser perseguido
   let alvo = null, ws = null, dist = Infinity;
   for (const [c, j] of jogadores) {
-    if (!j.classe || j.morto || j.mapa !== m.mapa || naBase(j.x, j.y)) continue;   // a base protege
+    if (!j.classe || j.morto || invisivel(j) || j.mapa !== m.mapa || naBase(j.x, j.y)) continue;   // a base protege
     const d = Math.hypot(j.x - m.x, j.y - m.y);
     const dentro = j.x >= m.qx && j.x < m.qx + MEIO && j.y >= m.qy && j.y < m.qy + MEIO;
     if (d < dist && ((dentro && d < 220) || (m.vida < m.max && d < 320))) { alvo = j; ws = c; dist = d; }
@@ -143,7 +144,7 @@ function atualizarMonstro(m, i, dt) {
 
 // na masmorra: perseguem o mais próximo, são mais rápidos, espectros atiram e o chefe explode o chão
 function atualizarNaSala(m, dt) {
-  const dentro = [...jogadores].filter(([, j]) => j.classe && !j.morto && j.mapa === m.mapa);
+  const dentro = [...jogadores].filter(([, j]) => j.classe && !j.morto && !invisivel(j) && j.mapa === m.mapa);
   if (!dentro.length) return;
   const [ws, alvo] = dentro.sort(([, a], [, b]) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0];
   const dist = Math.hypot(alvo.x - m.x, alvo.y - m.y);
@@ -223,7 +224,7 @@ function habilidadesDoChefe(m, perto, dt) {
 
   if (m.mira) {                                           // um jogador marcado
     const j = jogadores.get(m.mira.ws);
-    if (!j || j.morto || j.mapa !== m.mapa || !j.classe) m.mira = null;
+    if (!j || j.morto || j.mapa !== m.mapa || !j.classe || invisivel(j)) m.mira = null;
     else {
       m.mira.x = j.x; m.mira.y = j.y;
       if ((m.mira.tempo -= dt) <= 0) {
@@ -251,7 +252,7 @@ function morder(m, alvo, ws, dist) {
 }
 
 function ferir(ws, j, dano) {
-  if (j.morto) return;           // já está no chão
+  if (j.morto || imortal(j)) return;           // já está no chão, ou é o dono com /deus
   j.vida -= defesa(j, dano);
   j.ferido = Date.now();
   if (j.vida > 0) return;
